@@ -1,0 +1,230 @@
+<view class="container">
+  <!-- 头部 -->
+  <view class="header">
+    <view class="header-left">
+      <button class="back-btn" bindtap="goBack">← 返回</button>
+      <view class="title">入口管理</view>
+    </view>
+    <button class="add-btn" bindtap="openAddModal">+ 添加入口</button>
+  </view>
+
+  <!-- 搜索栏 -->
+  <view class="search-bar">
+    <input 
+      placeholder="搜索入口名称" 
+      value="{{searchKeyword}}"
+      bindinput="onSearchInput"
+      class="search-input"
+    />
+    <button class="search-btn" bindtap="search">搜索</button>
+  </view>
+
+  <!-- 入口列表 -->
+  <view class="entrance-list">
+    <block wx:for="{{entrances}}" wx:key="id">
+      <view class="entrance-item">
+        <view class="entrance-info">
+          <view class="entrance-header">
+            <view class="entrance-icon">🚪</view>
+            <view>
+              <view class="entrance-name">{{item.name}}</view>
+              <view class="entrance-code">编码: {{item.code}}</view>
+            </view>
+          </view>
+          <view class="entrance-desc" wx:if="{{item.description}}">{{item.description}}</view>
+          <view class="entrance-meta">
+            <text class="meta-item">类型: {{getTypeText(item.type)}}</text>
+            <text class="meta-item">排序: {{item.sort_order}}</text>
+          </view>
+          <view class="entrance-time">{{formatTime(item.created_at)}}</view>
+        </view>
+        <view class="entrance-actions">
+          <button class="edit-btn" bindtap="openEditModal" data-id="{{item.id}}">编辑</button>
+          <button class="delete-btn" bindtap="openDeleteModal" data-id="{{item.id}}">删除</button>
+        </view>
+      </view>
+    </block>
+    
+    <!-- 空状态 -->
+    <view wx:if="{{entrances.length === 0}}" class="empty-state">
+      <view class="empty-icon">🚪</view>
+      <view class="empty-text">暂无入口信息，点击下方按钮添加</view>
+      <button class="empty-btn" bindtap="openAddModal">添加入口</button>
+    </view>
+  </view>
+
+  <!-- 分页 -->
+  <view wx:if="{{total > pageSize}}" class="pagination">
+    <button 
+      class="prev-btn" 
+      bindtap="prevPage" 
+      disabled="{{currentPage === 1}}"
+    >上一页</button>
+    <view class="page-info">
+      {{currentPage}} / {{totalPages}}
+    </view>
+    <button 
+      class="next-btn" 
+      bindtap="nextPage" 
+      disabled="{{currentPage === totalPages}}"
+    >下一页</button>
+  </view>
+
+  <!-- 添加入口模态框 -->
+  <view class="modal-mask" wx:if="{{showAddModal}}" bindtap="closeAddModal"></view>
+  <view class="modal" wx:if="{{showAddModal}}">
+    <view class="modal-header">
+      <view class="modal-title">添加入口</view>
+      <button class="modal-close" bindtap="closeAddModal">×</button>
+    </view>
+    <view class="modal-body">
+      <view class="form-item">
+        <view class="form-label">入口名称 <text class="required">*</text></view>
+        <input 
+          placeholder="请输入入口名称（如：东门、1单元门）" 
+          value="{{addForm.name}}"
+          bindinput="onAddFormInput"
+          data-field="name"
+          class="form-input"
+        />
+      </view>
+      <view class="form-item">
+        <view class="form-label">入口编码 <text class="required">*</text></view>
+        <input 
+          placeholder="请输入入口编码（如：east_gate）" 
+          value="{{addForm.code}}"
+          bindinput="onAddFormInput"
+          data-field="code"
+          class="form-input"
+        />
+      </view>
+      <view class="form-item">
+        <view class="form-label">入口类型</view>
+        <picker 
+          class="form-picker" 
+          range="{{typeOptions}}" 
+          range-key="label"
+          value="{{addForm.typeIndex}}"
+          bindchange="onTypeChange"
+        >
+          <view class="picker-text">
+            {{typeOptions[addForm.typeIndex] ? typeOptions[addForm.typeIndex].label : '请选择入口类型'}}
+          </view>
+        </picker>
+      </view>
+      <view class="form-item">
+        <view class="form-label">排序序号</view>
+        <input 
+          type="number"
+          placeholder="请输入排序序号" 
+          value="{{addForm.sort_order}}"
+          bindinput="onAddFormInput"
+          data-field="sort_order"
+          class="form-input"
+        />
+      </view>
+      <view class="form-item">
+        <view class="form-label">入口描述</view>
+        <textarea 
+          placeholder="请输入入口描述（可选）" 
+          value="{{addForm.description}}"
+          bindinput="onAddFormInput"
+          data-field="description"
+          class="form-textarea"
+        ></textarea>
+      </view>
+    </view>
+    <view class="modal-footer">
+      <button class="cancel-btn" bindtap="closeAddModal">取消</button>
+      <button class="confirm-btn" bindtap="createEntrance">确认添加</button>
+    </view>
+  </view>
+
+  <!-- 编辑入口模态框 -->
+  <view class="modal-mask" wx:if="{{showEditModal}}" bindtap="closeEditModal"></view>
+  <view class="modal" wx:if="{{showEditModal}}">
+    <view class="modal-header">
+      <view class="modal-title">编辑入口</view>
+      <button class="modal-close" bindtap="closeEditModal">×</button>
+    </view>
+    <view class="modal-body">
+      <view class="form-item">
+        <view class="form-label">入口名称 <text class="required">*</text></view>
+        <input 
+          placeholder="请输入入口名称" 
+          value="{{editForm.name}}"
+          bindinput="onEditFormInput"
+          data-field="name"
+          class="form-input"
+        />
+      </view>
+      <view class="form-item">
+        <view class="form-label">入口编码 <text class="required">*</text></view>
+        <input 
+          placeholder="请输入入口编码" 
+          value="{{editForm.code}}"
+          bindinput="onEditFormInput"
+          data-field="code"
+          class="form-input"
+        />
+      </view>
+      <view class="form-item">
+        <view class="form-label">入口类型</view>
+        <picker 
+          class="form-picker" 
+          range="{{typeOptions}}" 
+          range-key="label"
+          value="{{editForm.typeIndex}}"
+          bindchange="onEditTypeChange"
+        >
+          <view class="picker-text">
+            {{typeOptions[editForm.typeIndex] ? typeOptions[editForm.typeIndex].label : '请选择入口类型'}}
+          </view>
+        </picker>
+      </view>
+      <view class="form-item">
+        <view class="form-label">排序序号</view>
+        <input 
+          type="number"
+          placeholder="请输入排序序号" 
+          value="{{editForm.sort_order}}"
+          bindinput="onEditFormInput"
+          data-field="sort_order"
+          class="form-input"
+        />
+      </view>
+      <view class="form-item">
+        <view class="form-label">入口描述</view>
+        <textarea 
+          placeholder="请输入入口描述（可选）" 
+          value="{{editForm.description}}"
+          bindinput="onEditFormInput"
+          data-field="description"
+          class="form-textarea"
+        ></textarea>
+      </view>
+    </view>
+    <view class="modal-footer">
+      <button class="cancel-btn" bindtap="closeEditModal">取消</button>
+      <button class="confirm-btn" bindtap="updateEntrance">确认更新</button>
+    </view>
+  </view>
+
+  <!-- 删除入口模态框 -->
+  <view class="modal-mask" wx:if="{{showDeleteModal}}" bindtap="closeDeleteModal"></view>
+  <view class="modal" wx:if="{{showDeleteModal}}">
+    <view class="modal-header">
+      <view class="modal-title">删除入口</view>
+      <button class="modal-close" bindtap="closeDeleteModal">×</button>
+    </view>
+    <view class="modal-body">
+      <view class="delete-confirm">
+        确定要删除该入口吗？此操作不可恢复。
+      </view>
+    </view>
+    <view class="modal-footer">
+      <button class="cancel-btn" bindtap="closeDeleteModal">取消</button>
+      <button class="delete-confirm-btn" bindtap="deleteEntrance">确认删除</button>
+    </view>
+  </view>
+</view>

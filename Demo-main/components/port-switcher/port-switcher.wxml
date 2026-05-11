@@ -1,0 +1,27 @@
+<!-- components/port-switcher/port-switcher.wxml -->
+<view class="port-switcher">
+  <view class="port-label" wx:if="{{showLabel && hasPermission}}">端口切换</view>
+  
+  <view class="port-list" wx:if="{{!isLoading && hasPermission}}">
+    <view 
+      wx:for="{{availablePorts}}" 
+      wx:key="id"
+      class="port-item {{currentPort === item.id ? 'active' : ''}}"
+      data-port-id="{{item.id}}"
+      bindtap="handlePortSwitch"
+    >
+      <view class="port-icon">{{getPortIcon(item.icon)}}</view>
+      <view class="port-name">{{item.name}}</view>
+    </view>
+  </view>
+  
+  <view class="port-disabled" wx:if="{{!isLoading && !hasPermission}}">
+    <view class="disabled-icon">🔒</view>
+    <view class="disabled-text">暂无端口切换权限</view>
+  </view>
+  
+  <view class="port-loading" wx:if="{{isLoading}}">
+    <view class="loading-spinner"></view>
+    <view class="loading-text">加载中...</view>
+  </view>
+</view>

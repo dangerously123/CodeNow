@@ -1,0 +1,115 @@
+<view class="container">
+  <view class="login-header">
+    <view class="logo">🏠</view>
+    <view class="title">院区服务</view>
+    <view class="subtitle">便捷上报，及时处理</view>
+  </view>
+  
+  <!-- 登录/注册切换 -->
+  <view class="auth-tabs">
+    <view class="tab-item {{activeTab === 'login' ? 'active' : ''}}" bindtap="switchTab" data-tab="login">登录</view>
+    <view class="tab-item {{activeTab === 'register' ? 'active' : ''}}" bindtap="switchTab" data-tab="register">注册</view>
+  </view>
+  
+  <view class="login-content">
+    <!-- 登录表单 -->
+    <view wx:if="{{activeTab === 'login'}}">
+      <!-- 账号登录 -->
+      <view class="account-login">
+        <view class="input-group">
+          <view class="input-label">账号</view>
+          <input class="input-field" placeholder="请输入账号" bindinput="bindAccountInput"></input>
+        </view>
+        
+        <view class="input-group">
+          <view class="input-label">密码</view>
+          <input class="input-field" placeholder="请输入密码" bindinput="bindPasswordInput" type="password"></input>
+        </view>
+        
+        <view class="login-btn account-login-btn" bindtap="accountLogin">
+          <view class="btn-text">账号登录</view>
+        </view>
+      </view>
+      
+      <view class="divider">
+        <view class="divider-line"></view>
+        <view class="divider-text">或</view>
+        <view class="divider-line"></view>
+      </view>
+      
+      <!-- 手机短信登录 -->
+      <view class="phone-login">
+        <view class="input-group">
+          <view class="input-label">手机号</view>
+          <input class="input-field" placeholder="请输入手机号" bindinput="bindPhoneInput" maxlength="11"></input>
+        </view>
+        
+        <view class="input-group">
+          <view class="input-label">验证码</view>
+          <view class="verification-code">
+            <input class="input-field code-input" placeholder="请输入验证码" bindinput="bindCodeInput" maxlength="6"></input>
+            <view class="get-code-btn" bindtap="getVerificationCode" wx:if="{{countdown === 0}}">获取验证码</view>
+            <view class="get-code-btn" wx:else>{{countdown}}秒后重新获取</view>
+          </view>
+        </view>
+        
+        <view class="login-btn phone-login-btn" bindtap="phoneLogin">
+          <view class="btn-text">短信登录</view>
+        </view>
+      </view>
+    </view>
+    
+    <!-- 注册表单 -->
+    <view wx:if="{{activeTab === 'register'}}">
+      <view class="register-form">
+        <view class="input-group">
+          <view class="input-label">用户名</view>
+          <input class="input-field" placeholder="请输入用户名" bindinput="bindRegisterUsernameInput"></input>
+        </view>
+        
+        <view class="input-group">
+          <view class="input-label">密码</view>
+          <input class="input-field" placeholder="请输入密码（至少8位，包含大小写字母、数字和特殊符号）" bindinput="bindRegisterPasswordInput" type="password"></input>
+        </view>
+        
+        <view class="input-group">
+          <view class="input-label">确认密码</view>
+          <input class="input-field" placeholder="请再次输入密码" bindinput="bindRegisterConfirmPasswordInput" type="password"></input>
+        </view>
+        
+        <view class="input-group">
+          <view class="input-label">手机号</view>
+          <input class="input-field" placeholder="请输入手机号" bindinput="bindRegisterPhoneInput" maxlength="11"></input>
+        </view>
+        
+        <view class="input-group">
+          <view class="input-label">邮箱</view>
+          <input class="input-field" placeholder="请输入邮箱（选填）" bindinput="bindRegisterEmailInput"></input>
+        </view>
+        
+        <view class="agreement-checkbox">
+          <view class="checkbox {{agreeTerms ? 'checked' : ''}}" bindtap="toggleAgreeTerms"></view>
+          <view class="agreement-text">
+            我已阅读并同意
+            <text class="agreement-link">《用户协议》</text>
+            和
+            <text class="agreement-link">《隐私政策》</text>
+          </view>
+        </view>
+        
+        <view class="login-btn register-btn" bindtap="register">
+          <view class="btn-text">注册</view>
+        </view>
+      </view>
+    </view>
+  </view>
+  
+  <view class="login-footer" wx:if="{{activeTab === 'login'}}">
+    <view class="agreement">
+      登录即表示同意
+      <text class="agreement-link">《用户协议》</text>
+      和
+      <text class="agreement-link">《隐私政策》</text>
+    </view>
+  </view>
+</view>

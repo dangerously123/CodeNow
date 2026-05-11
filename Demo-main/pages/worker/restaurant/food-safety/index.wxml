@@ -1,0 +1,200 @@
+<view class="container">
+  <view class="tab-bar">
+    <view 
+      wx:for="{{tabs}}" 
+      wx:key="id"
+      class="tab-item {{activeTab === item.id ? 'active' : ''}}"
+      bindtap="switchTab"
+      data-id="{{item.id}}"
+    >
+      <text class="tab-text">{{item.name}}</text>
+    </view>
+  </view>
+
+  <scroll-view class="content" scroll-y>
+    <view wx:if="{{activeTab === 'reports'}}" class="tab-content">
+      <view class="add-btn" bindtap="openAddModal" data-type="report">
+        <text class="add-icon">+</text>
+        <text class="add-text">添加检测报告</text>
+      </view>
+      <view class="list">
+        <view wx:for="{{reports}}" wx:key="id" class="list-item">
+          <view class="item-header">
+            <text class="item-title">{{item.title}}</text>
+            <view class="item-status {{item.status === '合格' ? 'pass' : 'fail'}}">{{item.status}}</view>
+          </view>
+          <text class="item-date">检测日期：{{item.report_date}}</text>
+          <view class="item-actions">
+            <view class="action-btn edit" bindtap="openEditModal" data-type="report" data-id="{{item.id}}">编辑</view>
+            <view class="action-btn delete" bindtap="deleteItem" data-type="report" data-id="{{item.id}}">删除</view>
+          </view>
+        </view>
+        <view wx:if="{{reports.length === 0}}" class="empty">
+          <text class="empty-icon">📋</text>
+          <text class="empty-text">暂无检测报告</text>
+        </view>
+      </view>
+    </view>
+
+    <view wx:if="{{activeTab === 'samples'}}" class="tab-content">
+      <view class="add-btn" bindtap="openAddModal" data-type="sample">
+        <text class="add-icon">+</text>
+        <text class="add-text">添加留样记录</text>
+      </view>
+      <view class="list">
+        <view wx:for="{{samples}}" wx:key="id" class="list-item">
+          <view class="item-header">
+            <text class="item-title">{{item.food_name}}</text>
+          </view>
+          <view class="item-info">
+            <text class="info-row">留样时间：{{item.sample_time}}</text>
+            <text class="info-row">存放位置：{{item.storage_location}}</text>
+            <text class="info-row">有效期至：{{item.expiry_time}}</text>
+            <text class="info-row">操作人：{{item.operator}}</text>
+          </view>
+          <view class="item-actions">
+            <view class="action-btn edit" bindtap="openEditModal" data-type="sample" data-id="{{item.id}}">编辑</view>
+            <view class="action-btn delete" bindtap="deleteItem" data-type="sample" data-id="{{item.id}}">删除</view>
+          </view>
+        </view>
+        <view wx:if="{{samples.length === 0}}" class="empty">
+          <text class="empty-icon">🧪</text>
+          <text class="empty-text">暂无留样记录</text>
+        </view>
+      </view>
+    </view>
+
+    <view wx:if="{{activeTab === 'traces'}}" class="tab-content">
+      <view class="add-btn" bindtap="openAddModal" data-type="trace">
+        <text class="add-icon">+</text>
+        <text class="add-text">添加食材溯源</text>
+      </view>
+      <view class="list">
+        <view wx:for="{{traces}}" wx:key="id" class="list-item">
+          <view class="item-header">
+            <text class="item-title">{{item.food_name}}</text>
+            <view class="cert-badge">{{item.certificate}}</view>
+          </view>
+          <view class="item-info">
+            <text class="info-row">产地：{{item.origin}}</text>
+            <text class="info-row">供应商：{{item.supplier}}</text>
+            <text class="info-row">批次号：{{item.batch}}</text>
+            <text class="info-row">到货日期：{{item.arrival_date}}</text>
+          </view>
+          <view class="item-actions">
+            <view class="action-btn edit" bindtap="openEditModal" data-type="trace" data-id="{{item.id}}">编辑</view>
+            <view class="action-btn delete" bindtap="deleteItem" data-type="trace" data-id="{{item.id}}">删除</view>
+          </view>
+        </view>
+        <view wx:if="{{traces.length === 0}}" class="empty">
+          <text class="empty-icon">🌱</text>
+          <text class="empty-text">暂无食材溯源记录</text>
+        </view>
+      </view>
+    </view>
+  </scroll-view>
+
+  <view wx:if="{{showModal}}" class="modal-overlay" bindtap="closeModal">
+    <view class="modal-content" catchtap="stopPropagation">
+      <view class="modal-header">
+        <text class="modal-title">
+          {{isEdit && modalType === 'report' ? '编辑检测报告' : isEdit && modalType === 'sample' ? '编辑留样记录' : isEdit && modalType === 'trace' ? '编辑食材溯源' : modalType === 'report' ? '添加检测报告' : modalType === 'sample' ? '添加留样记录' : '添加食材溯源'}}
+        </text>
+        <view class="modal-close" bindtap="closeModal">×</view>
+      </view>
+      <scroll-view class="modal-body" scroll-y>
+        <view wx:if="{{modalType === 'report'}}">
+          <view class="form-item">
+            <text class="form-label">报告标题</text>
+            <input class="form-input" placeholder="请输入报告标题" value="{{formData.report.title}}" bindinput="handleInput" data-field="title" data-type="report" />
+          </view>
+          <view class="form-item">
+            <text class="form-label">检测日期</text>
+            <picker mode="date" value="{{formData.report.report_date}}" bindchange="handleInput" data-field="report_date" data-type="report">
+              <view class="form-picker">{{formData.report.report_date || '请选择日期'}}</view>
+            </picker>
+          </view>
+          <view class="form-item">
+            <text class="form-label">检测状态</text>
+            <picker mode="selector" range="{{['合格', '不合格']}}" bindchange="handleStatusChange" data-type="report">
+              <view class="form-picker">{{formData.report.status}}</view>
+            </picker>
+          </view>
+          <view class="form-item">
+            <text class="form-label">检测项目</text>
+            <view wx:for="{{formData.report.items}}" wx:key="index" class="item-row">
+              <input class="form-input small" placeholder="项目名称" value="{{item.name}}" bindinput="updateReportItem" data-index="{{index}}" data-field="name" />
+              <picker mode="selector" range="{{['合格', '不合格']}}" bindchange="updateReportItem" data-index="{{index}}" data-field="result">
+                <view class="form-picker small">{{item.result || '选择结果'}}</view>
+              </picker>
+              <view class="remove-btn" bindtap="removeReportItem" data-index="{{index}}">删除</view>
+            </view>
+            <view class="add-item-btn" bindtap="addReportItem">+ 添加项目</view>
+          </view>
+        </view>
+
+        <view wx:if="{{modalType === 'sample'}}">
+          <view class="form-item">
+            <text class="form-label">食品名称</text>
+            <input class="form-input" placeholder="请输入食品名称" value="{{formData.sample.food_name}}" bindinput="handleInput" data-field="food_name" data-type="sample" />
+          </view>
+          <view class="form-item">
+            <text class="form-label">留样时间</text>
+            <picker mode="date" value="{{formData.sample.sample_time}}" bindchange="handleInput" data-field="sample_time" data-type="sample">
+              <view class="form-picker">{{formData.sample.sample_time || '请选择日期'}}</view>
+            </picker>
+          </view>
+          <view class="form-item">
+            <text class="form-label">存放位置</text>
+            <input class="form-input" placeholder="请输入存放位置" value="{{formData.sample.storage_location}}" bindinput="handleInput" data-field="storage_location" data-type="sample" />
+          </view>
+          <view class="form-item">
+            <text class="form-label">有效期至</text>
+            <picker mode="date" value="{{formData.sample.expiry_time}}" bindchange="handleInput" data-field="expiry_time" data-type="sample">
+              <view class="form-picker">{{formData.sample.expiry_time || '请选择日期'}}</view>
+            </picker>
+          </view>
+          <view class="form-item">
+            <text class="form-label">操作人</text>
+            <input class="form-input" placeholder="请输入操作人" value="{{formData.sample.operator}}" bindinput="handleInput" data-field="operator" data-type="sample" />
+          </view>
+        </view>
+
+        <view wx:if="{{modalType === 'trace'}}">
+          <view class="form-item">
+            <text class="form-label">食材名称</text>
+            <input class="form-input" placeholder="请输入食材名称" value="{{formData.trace.food_name}}" bindinput="handleInput" data-field="food_name" data-type="trace" />
+          </view>
+          <view class="form-item">
+            <text class="form-label">产地</text>
+            <input class="form-input" placeholder="请输入产地" value="{{formData.trace.origin}}" bindinput="handleInput" data-field="origin" data-type="trace" />
+          </view>
+          <view class="form-item">
+            <text class="form-label">供应商</text>
+            <input class="form-input" placeholder="请输入供应商" value="{{formData.trace.supplier}}" bindinput="handleInput" data-field="supplier" data-type="trace" />
+          </view>
+          <view class="form-item">
+            <text class="form-label">批次号</text>
+            <input class="form-input" placeholder="请输入批次号" value="{{formData.trace.batch}}" bindinput="handleInput" data-field="batch" data-type="trace" />
+          </view>
+          <view class="form-item">
+            <text class="form-label">到货日期</text>
+            <picker mode="date" value="{{formData.trace.arrival_date}}" bindchange="handleInput" data-field="arrival_date" data-type="trace">
+              <view class="form-picker">{{formData.trace.arrival_date || '请选择日期'}}</view>
+            </picker>
+          </view>
+          <view class="form-item">
+            <text class="form-label">证书状态</text>
+            <picker mode="selector" range="{{['已上传', '未上传']}}" bindchange="handleInput" data-field="certificate" data-type="trace">
+              <view class="form-picker">{{formData.trace.certificate}}</view>
+            </picker>
+          </view>
+        </view>
+      </scroll-view>
+      <view class="modal-footer">
+        <view class="modal-btn cancel" bindtap="closeModal">取消</view>
+        <view class="modal-btn confirm" bindtap="submitForm">{{isEdit ? '确认更新' : '确认添加'}}</view>
+      </view>
+    </view>
+  </view>
+</view>

@@ -1,0 +1,292 @@
+<view class="container">
+  <!-- 顶部状态筛选标签 -->
+  <view class="status-tabs">
+    <view 
+      class="tab-item {{currentTab === item.key ? 'active' : ''}}"
+      wx:for="{{statusTabs}}"
+      wx:key="key"
+      bindtap="switchTab"
+      data-key="{{item.key}}"
+    >
+      <text class="tab-label">{{item.label}}</text>
+      <text class="tab-count">{{item.count}}</text>
+    </view>
+  </view>
+
+  <!-- 问题列表 -->
+  <view class="feedback-list">
+    <view 
+      class="feedback-card"
+      wx:for="{{feedbackList}}"
+      wx:key="id"
+    >
+      <!-- 卡片头部 - 可点击展开/收起 -->
+      <view class="card-header" bindtap="toggleExpand" data-id="{{item.id}}">
+        <view class="header-left">
+          <view class="type-icon" style="background: {{item.statusStyleBgColor}}">
+            <text style="color: {{item.statusStyleTextColor}}">{{item.type_icon || '📋'}}</text>
+          </view>
+          <view class="type-name">{{item.type_display || item.type}}</view>
+        </view>
+        <view class="header-right">
+          <view 
+            class="status-badge" 
+            style="background: {{item.statusStyleBgColor}}; color: {{item.statusStyleColor}}"
+          >
+            {{item.status_display || item.statusDisplay}}
+          </view>
+          <view class="expand-icon {{item.expanded ? 'expanded' : ''}}">▼</view>
+        </view>
+      </view>
+
+      <!-- 卡片内容 - 展开时显示 -->
+      <view class="card-body" wx:if="{{item.expanded}}">
+        <!-- 工单号 -->
+        <view class="info-row">
+          <text class="label">工单号：</text>
+          <text class="value">{{item.feedback_no || item.id}}</text>
+        </view>
+        
+        <!-- 标题 -->
+        <view class="info-row">
+          <text class="label">标题：</text>
+          <text class="value">{{item.title}}</text>
+        </view>
+        
+        <!-- 问题描述 -->
+        <view class="info-row" wx:if="{{item.description}}">
+          <text class="label">问题描述：</text>
+          <text class="value description">{{item.description}}</text>
+        </view>
+        
+        <!-- 提交人信息 -->
+        <view class="info-row">
+          <text class="label">提交人：</text>
+          <text class="value">{{item.user_name || item.contact_name || '匿名用户'}}</text>
+        </view>
+        
+        <!-- 联系电话 -->
+        <view class="info-row" wx:if="{{item.contact_phone}}">
+          <text class="label">联系电话：</text>
+          <text class="value phone" bindtap="makeCall" data-phone="{{item.contact_phone}}">{{item.contact_phone}}</text>
+        </view>
+        
+        <!-- 位置信息 -->
+        <view class="info-row" wx:if="{{item.location_display || item.location}}">
+          <text class="label">位置：</text>
+          <text class="value">{{item.location_display || item.location}}</text>
+        </view>
+        
+        <!-- 提交时间 -->
+        <view class="info-row">
+          <text class="label">提交时间：</text>
+          <text class="value">{{item.created_at_display || item.created_at || item.createdAt}}</text>
+        </view>
+        
+        <!-- 处理人 -->
+        <view class="info-row" wx:if="{{item.assignee_name || item.assigned_to_name}}">
+          <text class="label">处理人：</text>
+          <text class="value handler">{{item.assignee_name || item.assigned_to_name}}</text>
+        </view>
+        
+        <!-- 解决方案 -->
+        <view class="info-row" wx:if="{{item.solution}}">
+          <text class="label">解决方案：</text>
+          <text class="value solution">{{item.solution}}</text>
+        </view>
+        
+        <!-- 完成时间 -->
+        <view class="info-row" wx:if="{{item.completed_at}}">
+          <text class="label">完成时间：</text>
+          <text class="value">{{item.completed_at}}</text>
+        </view>
+        
+        <!-- 图片预览 -->
+        <view class="image-list" wx:if="{{item.media_files && item.media_files.length > 0}}">
+          <view class="image-item" wx:for="{{item.media_files}}" wx:for-item="media" wx:key="index" bindtap="previewImage" data-url="{{media.file_url}}" data-feedback-id="{{item.id}}">
+            <image src="{{media.file_url}}" mode="aspectFill" />
+          </view>
+        </view>
+
+        <!-- 展开后的操作按钮区域 -->
+        <view class="detail-actions" wx:if="{{item.detailActions && item.detailActions.length > 0}}">
+          <view class="detail-actions-title">操作</view>
+          <view class="detail-actions-list">
+            <view 
+              class="detail-action-btn {{action.type}}"
+              wx:for="{{item.detailActions}}"
+              wx:for-item="action"
+              wx:key="id"
+              bindtap="handleAction"
+              data-action="{{action}}"
+              data-id="{{item.id}}"
+            >
+              <text class="btn-icon">{{action.icon === 'check' || action.icon === 'user-add' ? '✓' : action.icon === 'close' ? '✕' : action.icon === 'share' || action.icon === 'swap' ? '↗' : action.icon === 'bell' ? '🔔' : action.icon === 'eye' ? '👁' : '•'}}</text>
+              <view class="btn-content">
+                <text class="btn-label">{{action.label}}</text>
+                <text class="btn-desc" wx:if="{{action.description}}">{{action.description}}</text>
+              </view>
+            </view>
+          </view>
+        </view>
+      </view>
+
+      <!-- 卡片底部 - 快捷操作按钮（列表显示） -->
+      <view class="card-footer" wx:if="{{item.actions && item.actions.length > 0 && !item.expanded}}">
+        <view 
+          class="action-btn {{action.type}}"
+          wx:for="{{item.actions}}"
+          wx:for-item="action"
+          wx:key="id"
+          bindtap="handleAction"
+          data-action="{{action}}"
+          data-id="{{item.id}}"
+        >
+          <text class="btn-icon">{{action.icon === 'check' || action.icon === 'user-add' ? '✓' : action.icon === 'close' ? '✕' : action.icon === 'share' || action.icon === 'swap' ? '↗' : action.icon === 'bell' ? '🔔' : '•'}}</text>
+          <text>{{action.label}}</text>
+        </view>
+      </view>
+    </view>
+
+    <!-- 空状态 -->
+    <view class="empty-state" wx:if="{{feedbackList.length === 0 && !loading}}">
+      <view class="empty-icon">📋</view>
+      <view class="empty-text">暂无问题记录</view>
+    </view>
+
+    <!-- 加载状态 -->
+    <view class="load-more" wx:if="{{loading}}">
+      <text>加载中...</text>
+    </view>
+  </view>
+
+  <!-- 底部TabBar -->
+  <view class="tab-bar">
+    <view class="tab-item active">
+      <text class="tab-icon">✅</text>
+      <text class="tab-text">审批</text>
+    </view>
+    <view class="tab-item" bindtap="goToDashboard">
+      <text class="tab-icon">📊</text>
+      <text class="tab-text">看板</text>
+    </view>
+    <view class="tab-item" bindtap="goToAdmin">
+      <text class="tab-icon">⚙️</text>
+      <text class="tab-text">管理</text>
+    </view>
+  </view>
+
+  <!-- 驳回原因弹窗 -->
+  <view class="modal" wx:if="{{showActionModal}}">
+    <view class="modal-mask" bindtap="closeActionModal"></view>
+    <view class="modal-content">
+      <view class="modal-header">{{modalTitle}}</view>
+      <view class="modal-body">
+        <view class="action-description" wx:if="{{currentAction.description}}">
+          {{currentAction.description}}
+        </view>
+        <textarea 
+          class="reject-reason" 
+          placeholder="{{currentAction.reason_placeholder || '请输入原因'}}"
+          value="{{rejectReason}}"
+          bindinput="onRejectReasonInput"
+        />
+      </view>
+      <view class="modal-footer">
+        <view class="btn cancel" bindtap="closeActionModal">取消</view>
+        <view class="btn confirm" bindtap="confirmReject">确认</view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 人员选择弹窗（转交/指派/转派） -->
+  <view class="modal" wx:if="{{showSelectModal}}">
+    <view class="modal-mask" bindtap="closeSelectModal"></view>
+    <view class="modal-content select-modal">
+      <view class="modal-header">{{modalTitle}}</view>
+      <view class="modal-body">
+        <view class="action-description" wx:if="{{currentAction.description}}">
+          {{currentAction.description}}
+        </view>
+        
+        <!-- 搜索框 -->
+        <view class="search-box">
+          <input 
+            type="text" 
+            placeholder="搜索姓名、联系电话、部门" 
+            value="{{searchKeyword}}"
+            bindinput="handleSearchInput"
+          />
+        </view>
+        
+        <!-- 排序选项 -->
+        <view class="sort-options">
+          <view 
+            class="sort-item {{sortBy === 'name' ? 'active' : ''}}"
+            bindtap="handleSort"
+            data-sort-by="name"
+          >
+            <text>姓名</text>
+            <text class="sort-icon">{{sortBy === 'name' ? (sortOrder === 'asc' ? '↑' : '↓') : ''}}</text>
+          </view>
+          <view 
+            class="sort-item {{sortBy === 'department' ? 'active' : ''}}"
+            bindtap="handleSort"
+            data-sort-by="department"
+          >
+            <text>部门</text>
+            <text class="sort-icon">{{sortBy === 'department' ? (sortOrder === 'asc' ? '↑' : '↓') : ''}}</text>
+          </view>
+        </view>
+        
+        <!-- 人员列表 -->
+        <view class="staff-list">
+          <view 
+            class="staff-item {{selectedStaff === item.id ? 'selected' : ''}}"
+            wx:for="{{staffList}}"
+            wx:key="id"
+            bindtap="selectStaff"
+            data-id="{{item.id}}"
+          >
+            <view class="staff-info">
+              <text class="staff-name">{{item.name}}</text>
+              <text class="staff-phone">联系电话：{{item.phone || '暂无'}}</text>
+              <text class="staff-department">部门：{{item.department || '暂无'}}</text>
+            </view>
+          </view>
+        </view>
+        
+        <!-- 空状态 -->
+        <view class="empty-staff" wx:if="{{staffList.length === 0}}">
+          <text>无匹配人员</text>
+        </view>
+        
+        <!-- 分页 -->
+        <view class="pagination" wx:if="{{totalStaff > pageSize}}">
+          <view class="page-info">
+            <text>共{{totalStaff}}条记录</text>
+            <text>{{currentPage}}/{{Math.ceil(totalStaff/pageSize)}}页</text>
+          </view>
+          <view class="page-controls">
+            <view 
+              class="page-btn {{currentPage === 1 ? 'disabled' : ''}}"
+              bindtap="handlePageChange"
+              data-current="{{currentPage - 1}}"
+              wx:if="{{currentPage > 1}}"
+            >上一页</view>
+            <view 
+              class="page-btn {{currentPage === Math.ceil(totalStaff/pageSize) ? 'disabled' : ''}}"
+              bindtap="handlePageChange"
+              data-current="{{currentPage + 1}}"
+              wx:if="{{currentPage < Math.ceil(totalStaff/pageSize)}}"
+            >下一页</view>
+          </view>
+        </view>
+      </view>
+      <view class="modal-footer">
+        <view class="btn cancel" bindtap="closeSelectModal">取消</view>
+        <view class="btn confirm" bindtap="confirmSelect">确认</view>
+      </view>
+    </view>
+  </view>
+</view>

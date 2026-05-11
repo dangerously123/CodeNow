@@ -1,0 +1,151 @@
+<view class="feedback-container">
+  <!-- 顶部装饰区域 -->
+  <view class="header-decoration">
+    <view class="decoration-circle circle-1"></view>
+    <view class="decoration-circle circle-2"></view>
+    <view class="decoration-circle circle-3"></view>
+  </view>
+
+  <!-- 主内容区域 -->
+  <view class="main-content">
+    <!-- 分类选择卡片 -->
+    <view class="card">
+      <view class="card-header">
+        <text class="card-icon">📝</text>
+        <text class="card-title">选择分类</text>
+      </view>
+      <view class="card-body">
+        <view class="category-grid">
+          <view 
+            wx:for="{{categoryList}}" 
+            wx:key="{{item.value}}"
+            class="category-card {{feedbackCategory === item.value ? 'active' : ''}}"
+            data-category="{{item.value}}"
+            bindtap="selectCategory"
+          >
+            <view class="category-icon-wrapper">{{item.icon}}</view>
+            <text class="category-label">{{item.label}}</text>
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <!-- 反馈标题卡片 -->
+    <view class="card">
+      <view class="card-header">
+        <text class="card-icon">📋</text>
+        <text class="card-title">反馈标题</text>
+        <text class="card-required">*</text>
+      </view>
+      <view class="card-body">
+        <view class="input-wrapper">
+          <input 
+            class="form-input" 
+            placeholder="请简要描述您的反馈内容" 
+            value="{{title}}"
+            bindinput="bindTitleInput"
+            maxlength="50"
+          />
+        </view>
+        <view class="input-hint">{{title.length}}/50</view>
+      </view>
+    </view>
+
+    <!-- 反馈内容卡片 -->
+    <view class="card">
+      <view class="card-header">
+        <text class="card-icon">✍️</text>
+        <text class="card-title">详细描述</text>
+        <text class="card-required">*</text>
+      </view>
+      <view class="card-body">
+        <view class="textarea-wrapper">
+          <textarea 
+            class="form-textarea" 
+            placeholder="请详细描述您遇到的问题或建议，以便我们更好地为您解决..." 
+            value="{{description}}"
+            bindinput="bindDescriptionInput"
+            maxlength="500"
+            auto-height
+          />
+        </view>
+        <view class="textarea-footer">
+          <text class="textarea-counter">{{description.length}}/500</text>
+          <view class="voice-btn" bindtap="startVoiceInput">
+            <view class="voice-icon">🎤</view>
+            <view class="voice-text">语音输入</view>
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <!-- 联系方式卡片 -->
+    <view class="card">
+      <view class="card-header">
+        <text class="card-icon">📞</text>
+        <text class="card-title">联系方式</text>
+        <text class="card-optional">选填</text>
+      </view>
+      <view class="card-body">
+        <view class="input-wrapper">
+          <input 
+            class="form-input" 
+            placeholder="请留下您的联系方式，方便我们回复" 
+            value="{{contactInfo}}"
+            bindinput="bindContactInfoInput"
+            maxlength="50"
+          />
+        </view>
+      </view>
+    </view>
+
+    <!-- 图片上传卡片 -->
+    <view class="card">
+      <view class="card-header">
+        <text class="card-icon">📷</text>
+        <text class="card-title">上传图片</text>
+        <text class="card-optional">选填</text>
+      </view>
+      <view class="card-body">
+        <view class="upload-grid">
+          <view 
+            class="upload-card" 
+            wx:if="{{uploadedFiles.length < 9}}"
+            bindtap="chooseImage"
+          >
+            <view class="upload-icon-wrapper">
+              <text class="upload-icon">+</text>
+            </view>
+            <text class="upload-label">添加图片</text>
+          </view>
+          <view 
+            wx:for="{{uploadedFiles}}" 
+            wx:key="{{index}}"
+            class="uploaded-card"
+          >
+            <image src="{{item.url}}" class="uploaded-image" mode="aspectFill" />
+            <view class="image-overlay">
+              <view class="delete-btn" data-index="{{index}}" bindtap="deleteFile">
+                <text class="delete-icon">✕</text>
+              </view>
+            </view>
+          </view>
+        </view>
+        <view class="upload-tip">最多上传9张图片</view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 提交按钮 -->
+  <view class="submit-section">
+    <button 
+      class="submit-btn" 
+      bindtap="submitFeedback"
+      loading="{{submitting}}"
+      disabled="{{submitting}}"
+    >
+      <text class="submit-icon">🚀</text>
+      <text class="submit-text">提交反馈</text>
+    </button>
+  </view>
+</view>

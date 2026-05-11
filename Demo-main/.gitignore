@@ -1,0 +1,57 @@
+# 依赖目录
+node_modules/
+web-admin/node_modules/
+
+# 编译输出
+dist/
+build/
+
+# 环境变量文件
+.env
+.env.local
+.env.*.local
+
+# 日志文件
+logs/
+*.log
+
+# 编辑器配置
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# 操作系统文件
+.DS_Store
+Thumbs.db
+
+# Python缓存
+__pycache__/
+*.pyc
+
+# 临时文件
+temp/
+tmp/
+
+# 测试报告
+coverage/
+.coverage
+
+# 打包文件
+*.zip
+*.tar.gz
+*.tar.bz2
+
+# 数据库文件
+*.db
+*.sqlite3
+
+# 微信小程序开发者工具生成的文件
+*.sublime-project
+*.sublime-workspace
+
+# 其他临时文件
+*.tmp
+*.temp
+.cache/

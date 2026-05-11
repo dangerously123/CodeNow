@@ -1,0 +1,108 @@
+<view class="container">
+  <!-- 操作栏 -->
+  <view class="action-bar">
+    <view class="action-left">
+      <view class="back-btn" bindtap="goBack">
+        <text class="back-icon">←</text>
+      </view>
+    </view>
+    <view class="action-right">
+      <view class="add-btn" bindtap="addDish">
+        <text class="add-icon">+</text>
+        <text class="add-text">添加菜品</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- 搜索和筛选 -->
+  <view class="search-filter">
+    <view class="search-input-container">
+      <text class="search-icon">🔍</text>
+      <input 
+        class="search-input" 
+        placeholder="搜索菜品" 
+        value="{{searchKeyword}}" 
+        bindinput="onSearchInput"
+      />
+      <view wx:if="{{searchKeyword}}" class="clear-btn" bindtap="clearSearch">×</view>
+    </view>
+    <view class="filter-btn" bindtap="showFilter">
+      <text class="filter-icon">⚙️</text>
+    </view>
+  </view>
+
+  <!-- 分类选择 -->
+  <view class="category-tabs">
+    <scroll-view scroll-x="true" class="category-scroll">
+      <view 
+        wx:for="{{categories}}" 
+        wx:key="id"
+        class="category-tab {{activeCategoryId === item.id ? 'active' : ''}}"
+        bindtap="selectCategory"
+        data-id="{{item.id}}"
+      >
+        <text class="category-name">{{item.name}}</text>
+      </view>
+    </scroll-view>
+  </view>
+
+  <!-- 批量操作栏 -->
+  <view wx:if="{{selectedDishes.length > 0}}" class="batch-action-bar">
+    <text class="selected-count">已选择 {{selectedDishes.length}} 项</text>
+    <view class="batch-buttons">
+      <button class="batch-btn" bindtap="batchPublish">批量上架</button>
+      <button class="batch-btn" bindtap="batchUnpublish">批量下架</button>
+      <button class="batch-btn" bindtap="cancelSelection">取消选择</button>
+    </view>
+  </view>
+
+  <!-- 菜品列表 -->
+  <scroll-view scroll-y="true" class="dish-list">
+    <view wx:if="{{dishes.length === 0}}" class="empty-state">
+      <text class="empty-icon">🍽️</text>
+      <text class="empty-text">暂无菜品</text>
+    </view>
+    
+    <view wx:else class="dish-container">
+      <view 
+        wx:for="{{dishes}}" 
+        wx:key="id"
+        class="dish-item"
+      >
+        <view class="dish-select" bindtap="toggleSelectDish" data-id="{{item.id}}">
+          <view class="checkbox {{selectedDishes.includes(item.id) ? 'checked' : ''}}">
+            <text wx:if="{{selectedDishes.includes(item.id)}}" class="check-icon">✓</text>
+          </view>
+        </view>
+        
+        <image 
+          class="dish-image" 
+          src="{{item.image}}" 
+          mode="aspectFill"
+        />
+        
+        <view class="dish-info">
+          <view class="dish-header">
+            <text class="dish-name">{{item.name}}</text>
+            <view class="dish-status {{item.status === 'PUBLISHED' ? 'published' : 'unpublished'}}">
+              {{item.status === 'PUBLISHED' ? '已上架' : '已下架'}}
+            </view>
+          </view>
+          
+          <text class="dish-description">{{item.description}}</text>
+          
+          <view class="dish-bottom">
+            <text class="dish-price">¥{{item.price}}</text>
+            <view class="dish-actions">
+              <button class="action-btn" bindtap="editDish" data-id="{{item.id}}">编辑</button>
+              <button class="action-btn" bindtap="toggleStatus" data-id="{{item.id}}" data-status="{{item.status}}">
+                {{item.status === 'PUBLISHED' ? '下架' : '上架'}}
+              </button>
+              <button class="action-btn delete-btn" bindtap="deleteDish" data-id="{{item.id}}">删除</button>
+            </view>
+          </view>
+        </view>
+      </view>
+    </view>
+  </scroll-view>
+</view>

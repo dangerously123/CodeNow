@@ -1,0 +1,140 @@
+<view class="container">
+  <view class="user-card">
+    <view class="user-info">
+      <view class="avatar-wrapper">
+        <image class="user-avatar" src="{{user.avatar_url || '/images/default-avatar.png'}}" mode="aspectFill"></image>
+        <view class="avatar-badge">{{user.role_display || '住户'}}</view>
+      </view>
+      <view class="user-detail">
+        <view class="user-greeting">您好，{{user.nickname || '住户'}}</view>
+        <view class="user-desc">欢迎回家</view>
+      </view>
+    </view>
+    
+  </view>
+
+  <view class="header-banner">
+    <view class="banner-content">
+      <text class="banner-title">🏠 智慧社区服务平台</text>
+      <text class="banner-subtitle">贴心服务，温暖到家</text>
+    </view>
+    <view class="header-decoration"></view>
+  </view>
+
+  <view class="section announcement-section">
+    <view class="section-header">
+      <text class="section-icon">📢</text>
+      <text class="section-title">最新公告</text>
+      <text 
+        class="section-more" 
+        bindtap="navigateToAnnouncement"
+        wx:if="{{allAnnouncements.length > 3}}"
+      >更多({{allAnnouncements.length - 3}}) ›</text>
+      <text 
+        class="section-more" 
+        bindtap="navigateToAnnouncement"
+        wx:elif="{{allAnnouncements.length > 0}}"
+      >更多 ›</text>
+    </view>
+    <view class="announcement-list">
+      <view
+        class="announcement-item"
+        wx:for="{{announcements}}"
+        wx:key="id"
+        bindtap="viewAnnouncementDetail"
+        data-id="{{item.id}}"
+      >
+        <view class="announcement-tag">{{item.tag || '通知'}}</view>
+        <view class="announcement-content">
+          <text class="announcement-title">{{item.title}}</text>
+          <text class="announcement-time">{{item.time}}</text>
+        </view>
+        <text class="announcement-arrow">›</text>
+      </view>
+      <view class="empty-announcement" wx:if="{{announcements.length === 0}}">
+        <text class="empty-icon">📭</text>
+        <text class="empty-text">暂无公告</text>
+      </view>
+    </view>
+  </view>
+
+  <view class="section">
+    <view class="section-header">
+      <text class="section-icon">✨</text>
+      <text class="section-title">生活服务</text>
+      <text 
+        class="section-more" 
+        wx:if="{{lifeServices.length > 4}}" 
+        bindtap="showAllServices"
+      >更多 ›</text>
+    </view>
+    <view class="service-grid">
+      <view
+        class="service-item"
+        wx:for="{{displayServices}}"
+        wx:key="id"
+        bindtap="navigateToService"
+        data-id="{{item.id}}"
+      >
+        <view class="service-icon-box" style="background: {{item.bgColor}};">
+          <text class="service-icon">{{item.icon}}</text>
+        </view>
+        <text class="service-name">{{item.name}}</text>
+        <text class="service-desc">{{item.desc}}</text>
+      </view>
+    </view>
+  </view>
+
+  <view class="section feedback-section">
+    <view class="section-header">
+      <text class="section-icon">💬</text>
+      <text class="section-title">建议反馈</text>
+    </view>
+    <view class="feedback-grid">
+      <view
+        class="feedback-item"
+        wx:for="{{feedbackServices}}"
+        wx:key="id"
+        bindtap="navigateToService"
+        data-id="{{item.id}}"
+      >
+        <view class="feedback-icon-wrapper">
+          <text class="feedback-icon">{{item.icon}}</text>
+        </view>
+        <view class="feedback-content">
+          <text class="feedback-name">{{item.name}}</text>
+          <text class="feedback-desc">{{item.desc}}</text>
+        </view>
+        <text class="feedback-arrow">›</text>
+      </view>
+    </view>
+  </view>
+
+  <view class="section stats-section" wx:if="{{feedbackStats.total > 0}}">
+    <view class="section-header">
+      <text class="section-icon">📊</text>
+      <text class="section-title">随手拍</text>
+      <text class="section-more" bindtap="navigateToQuery">查看全部 ›</text>
+    </view>
+    <view class="stats-card">
+      <view class="stat-item" bindtap="navigateToQuery" data-status="all">
+        <view class="stat-circle">
+          <text class="stat-num">{{feedbackStats.total}}</text>
+        </view>
+        <text class="stat-label">全部随手拍</text>
+      </view>
+      <view class="stat-item" bindtap="navigateToQuery" data-status="processing">
+        <view class="stat-circle processing">
+          <text class="stat-num">{{feedbackStats.pending}}</text>
+        </view>
+        <text class="stat-label">处理中</text>
+      </view>
+      <view class="stat-item" bindtap="navigateToQuery" data-status="completed">
+        <view class="stat-circle completed">
+          <text class="stat-num">{{feedbackStats.completed}}</text>
+        </view>
+        <text class="stat-label">已完成</text>
+      </view>
+    </view>
+  </view>
+</view>

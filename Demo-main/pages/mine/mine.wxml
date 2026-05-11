@@ -1,0 +1,49 @@
+<view class="container">
+  <view class="user-info-section" bindtap="editProfile">
+    <view class="user-avatar">
+      <image class="avatar" src="{{userInfo.avatarUrl || '../../images/default-avatar.png'}}"></image>
+    </view>
+    <view class="user-info">
+      <view class="user-nickname">{{userInfo.nickname || '未设置昵称'}}</view>
+      <view class="user-phone">{{userInfo.phone || '未绑定手机号'}}</view>
+    </view>
+    <view class="edit-icon">✏️</view>
+  </view>
+  
+  <view class="info-section">
+    <view class="section-title">账号信息</view>
+    <view class="info-item">
+      <view class="info-label">昵称</view>
+      <view class="info-value">{{userInfo.nickname || '未设置'}}</view>
+    </view>
+    <view class="info-item">
+      <view class="info-label">手机号</view>
+      <view class="info-value">{{userInfo.phone || '未绑定'}}</view>
+    </view>
+    <view class="info-item">
+      <view class="info-label">登录方式</view>
+      <view class="info-value">{{loginType}}</view>
+    </view>
+    <view class="info-item">
+      <view class="info-label">角色</view>
+      <view class="info-value">{{userInfo.role === 'resident' ? '普通用户' : userInfo.role === 'staff' ? '工作人员' : userInfo.role === 'manager' ? '管理员' : userInfo.role || '未设置'}}</view>
+    </view>
+  </view>
+  
+  <!-- 端口切换组件 -->
+  <view class="port-section">
+    <view class="section-title">端口切换</view>
+    <port-switcher user-role="{{userInfo.role || 'resident'}}"></port-switcher>
+  </view>
+  
+  <view class="action-section">
+    <view class="action-item" bindtap="logout">
+      <view class="action-icon">🚪</view>
+      <view class="action-text">退出登录</view>
+    </view>
+  </view>
+  
+  <view class="footer">
+    <view class="version">版本 1.0.0</view>
+  </view>
+</view>

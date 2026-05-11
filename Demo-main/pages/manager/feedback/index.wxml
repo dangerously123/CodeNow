@@ -1,0 +1,24 @@
+<view class="container">
+  <!-- 顶部导航 -->
+  <view class="header">
+    <view class="back-btn" bindtap="goBack">
+      <text class="back-icon">←</text>
+    </view>
+    <view class="header-title">问题反馈管理</view>
+  </view>
+
+  <!-- 提示内容 -->
+  <view class="content">
+    <view class="empty-icon">💻</view>
+    <view class="empty-title">功能已迁移</view>
+    <view class="empty-desc">问题反馈和物业维修工单处理功能已迁移至PC后台管理端</view>
+    <view class="empty-tip">请使用电脑登录管理系统进行工单处理</view>
+  </view>
+
+  <!-- 返回按钮 -->
+  <view class="back-btn-wrapper">
+    <view class="back-action-btn" bindtap="goBack">
+      <text>返回管理首页</text>
+    </view>
+  </view>
+</view>

@@ -1,0 +1,102 @@
+<view class="container">
+  <!-- 自定义导航栏 -->
+  <view class="custom-navbar">
+    <view class="navbar-title">预约管理</view>
+  </view>
+  <!-- 统计卡片 -->
+  <view class="stats-card">
+    <view class="stats-item">
+      <text class="stats-value">{{stats.today}}</text>
+      <text class="stats-label">今日预约</text>
+    </view>
+    <view class="stats-item">
+      <text class="stats-value">{{stats.week}}</text>
+      <text class="stats-label">本周预约</text>
+    </view>
+    <view class="stats-item">
+      <text class="stats-value">{{stats.month}}</text>
+      <text class="stats-label">本月预约</text>
+    </view>
+  </view>
+
+  <!-- 标签切换 -->
+  <view class="tab-bar">
+    <view class="tab-item {{currentTab === 'today' ? 'active' : ''}}" bindtap="switchTab" data-tab="today">
+      <text>今日</text>
+    </view>
+    <view class="tab-item {{currentTab === 'week' ? 'active' : ''}}" bindtap="switchTab" data-tab="week">
+      <text>本周</text>
+    </view>
+    <view class="tab-item {{currentTab === 'month' ? 'active' : ''}}" bindtap="switchTab" data-tab="month">
+      <text>本月</text>
+    </view>
+  </view>
+
+  <!-- 预约列表 -->
+  <view class="reservation-list">
+    <view class="reservation-item" wx:for="{{filteredReservations}}" wx:key="id" bindtap="viewReservationDetail" data-id="{{item.id}}">
+      <view class="reservation-header">
+        <view class="user-info">
+          <text class="user-name">{{item.user_name}}</text>
+          <text class="service-name">{{item.service_name}}</text>
+        </view>
+        <text class="status-badge {{item.statusClass}}">{{item.statusText}}</text>
+      </view>
+      <view class="reservation-info">
+        <view class="info-row">
+          <text class="label">预约日期：</text>
+          <text class="value">{{item.reservation_date}}</text>
+        </view>
+        <view class="info-row">
+          <text class="label">预约时间：</text>
+          <text class="value">{{item.reservation_time}}</text>
+        </view>
+        <view class="info-row">
+          <text class="label">服务时长：</text>
+          <text class="value">{{item.service_duration}}小时</text>
+        </view>
+        <view class="info-row" wx:if="{{item.contact_phone}}">
+          <text class="label">联系电话：</text>
+          <text class="value">{{item.contact_phone}}</text>
+        </view>
+        <view class="info-row" wx:if="{{item.special_request}}">
+          <text class="label">特殊要求：</text>
+          <text class="value">{{item.special_request}}</text>
+        </view>
+      </view>
+      <view class="reservation-actions" wx:if="{{item.status === 'pending' || item.status === 'confirmed'}}">
+        <view class="action-btn confirm" wx:if="{{item.status === 'pending'}}" bindtap="confirmReservation" data-id="{{item.id}}">
+          <text>确认</text>
+        </view>
+        <view class="action-btn complete" wx:if="{{item.status === 'confirmed'}}" bindtap="completeReservation" data-id="{{item.id}}">
+          <text>完成</text>
+        </view>
+        <view class="action-btn cancel" bindtap="cancelReservation" data-id="{{item.id}}">
+          <text>取消</text>
+        </view>
+      </view>
+    </view>
+    
+    <!-- 空状态 -->
+    <view class="empty-state" wx:if="{{filteredReservations.length === 0}}">
+      <text class="empty-icon">📅</text>
+      <text class="empty-text">暂无预约记录</text>
+    </view>
+  </view>
+
+  <!-- 底部导航 -->
+  <view class="bottom-nav">
+    <view class="nav-item active">
+      <text class="nav-icon">📅</text>
+      <text class="nav-text">预约管理</text>
+    </view>
+    <view class="nav-item" bindtap="goToVenue">
+      <text class="nav-icon">🏢</text>
+      <text class="nav-text">场馆管理</text>
+    </view>
+    <view class="nav-item" bindtap="goToProfile">
+      <text class="nav-icon">👤</text>
+      <text class="nav-text">我的</text>
+    </view>
+  </view>
+</view>

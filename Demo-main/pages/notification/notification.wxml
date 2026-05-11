@@ -1,0 +1,46 @@
+<view class="container">
+  <view class="header">
+    <view class="back-btn" bindtap="goBack">
+      <text class="back-icon">←</text>
+    </view>
+    <view class="header-title">最新公告</view>
+  </view>
+  
+  <!-- 合并的通知和公告列表 -->
+  <view class="list-container">
+    <view wx:if="{{ combinedList.length === 0 }}" class="empty-message">
+      暂无通知
+    </view>
+    <view wx:else class="combined-list">
+      <view wx:for="{{ combinedList }}" wx:key="id" class="item {{ item.type === 'announcement' ? 'announcement-item' : 'notification-item' }}" data-id="{{ item.id }}" data-item-type="{{ item.type }}" bindtap="onItemTap">
+        <view class="item-header">
+          <view class="item-title">
+            <text wx:if="{{ item.type === 'announcement' }}" class="item-type-tag">公告</text>
+            {{ item.title }}
+          </view>
+          <view class="item-time">{{ item.formattedTime }}</view>
+        </view>
+        <view class="item-content">
+          {{ item.content }}
+        </view>
+        <view class="item-footer" wx:if="{{ item.type === 'announcement' }}">
+          <view class="item-top" wx:if="{{ item.isTop }}">
+            置顶
+          </view>
+        </view>
+        <view class="item-status" wx:if="{{ item.type === 'notification' && item.status === 'unread' }}">
+          未读
+        </view>
+      </view>
+    </view>
+  </view>
+  
+  <!-- 全部标记为已读按钮 -->
+  <view wx:if="{{ unreadCount > 0 }}" class="mark-all-read-btn" bindtap="markAllAsRead">
+    全部标记为已读
+  </view>
+  
+  <view class="home-btn" bindtap="goHome">
+    <text class="home-icon">🏠</text>
+  </view>
+</view>

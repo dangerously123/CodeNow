@@ -1,0 +1,187 @@
+<view class="container">
+  <!-- 搜索栏 -->
+  <view class="search-bar">
+    <!-- 搜索类型切换 -->
+    <view class="search-type-tabs">
+      <view class="tab-item {{searchType === 'all' ? 'active' : ''}}" bindtap="changeSearchType" data-type="all">
+        <text>全部</text>
+      </view>
+      <view class="tab-item {{searchType === 'number' ? 'active' : ''}}" bindtap="changeSearchType" data-type="number">
+        <text>工单编号</text>
+      </view>
+      <view class="tab-item {{searchType === 'date' ? 'active' : ''}}" bindtap="changeSearchType" data-type="date">
+        <text>日期</text>
+      </view>
+    </view>
+    
+    <!-- 搜索输入 -->
+    <view class="search-input-wrapper">
+      <text class="search-icon">🔍</text>
+      <input 
+        class="search-input" 
+        placeholder="{{searchType === 'number' ? '输入工单编号' : searchType === 'date' ? '选择日期范围' : '搜索事件描述'}}" 
+        bindinput="bindSearchInput"
+      ></input>
+    </view>
+    
+    <!-- 日期选择器 -->
+    <view wx:if="{{searchType === 'date'}}" class="date-picker">
+      <view class="date-input-wrapper">
+        <text class="date-label">开始日期：</text>
+        <picker mode="date" value="{{dateRange.start}}" bindchange="bindStartDateChange">
+          <view class="date-input">{{dateRange.start || '选择开始日期'}}</view>
+        </picker>
+      </view>
+      <view class="date-input-wrapper">
+        <text class="date-label">结束日期：</text>
+        <picker mode="date" value="{{dateRange.end}}" bindchange="bindEndDateChange">
+          <view class="date-input">{{dateRange.end || '选择结束日期'}}</view>
+        </picker>
+      </view>
+    </view>
+    
+    <!-- 状态筛选 -->
+    <view class="status-filter">
+      <view class="filter-label">状态：</view>
+      <view class="filter-options">
+        <view class="filter-option {{statusFilter === 'all' ? 'active' : ''}}" bindtap="changeStatusFilter" data-status="all">
+          <text>全部</text>
+        </view>
+        <view class="filter-option {{statusFilter === 'submitted' ? 'active' : ''}}" bindtap="changeStatusFilter" data-status="submitted">
+          <text>已提交</text>
+        </view>
+        <view class="filter-option {{statusFilter === 'pending' ? 'active' : ''}}" bindtap="changeStatusFilter" data-status="pending">
+          <text>待派单</text>
+        </view>
+        <view class="filter-option {{statusFilter === 'processing' ? 'active' : ''}}" bindtap="changeStatusFilter" data-status="processing">
+          <text>维修中</text>
+        </view>
+        <view class="filter-option {{statusFilter === 'completed' ? 'active' : ''}}" bindtap="changeStatusFilter" data-status="completed">
+          <text>已完成</text>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 记录列表 -->
+  <view wx:if="{{filteredRecords.length > 0}}" class="record-list">
+    <view class="record-card" wx:for="{{filteredRecords}}" wx:key="id">
+      <!-- 卡片头部 - 状态标签放在右上角 -->
+      <view class="card-header" bindtap="handleRecordTap" data-id="{{item.id}}">
+        <view class="header-top">
+          <view class="category-tag">
+            <text class="category-icon">{{item.categoryIcon || '📋'}}</text>
+            <text class="category-name">{{item.category}}</text>
+          </view>
+          <view class="status-badge" style="background: {{item.statusStyle.bg_color}}; color: {{item.statusStyle.text_color}};">
+            {{item.statusDisplay}}
+          </view>
+        </view>
+        <view class="header-bottom">
+          <view class="time-info">
+            <text class="time-icon">🕐</text>
+            <text class="time-text">{{item.time}}</text>
+          </view>
+          <view class="expand-icon {{selectedRecordId == item.id ? 'expanded' : ''}}">
+            <text>▼</text>
+          </view>
+        </view>
+      </view>
+
+      <!-- 展开的详情 -->
+      <view wx:if="{{selectedRecordId == item.id}}" class="card-body">
+        <!-- 联系信息 -->
+        <view class="info-section">
+          <view class="info-row" wx:if="{{item.householdNumber || item.phone}}">
+            <view class="info-item" wx:if="{{item.householdNumber}}">
+              <text class="info-icon">🏠</text>
+              <text class="info-label">户号</text>
+              <text class="info-value">{{item.householdNumber}}</text>
+            </view>
+            <view class="info-item" wx:if="{{item.phone}}">
+              <text class="info-icon">📞</text>
+              <text class="info-label">电话</text>
+              <text class="info-value">{{item.phone}}</text>
+            </view>
+          </view>
+        </view>
+
+        <!-- 情况说明 -->
+        <view class="description-section" wx:if="{{item.content}}">
+          <view class="section-header">
+            <text class="section-icon">📝</text>
+            <text class="section-label">情况说明</text>
+          </view>
+          <view class="description-content">{{item.content}}</view>
+        </view>
+
+        <!-- 状态操作按钮 -->
+        <view wx:if="{{item.actions && item.actions.length > 0}}" class="action-buttons">
+          <view
+            class="action-btn {{action.type}}"
+            wx:for="{{item.actions}}"
+            wx:for-item="action"
+            wx:key="action"
+            bindtap="handleStatusAction"
+            data-id="{{item.id}}"
+            data-action="{{action.action}}"
+          >
+            {{action.text}}
+          </view>
+        </view>
+
+        <!-- 语音记录 - 为空时隐藏 -->
+        <view wx:if="{{item.voiceFiles && item.voiceFiles.length > 0}}" class="media-section">
+          <view class="section-header">
+            <text class="section-icon">🎵</text>
+            <text class="section-label">语音记录</text>
+          </view>
+          <view class="voice-list">
+            <view wx:for="{{item.voiceFiles}}" wx:for-item="voiceFile" wx:key="index" class="voice-item">
+              <view class="voice-play" bindtap="playVoice" data-url="{{voiceFile.url}}">
+                <text class="play-icon">▶️</text>
+                <text class="voice-duration">{{voiceFile.duration / 1000}}s</text>
+              </view>
+            </view>
+          </view>
+        </view>
+
+        <!-- 回复列表 - 为空时显示提示 -->
+        <view class="reply-section">
+          <view class="section-header">
+            <text class="section-icon">💬</text>
+            <text class="section-label">回复记录</text>
+          </view>
+          <view wx:if="{{item.replies && item.replies.length > 0}}" class="reply-list">
+            <view wx:for="{{item.replies}}" wx:for-item="reply" wx:key="index" class="reply-item">
+              <view class="reply-bubble">{{reply}}</view>
+            </view>
+          </view>
+          <view wx:else class="empty-reply">
+            <text class="empty-reply-text">暂无回复</text>
+          </view>
+        </view>
+
+        <!-- 查看详情按钮 - 替代原有的输入框 -->
+        <view class="detail-action">
+          <view class="detail-btn" bindtap="goToDetail" data-id="{{item.id}}">
+            <text class="detail-btn-icon">📄</text>
+            <text class="detail-btn-text">查看详情 / 回复</text>
+          </view>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 空状态 -->
+  <view wx:if="{{filteredRecords.length === 0}}" class="empty-state">
+    <view class="empty-icon">📋</view>
+    <view class="empty-text">暂无登记事件</view>
+    <view class="empty-tip">点击右下角按钮返回首页</view>
+  </view>
+
+  <!-- 返回首页按钮 - 调整位置避免遮挡 -->
+  <view class="fab-btn" bindtap="goHome">
+    <text class="fab-icon">🏠</text>
+  </view>
+</view>

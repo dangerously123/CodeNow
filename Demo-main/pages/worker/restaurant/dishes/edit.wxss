@@ -1,0 +1,143 @@
+.container {
+  min-height: 100vh;
+  background-color: #f5f7fa;
+}
+
+/* 操作栏 */
+.action-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16rpx 20rpx;
+  background-color: #ffffff;
+}
+
+.back-btn {
+  width: 56rpx;
+  height: 56rpx;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: #f5f5f5;
+}
+
+.back-icon {
+  font-size: 30rpx;
+  font-weight: bold;
+  color: #333333;
+}
+
+.save-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: #ffffff;
+  padding: 12rpx 24rpx;
+  border-radius: 24rpx;
+}
+
+.save-text {
+  font-size: 24rpx;
+  font-weight: 500;
+}
+
+/* 表单容器 */
+.form-container {
+  padding: 16rpx;
+}
+
+/* 表单项 */
+.form-item {
+  background-color: #ffffff;
+  border-radius: 12rpx;
+  padding: 16rpx;
+  margin-bottom: 12rpx;
+}
+
+.form-label {
+  display: block;
+  font-size: 26rpx;
+  color: #333333;
+  margin-bottom: 12rpx;
+  font-weight: 500;
+}
+
+.form-input {
+  width: 100%;
+  padding: 14rpx 0;
+  font-size: 26rpx;
+  border-bottom: 1rpx solid #f0f0f0;
+  color: #333333;
+}
+
+.form-textarea {
+  width: 100%;
+  padding: 14rpx;
+  font-size: 26rpx;
+  border: 1rpx solid #f0f0f0;
+  border-radius: 8rpx;
+  resize: none;
+  min-height: 120rpx;
+  box-sizing: border-box;
+  color: #333333;
+}
+
+/* 选择器 */
+.form-picker {
+  padding: 14rpx 0;
+  border-bottom: 1rpx solid #f0f0f0;
+}
+
+.picker-text {
+  font-size: 26rpx;
+  color: #666666;
+}
+
+/* 图片上传 */
+.image-upload {
+  margin-top: 12rpx;
+}
+
+.upload-area {
+  width: 100%;
+  height: 160rpx;
+  border: 1rpx dashed #d9d9d9;
+  border-radius: 8rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: #fafafa;
+}
+
+.uploaded-image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 8rpx;
+}
+
+.upload-placeholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  color: #999999;
+}
+
+.upload-icon {
+  font-size: 40rpx;
+  margin-bottom: 8rpx;
+}
+
+.upload-text {
+  font-size: 24rpx;
+}
+
+/* 加载状态 */
+.loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 30rpx;
+}

@@ -1,0 +1,136 @@
+<view class="container">
+  <view class="header">
+    <view class="back-btn" bindtap="goBack">
+      <text class="back-icon">←</text>
+    </view>
+    <view class="header-title">场景类型管理</view>
+    <view class="add-btn" bindtap="openAddModal">
+      <text class="add-icon">+</text>
+    </view>
+  </view>
+
+  <view class="content">
+    <view class="list" wx:if="{{venueTypes.length > 0}}">
+      <view class="list-item" wx:for="{{venueTypes}}" wx:key="id">
+        <view class="item-header">
+          <view class="item-icon">{{item.icon}}</view>
+          <view class="item-info">
+            <text class="item-name">{{item.name}}</text>
+            <text class="item-code">{{item.type_code}}</text>
+          </view>
+          <view class="item-status {{item.is_active ? 'active' : 'inactive'}}">
+            {{item.is_active ? '启用' : '禁用'}}
+          </view>
+        </view>
+        
+        <view class="item-details">
+          <view class="detail-row">
+            <text class="detail-label">描述:</text>
+            <text class="detail-value">{{item.description || '暂无描述'}}</text>
+          </view>
+          <view class="detail-row">
+            <text class="detail-label">时间间隔:</text>
+            <text class="detail-value">{{item.time_interval}}分钟</text>
+          </view>
+          <view class="detail-row">
+            <text class="detail-label">服务时间:</text>
+            <text class="detail-value">{{item.start_hour}}:00 - {{item.end_hour}}:00</text>
+          </view>
+          <view class="detail-row">
+            <text class="detail-label">容纳人数:</text>
+            <text class="detail-value">{{item.capacity}}人</text>
+          </view>
+        </view>
+
+        <view class="item-actions">
+          <view class="action-btn edit" bindtap="openEditModal" data-item="{{item}}">
+            <text>编辑</text>
+          </view>
+          <view class="action-btn toggle" bindtap="toggleStatus" data-item="{{item}}">
+            <text>{{item.is_active ? '禁用' : '启用'}}</text>
+          </view>
+          <view class="action-btn delete" bindtap="deleteItem" data-item="{{item}}">
+            <text>删除</text>
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <view class="empty" wx:else>
+      <text class="empty-icon">📋</text>
+      <text class="empty-text">暂无场景类型</text>
+      <view class="empty-btn" bindtap="openAddModal">
+        <text>添加场景类型</text>
+      </view>
+    </view>
+  </view>
+
+  <view class="modal" wx:if="{{showAddModal || showEditModal}}">
+    <view class="modal-content">
+      <view class="modal-header">
+        <text class="modal-title">{{currentItem ? '编辑场景类型' : '添加场景类型'}}</text>
+        <view class="modal-close" bindtap="closeModal">
+          <text>×</text>
+        </view>
+      </view>
+
+      <view class="modal-body">
+        <view class="form-item">
+          <text class="form-label">类型代码 *</text>
+          <input class="form-input" placeholder="如: pingpong" value="{{formData.type_code}}" bindinput="handleInput" data-field="type_code" />
+        </view>
+
+        <view class="form-item">
+          <text class="form-label">场景名称 *</text>
+          <input class="form-input" placeholder="如: 乒乓球场" value="{{formData.name}}" bindinput="handleInput" data-field="name" />
+        </view>
+
+        <view class="form-item">
+          <text class="form-label">图标</text>
+          <view class="icon-selector">
+            <view class="icon-options">
+              <view class="icon-option {{formData.icon === item ? 'active' : ''}}" wx:for="{{iconOptions}}" wx:key="*this" bindtap="selectIcon" data-icon="{{item}}">
+                {{item}}
+              </view>
+            </view>
+            <view class="selected-icon">{{formData.icon}}</view>
+          </view>
+        </view>
+
+        <view class="form-item">
+          <text class="form-label">描述</text>
+          <textarea class="form-textarea" placeholder="场景描述" value="{{formData.description}}" bindinput="handleInput" data-field="description" />
+        </view>
+
+        <view class="form-item">
+          <text class="form-label">时间间隔(分钟)</text>
+          <input class="form-input" type="number" placeholder="60" value="{{formData.time_interval}}" bindinput="handleNumberInput" data-field="time_interval" />
+        </view>
+
+        <view class="form-item">
+          <text class="form-label">开始时间</text>
+          <input class="form-input" type="digit" placeholder="9.0" value="{{formData.start_hour}}" bindinput="handleNumberInput" data-field="start_hour" />
+        </view>
+
+        <view class="form-item">
+          <text class="form-label">结束时间</text>
+          <input class="form-input" type="digit" placeholder="21.0" value="{{formData.end_hour}}" bindinput="handleNumberInput" data-field="end_hour" />
+        </view>
+
+        <view class="form-item">
+          <text class="form-label">容纳人数</text>
+          <input class="form-input" type="number" placeholder="1" value="{{formData.capacity}}" bindinput="handleNumberInput" data-field="capacity" />
+        </view>
+      </view>
+
+      <view class="modal-footer">
+        <view class="btn-cancel" bindtap="closeModal">取消</view>
+        <view class="btn-submit" bindtap="submitForm">保存</view>
+      </view>
+    </view>
+  </view>
+
+  <view class="loading" wx:if="{{loading}}">
+    <text>加载中...</text>
+  </view>
+</view>

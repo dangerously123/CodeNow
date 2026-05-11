@@ -1,0 +1,41 @@
+<view class="calendar-modal" wx:if="{{visible}}" bindtap="handleClose">
+  <view class="calendar-mask"></view>
+  <view class="calendar-content" catchtap>
+    <view class="calendar-header">
+      <view class="header-left" bindtap="prevMonth">
+        <text class="arrow">‹</text>
+      </view>
+      <view class="header-title">
+        <text>{{currentYear}}年{{currentMonth}}月</text>
+      </view>
+      <view class="header-right" bindtap="nextMonth">
+        <text class="arrow">›</text>
+      </view>
+    </view>
+    
+    <view class="calendar-weekdays">
+      <text class="weekday" wx:for="{{weekdays}}" wx:key="*this">{{item}}</text>
+    </view>
+    
+    <view class="calendar-days">
+      <view 
+        class="day-item" 
+        wx:for="{{days}}" 
+        wx:key="index"
+        bindtap="handleDayTap"
+        data-date="{{item.date}}"
+        data-disabled="{{item.disabled}}"
+      >
+        <text 
+          class="day-text {{item.isToday ? 'today' : ''}} {{item.isSelected ? 'selected' : ''}} {{item.disabled ? 'disabled' : ''}} {{item.isPast ? 'past' : ''}}"
+        >{{item.day}}</text>
+        <view class="day-dot" wx:if="{{item.isSelected}}"></view>
+      </view>
+    </view>
+    
+    <view class="calendar-footer">
+      <view class="footer-btn cancel" bindtap="handleClose">取消</view>
+      <view class="footer-btn confirm" bindtap="handleConfirm">确认</view>
+    </view>
+  </view>
+</view>

@@ -1,0 +1,95 @@
+<view class="container">
+  <!-- 页面标题 -->
+  <view class="page-header">
+    <text class="title">工作看板</text>
+    <text class="subtitle">实时数据监控</text>
+  </view>
+
+  <!-- 统计卡片 -->
+  <view class="stats-grid">
+    <view class="stats-card">
+      <text class="stats-num">{{stats.pendingCount}}</text>
+      <text class="stats-label">待审批</text>
+    </view>
+    <view class="stats-card">
+      <text class="stats-num">{{stats.approvedToday}}</text>
+      <text class="stats-label">今日通过</text>
+    </view>
+    <view class="stats-card">
+      <text class="stats-num">{{stats.rejectedToday}}</text>
+      <text class="stats-label">今日驳回</text>
+    </view>
+    <view class="stats-card">
+      <text class="stats-num">{{stats.totalProcessed}}</text>
+      <text class="stats-label">累计处理</text>
+    </view>
+  </view>
+
+  <!-- 趋势图表 -->
+  <view class="chart-section">
+    <view class="section-header">
+      <text class="section-title">审批趋势（近7天）</text>
+    </view>
+    <view class="chart-container">
+      <view class="chart-placeholder">
+        <text class="chart-text">📊 审批趋势图表</text>
+        <text class="chart-subtext">通过: {{trend.approved}} | 驳回: {{trend.rejected}}</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- 分类统计 -->
+  <view class="category-section">
+    <view class="section-header">
+      <text class="section-title">分类统计</text>
+    </view>
+    <view class="category-grid">
+      <view class="category-card" wx:for="{{categoryStats}}" wx:key="category">
+        <view class="category-icon" class="{{item.class}}">
+          <text>{{item.icon}}</text>
+        </view>
+        <view class="category-info">
+          <text class="category-name">{{item.label}}</text>
+          <text class="category-count">{{item.count}}件</text>
+        </view>
+        <view class="category-percentage">
+          <text>{{item.percentage}}%</text>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 最近动态 -->
+  <view class="activity-section">
+    <view class="section-header">
+      <text class="section-title">最近动态</text>
+    </view>
+    <view class="activity-list">
+      <view class="activity-item" wx:for="{{recentActivities}}" wx:key="id">
+        <view class="activity-icon {{item.type}}">
+          <text>{{item.icon}}</text>
+        </view>
+        <view class="activity-content">
+          <text class="activity-text">{{item.text}}</text>
+          <text class="activity-time">{{item.time}}</text>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 底部TabBar -->
+  <view class="tab-bar">
+    <view class="tab-item" bindtap="goToApproval">
+      <text class="tab-icon">✅</text>
+      <text class="tab-text">审批</text>
+    </view>
+    <view class="tab-item active">
+      <text class="tab-icon">📊</text>
+      <text class="tab-text">看板</text>
+    </view>
+    <view class="tab-item" bindtap="goToAdmin">
+      <text class="tab-icon">⚙️</text>
+      <text class="tab-text">管理</text>
+    </view>
+  </view>
+</view>

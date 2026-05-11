@@ -1,0 +1,213 @@
+<view class="container">
+  <!-- 新任务通知 -->
+  <view class="notification" wx:if="{{newTaskNotification}}">
+    <view class="notification-content">
+      <text class="notification-icon">🔔</text>
+      <text class="notification-text">您有新的任务待处理</text>
+      <view class="notification-close" bindtap="closeNotification">
+        <text>×</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- 顶部状态筛选标签 -->
+  <view class="status-tabs">
+    <view 
+      class="tab-item {{currentTab === item.key ? 'active' : ''}}"
+      wx:for="{{statusTabs}}"
+      wx:key="key"
+      bindtap="switchTab"
+      data-key="{{item.key}}"
+    >
+      {{item.label}}
+      <text class="tab-count" wx:if="{{tabCounts[item.key] > 0}}">({{tabCounts[item.key]}})</text>
+    </view>
+  </view>
+
+  <!-- 快捷入口 -->
+  <view class="quick-actions">
+    <view 
+      class="action-item"
+      wx:for="{{quickActions}}"
+      wx:key="action"
+      bindtap="onQuickAction"
+      data-action="{{item.action}}"
+      wx:if="{{item.action !== 'stats'}}"
+    >
+      <text class="action-icon">{{item.icon}}</text>
+      <text class="action-label">{{item.label}}</text>
+    </view>
+  </view>
+
+  <!-- 今日统计 -->
+  <view class="today-stats">
+    <view class="stats-title">今日统计</view>
+    <view class="stats-row">
+      <view class="stats-item pending">
+        <text class="stats-icon">📋</text>
+        <text class="stats-num">{{todayStats.pendingCount}}</text>
+        <text class="stats-label">待接单</text>
+        <view class="stats-progress">
+          <view class="progress-bar">
+            <view class="progress-fill pending" style="width: {{(todayStats.pendingCount / (todayStats.pendingCount + todayStats.processingCount + todayStats.completedCount + todayStats.rejectedCount)) * 100}}%"></view>
+          </view>
+        </view>
+      </view>
+      <view class="stats-item processing">
+        <text class="stats-icon">🔧</text>
+        <text class="stats-num">{{todayStats.processingCount}}</text>
+        <text class="stats-label">进行中</text>
+        <view class="stats-progress">
+          <view class="progress-bar">
+            <view class="progress-fill processing" style="width: {{(todayStats.processingCount / (todayStats.pendingCount + todayStats.processingCount + todayStats.completedCount + todayStats.rejectedCount)) * 100}}%"></view>
+          </view>
+        </view>
+      </view>
+      <view class="stats-item completed">
+        <text class="stats-icon">✅</text>
+        <text class="stats-num">{{todayStats.completedCount}}</text>
+        <text class="stats-label">已完成</text>
+        <view class="stats-progress">
+          <view class="progress-bar">
+            <view class="progress-fill completed" style="width: {{(todayStats.completedCount / (todayStats.pendingCount + todayStats.processingCount + todayStats.completedCount + todayStats.rejectedCount)) * 100}}%"></view>
+          </view>
+        </view>
+      </view>
+      <view class="stats-item rejected">
+        <text class="stats-icon">❌</text>
+        <text class="stats-num">{{todayStats.rejectedCount}}</text>
+        <text class="stats-label">已驳回</text>
+        <view class="stats-progress">
+          <view class="progress-bar">
+            <view class="progress-fill rejected" style="width: {{(todayStats.rejectedCount / (todayStats.pendingCount + todayStats.processingCount + todayStats.completedCount + todayStats.rejectedCount)) * 100}}%"></view>
+          </view>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 任务列表 -->
+  <view class="task-list">
+    <view class="list-header">
+      <text>工单列表</text>
+      <view class="sort-btn" bindtap="toggleSort">
+        <text class="sort-icon">🔽</text>
+        <text>排序</text>
+      </view>
+    </view>
+    <view 
+      class="task-card"
+      wx:for="{{orderList}}"
+      wx:key="id"
+      bindtap="onOrderTap"
+      data-id="{{item.id}}"
+    >
+      <!-- 卡片头部 -->
+      <view class="card-header">
+        <view class="task-no">
+          {{item.isProblemFeedback ? '反馈号' : '工单号'}}：{{item.feedbackNo}}
+          <view class="feedback-badge" wx:if="{{item.isProblemFeedback}}">问题反馈</view>
+        </view>
+        <view class="status-badge {{item.status}}">{{item.statusDisplay}}</view>
+      </view>
+
+      <!-- 卡片内容 -->
+      <view class="card-body">
+        <view class="task-title">{{item.title}}</view>
+        <view class="task-desc" wx:if="{{item.description}}">{{item.description}}</view>
+        
+        <!-- 分类和位置 -->
+        <view class="task-meta">
+          <view class="meta-item">
+            <text class="meta-icon">📋</text>
+            <text>{{item.categoryDisplay}}</text>
+          </view>
+          <view class="meta-item">
+            <text class="meta-icon">📍</text>
+            <text>{{item.location}}</text>
+          </view>
+        </view>
+
+        <!-- 时间和联系人 -->
+        <view class="task-footer">
+          <view class="time">{{item.createdAt}}</view>
+          <view class="contact" wx:if="{{item.contactPhone}}">
+            <text>联系人：{{item.contactName}}</text>
+            <view class="call-btn" catchtap="makeCall" data-phone="{{item.contactPhone}}">
+              <text>📞</text>
+            </view>
+          </view>
+        </view>
+      </view>
+
+      <!-- 操作按钮 - 普通工单 -->
+      <view class="card-actions" wx:if="{{!item.isProblemFeedback && item.status === 'pending'}}">
+        <view class="action-btn primary" catchtap="acceptOrder" data-id="{{item.id}}">
+          立即接单
+        </view>
+      </view>
+      <view class="card-actions" wx:if="{{!item.isProblemFeedback && item.status === 'assigned'}}">
+        <view class="action-btn primary" catchtap="startProcessing" data-id="{{item.id}}">
+          开始处理
+        </view>
+      </view>
+      <view class="card-actions" wx:if="{{!item.isProblemFeedback && item.status === 'processing'}}">
+        <view class="action-btn primary" catchtap="editOrder" data-id="{{item.id}}">
+          编辑工单
+        </view>
+      </view>
+      <view class="card-actions" wx:if="{{!item.isProblemFeedback && item.status === 'rejected'}}">
+        <view class="action-btn primary" catchtap="startProcessing" data-id="{{item.id}}">
+          开始处理
+        </view>
+      </view>
+      
+      <!-- 操作按钮 - 问题反馈 -->
+      <view class="card-actions" wx:if="{{item.isProblemFeedback && (item.status === 'pending' || item.status === 'processing')}}">
+        <view class="action-btn primary" catchtap="onOrderTap" data-id="{{item.id}}">
+          查看详情
+        </view>
+      </view>
+      <view class="card-actions" wx:if="{{item.isProblemFeedback && item.status === 'resolved'}}">
+        <view class="action-btn primary" catchtap="onOrderTap" data-id="{{item.id}}">
+          查看详情
+        </view>
+      </view>
+      <view class="card-actions" wx:if="{{item.isProblemFeedback && item.status === 'closed'}}">
+        <view class="action-btn primary" catchtap="onOrderTap" data-id="{{item.id}}">
+          查看详情
+        </view>
+      </view>
+    </view>
+
+    <!-- 空状态 -->
+    <view class="empty-state" wx:if="{{orderList.length === 0 && !loading}}">
+      <view class="empty-icon">📋</view>
+      <view class="empty-text">暂无任务</view>
+    </view>
+
+    <!-- 加载状态 -->
+    <view class="load-more" wx:if="{{loading}}">
+      <text>加载中...</text>
+    </view>
+  </view>
+
+  <!-- 底部TabBar -->
+  <view class="tab-bar">
+    <!-- 任务按钮 - 仅对普通工作人员和维修人员显示 -->
+    <view class="tab-item active" wx:if="{{userRole === 'staff' || userRole === 'staff_maintenance'}}">
+      <text class="tab-icon">📋</text>
+      <text class="tab-text">任务</text>
+    </view>
+    <!-- 统计按钮 - 仅对普通工作人员和维修人员显示 -->
+    <view class="tab-item" bindtap="goToStats" wx:if="{{userRole === 'staff' || userRole === 'staff_maintenance'}}">
+      <text class="tab-icon">📊</text>
+      <text class="tab-text">统计</text>
+    </view>
+    <!-- 我的按钮 -->
+    <view class="tab-item" bindtap="goToProfile">
+      <text class="tab-icon">👤</text>
+      <text class="tab-text">我的</text>
+    </view>
+  </view>
+</view>

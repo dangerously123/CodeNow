@@ -1,0 +1,133 @@
+<view class="container">
+  <!-- 服务类型选择 -->
+  <view class="service-types">
+    <view 
+      wx:for="{{venueList}}" 
+      wx:key="venue_type"
+      class="service-type {{selectedService === item.venue_type ? 'active' : ''}}"
+      bindtap="selectService"
+      data-service="{{item.venue_type}}"
+    >
+      <text class="service-icon">{{item.icon || '🏛️'}}</text>
+      <text class="service-name">{{item.name}}</text>
+    </view>
+  </view>
+
+  <!-- 日期选择 -->
+  <view class="date-selector">
+    <view class="selector-label">选择日期</view>
+    <view class="date-picker" bindtap="openCalendar">
+      <view class="picker">
+        {{selectedDate}}
+      </view>
+    </view>
+  </view>
+
+  <!-- 时间选择 -->
+  <view class="time-selector">
+    <view class="selector-label">选择时间</view>
+    <view class="time-picker-btn" bindtap="openTimePicker">
+      <view class="picker {{selectedTimeSlots.length > 0 ? 'has-value' : ''}}">
+        <block wx:if="{{selectedTimeSlots.length > 0}}">
+          <view class="selected-time-display">
+            <text class="time-count">已选择 {{selectedTimeSlots.length}} 个时间段</text>
+            <text class="time-detail">{{selectedTimeSlots.join('、 ')}}</text>
+          </view>
+        </block>
+        <block wx:else>
+          <text class="placeholder">请选择时间段</text>
+        </block>
+      </view>
+    </view>
+  </view>
+
+  <!-- 预约信息 -->
+  <view class="reservation-info">
+    <view class="info-item">
+      <text class="info-label">服务类型：</text>
+      <text class="info-value">{{serviceNames[selectedService]}}</text>
+    </view>
+    <view class="info-item">
+      <text class="info-label">预约日期：</text>
+      <text class="info-value">{{selectedDate}}</text>
+    </view>
+    <view class="info-item">
+      <text class="info-label">预约时间：</text>
+      <view class="info-value time-value">
+        <block wx:if="{{selectedTimeSlots.length > 0}}">
+          <text wx:for="{{selectedTimeSlots}}" wx:key="*this" class="time-tag">{{item}}</text>
+        </block>
+        <text wx:else class="no-time">未选择</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- 时间选择弹窗 -->
+  <view class="time-picker-modal" wx:if="{{timePickerVisible}}">
+    <view class="modal-content">
+      <!-- 弹窗头部 -->
+      <view class="modal-header">
+        <view class="header-left" bindtap="closeTimePicker">
+          <text class="close-btn">取消</text>
+        </view>
+        <view class="header-center">
+          <text class="modal-title">选择时间</text>
+        </view>
+        <view class="header-right" bindtap="confirmTimeSelection">
+          <text class="confirm-btn">确认</text>
+        </view>
+      </view>
+      
+      <!-- 日期选择区域 -->
+      <view class="date-nav">
+        <view class="date-nav-btn" bindtap="previousDay">
+          <text class="nav-arrow">←</text>
+        </view>
+        <view class="date-display">
+          <text class="date-text">{{selectedDate}}</text>
+        </view>
+        <view class="date-nav-btn" bindtap="nextDay">
+          <text class="nav-arrow">→</text>
+        </view>
+      </view>
+      
+      <!-- 时间选择区域 -->
+      <view class="time-slots-container">
+        <view class="time-slots" wx:if="{{timeSlots.length > 0}}">
+          <view 
+            wx:for="{{timeSlots}}" 
+            wx:for-item="slot"
+            wx:key="slot.id"
+            class="time-slot {{slot.isSelected ? 'selected' : ''}} {{slot.isOccupied ? 'occupied' : ''}}"
+            bindtap="selectTimeSlot"
+            data-slot-id="{{slot.id}}"
+          >
+            <text class="time-slot-text">{{slot.startTime}} - {{slot.endTime}}</text>
+            <text wx:if="{{slot.isOccupied}}" class="occupied-tag">已占用</text>
+          </view>
+        </view>
+        <view wx:else class="no-time-slots">
+          <text class="no-time-slots-text">暂无可用时间段</text>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 提交按钮 -->
+  <view class="submit-btn" bindtap="submitReservation">
+    <text class="btn-text">提交预约</text>
+  </view>
+
+  <!-- 加载状态 -->
+  <view class="loading" wx:if="{{loading}}">
+    <text>加载中...</text>
+  </view>
+  
+  <!-- 日历组件 -->
+  <calendar 
+    visible="{{calendarVisible}}" 
+    selected-date="{{selectedDate}}"
+    bind:confirm="handleCalendarConfirm"
+    bind:close="closeCalendar"
+  />
+</view>

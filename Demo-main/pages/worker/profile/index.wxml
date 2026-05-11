@@ -1,0 +1,119 @@
+<view class="container">
+  <!-- 用户信息卡片 -->
+  <view class="user-card">
+    <view class="avatar-wrapper">
+      <text class="avatar-text">👤</text>
+    </view>
+    <view class="user-info">
+      <view class="user-name">
+        <input 
+          wx:if="{{editing}}" 
+          class="name-input" 
+          placeholder="请输入昵称" 
+          value="{{userInfo.name}}" 
+          bindinput="handleNicknameInput"
+        />
+        <text wx:else>{{userInfo.name}}</text>
+      </view>
+      <view class="user-role">{{userInfo.role}}</view>
+    </view>
+    <view class="edit-icon" wx:if="{{!editing}}" bindtap="toggleEdit">✏️</view>
+  </view>
+
+  <!-- 今日统计 -->
+  <view class="today-stats">
+    <view class="stats-title">今日工作</view>
+    <view class="stats-row">
+      <view class="stats-item">
+        <text class="stats-num">{{todayStats.completed}}</text>
+        <text class="stats-label">已完成</text>
+      </view>
+      <view class="stats-item">
+        <text class="stats-num">{{todayStats.processing}}</text>
+        <text class="stats-label">进行中</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- 功能菜单 -->
+  <view class="menu-list">
+    <!-- 维修人员和普通工作人员的菜单 -->
+    <view class="menu-item" wx:if="{{userRole === 'staff' || userRole === 'staff_maintenance'}}">
+      <text class="menu-icon">🔧</text>
+      <text class="menu-text">我的工单</text>
+      <text class="menu-arrow">›</text>
+    </view>
+
+    <!-- 餐厅工作人员的菜单 -->
+    <view class="menu-item" wx:if="{{userRole === 'staff_restaurant'}}">
+      <text class="menu-icon">🍽️</text>
+      <text class="menu-text">我的菜品</text>
+      <text class="menu-arrow">›</text>
+    </view>
+    <view class="menu-item" wx:if="{{userRole === 'staff_restaurant'}}">
+      <text class="menu-icon">📋</text>
+      <text class="menu-text">我的订单</text>
+      <text class="menu-arrow">›</text>
+    </view>
+    <!-- 通用菜单 -->
+    <view class="menu-item">
+      <text class="menu-icon">⚙️</text>
+      <text class="menu-text">设置</text>
+      <text class="menu-arrow">›</text>
+    </view>
+  </view>
+
+  <!-- 端口切换 -->
+  <view class="port-switch">
+    <view class="port-switch-title">端口切换</view>
+    <view class="port-switch-options">
+      <view class="port-option {{currentPort === 'worker' ? 'active' : ''}}" bindtap="switchToWorkerPort">
+        <text class="port-icon">👷</text>
+        <text class="port-name">工作人员端口</text>
+      </view>
+      <view class="port-option {{currentPort === 'home' ? 'active' : ''}}" bindtap="switchToHomePort">
+        <text class="port-icon">🏠</text>
+        <text class="port-name">普通端口</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- 编辑操作按钮 -->
+  <view class="edit-actions" wx:if="{{editing}}">
+    <button class="cancel-btn" bindtap="toggleEdit">
+      <text>取消</text>
+    </button>
+    <button class="save-btn" bindtap="saveUserInfo" loading="{{loading}}">
+      <text>保存修改</text>
+    </button>
+  </view>
+
+  <!-- 退出登录按钮 -->
+  <view class="logout-btn" bindtap="logout">
+    <text>退出登录</text>
+  </view>
+
+  <!-- 底部TabBar -->
+  <view class="tab-bar">
+    <!-- 任务按钮 - 仅对普通工作人员和维修人员显示 -->
+    <view class="tab-item" bindtap="goToTasks" wx:if="{{userRole === 'staff' || userRole === 'staff_maintenance'}}">
+      <text class="tab-icon">📋</text>
+      <text class="tab-text">任务</text>
+    </view>
+    <!-- 统计按钮 - 仅对普通工作人员和维修人员显示 -->
+    <view class="tab-item" bindtap="goToStats" wx:if="{{userRole === 'staff' || userRole === 'staff_maintenance'}}">
+      <text class="tab-icon">📊</text>
+      <text class="tab-text">统计</text>
+    </view>
+    <!-- 餐厅按钮 - 仅对餐厅工作人员显示 -->
+    <view class="tab-item" bindtap="goToRestaurant" wx:if="{{userRole === 'staff_restaurant'}}">
+      <text class="tab-icon">🍽️</text>
+      <text class="tab-text">餐厅</text>
+    </view>
+    <!-- 我的按钮 -->
+    <view class="tab-item active">
+      <text class="tab-icon">👤</text>
+      <text class="tab-text">我的</text>
+    </view>
+  </view>
+</view>

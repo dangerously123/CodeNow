@@ -1,0 +1,174 @@
+<view class="container">
+  <!-- 顶部导航 -->
+  <view class="header">
+    <view class="back-btn" bindtap="goBack">
+      <text class="back-icon">←</text>
+    </view>
+    <view class="header-title">工单详情</view>
+  </view>
+
+  <!-- 加载状态 -->
+  <view wx:if="{{loading}}" class="loading-container">
+    <view class="loading-spinner"></view>
+    <text class="loading-text">加载中...</text>
+  </view>
+
+  <!-- 工单详情 -->
+  <view wx:else class="ticket-content">
+    <!-- 工单基本信息 -->
+    <view class="ticket-card">
+      <view class="card-header">
+        <view class="header-top">
+          <view class="category-tag">
+            <text class="category-icon">{{ticketDetail.categoryIcon}}</text>
+            <text class="category-name">{{ticketDetail.category}}</text>
+          </view>
+          <view class="status-badge" style="background: {{ticketDetail.statusInfo.color}}20; color: {{ticketDetail.statusInfo.color}};">
+            {{ticketDetail.statusInfo.text}}
+          </view>
+        </view>
+        <view class="header-bottom">
+          <view class="ticket-no">
+            <text class="label">工单编号：</text>
+            <text class="value">{{ticketDetail.feedback_no}}</text>
+          </view>
+          <view class="time-info">
+            <text class="time-icon">🕐</text>
+            <text class="time-text">{{ticketDetail.timeDisplay}}</text>
+          </view>
+        </view>
+      </view>
+
+      <!-- 工单详细信息 -->
+      <view class="card-body">
+        <!-- 联系信息 -->
+        <view class="info-section">
+          <view class="info-row">
+            <view class="info-item" wx:if="{{ticketDetail.householdNumber}}">
+              <text class="info-icon">🏠</text>
+              <text class="info-label">户号</text>
+              <text class="info-value">{{ticketDetail.householdNumber}}</text>
+            </view>
+            <view class="info-item" wx:if="{{ticketDetail.phone}}">
+              <text class="info-icon">📞</text>
+              <text class="info-label">电话</text>
+              <text class="info-value">{{ticketDetail.phone}}</text>
+            </view>
+          </view>
+        </view>
+
+        <!-- 情况说明 -->
+        <view class="description-section" wx:if="{{ticketDetail.description}}">
+          <view class="section-header">
+            <text class="section-icon">📝</text>
+            <text class="section-label">情况说明</text>
+          </view>
+          <view class="description-content">{{ticketDetail.description}}</view>
+        </view>
+
+        <!-- 媒体文件 -->
+        <view class="media-section" wx:if="{{ticketDetail.media_files && ticketDetail.media_files.length > 0}}">
+          <view class="section-header">
+            <text class="section-icon">🖼️</text>
+            <text class="section-label">上传图片</text>
+          </view>
+          <view class="media-grid">
+            <image 
+              wx:for="{{ticketDetail.media_files}}" 
+              wx:key="index" 
+              class="media-item" 
+              src="{{item.file_url}}" 
+              mode="aspectFill" 
+              bindtap="previewImage"
+              data-url="{{item.file_url}}"
+            ></image>
+          </view>
+        </view>
+
+        <!-- 语音记录 -->
+        <view class="voice-section" wx:if="{{ticketDetail.voiceFiles && ticketDetail.voiceFiles.length > 0}}">
+          <view class="section-header">
+            <text class="section-icon">🎵</text>
+            <text class="section-label">语音记录</text>
+          </view>
+          <view class="voice-list">
+            <view wx:for="{{ticketDetail.voiceFiles}}" wx:for-item="voiceFile" wx:key="index" class="voice-item">
+              <view class="voice-play" bindtap="playVoice" data-url="{{voiceFile.url}}">
+                <text class="play-icon">▶️</text>
+                <text class="voice-duration">{{voiceFile.duration / 1000}}s</text>
+              </view>
+              <view class="voice-actions">
+                <view class="voice-action" bindtap="saveVoice" data-url="{{voiceFile.url}}">
+                  <text class="action-icon">💾</text>
+                  <text class="action-text">保存</text>
+                </view>
+              </view>
+            </view>
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <!-- 处理时间轴 -->
+    <view class="timeline-section">
+      <view class="section-header">
+        <text class="section-icon">⏰</text>
+        <text class="section-label">处理进度</text>
+      </view>
+      <view class="timeline">
+        <view wx:for="{{timeline}}" wx:key="index" class="timeline-item">
+          <view class="timeline-dot"></view>
+          <view class="timeline-line" wx:if="{{index < timeline.length - 1}}"></view>
+          <view class="timeline-content">
+            <view class="timeline-title">{{item.title}}</view>
+            <view class="timeline-description">{{item.description}}</view>
+            <view class="timeline-time">{{item.timestamp}}</view>
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <!-- 评论区 -->
+    <view class="comments-section">
+      <view class="section-header">
+        <text class="section-icon">💬</text>
+        <text class="section-label">回复记录</text>
+      </view>
+      <view class="comments-list">
+        <view wx:for="{{comments}}" wx:key="id" class="comment-item">
+          <view class="comment-avatar">
+            <text class="avatar-icon">👤</text>
+          </view>
+          <view class="comment-content">
+            <view class="comment-header">
+              <text class="comment-author">{{item.user_nickname || '用户'}}</text>
+              <text class="comment-time">{{item.created_at}}</text>
+            </view>
+            <view class="comment-body">{{item.content}}</view>
+          </view>
+        </view>
+        <view wx:if="{{comments.length === 0}}" class="empty-comments">
+          <text class="empty-text">暂无回复</text>
+        </view>
+      </view>
+
+      <!-- 回复输入 -->
+      <view class="reply-input-section">
+        <input 
+          class="reply-input" 
+          placeholder="输入回复内容..." 
+          bindinput="bindReplyInput"
+          value="{{replyContent}}"
+        ></input>
+        <view class="reply-button" bindtap="sendReply">
+          <text class="reply-button-text">发送</text>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 返回首页按钮 -->
+  <view class="fab-btn" bindtap="goHome">
+    <text class="fab-icon">🏠</text>
+  </view>
+</view>

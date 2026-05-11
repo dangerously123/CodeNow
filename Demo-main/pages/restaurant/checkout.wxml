@@ -1,0 +1,161 @@
+<view class="container">
+  <!-- 收货地址 -->
+  <view class="address-section" bindtap="chooseAddress">
+    <view class="address-header">
+      <text class="address-title">收货地址</text>
+      <view class="address-action">
+        <text class="address-arrow">→</text>
+        <text class="address-edit">编辑</text>
+      </view>
+    </view>
+    <view class="address-content" wx:if="{{address}}">
+      <view class="address-info">
+        <view class="address-name-phone">
+          <text class="address-name">{{address.name}}</text>
+          <text class="address-phone">{{address.phone}}</text>
+          <text class="address-tag" wx:if="{{address.isDefault}}">默认</text>
+        </view>
+        <view class="address-full">
+          <text wx:if="{{address.gateway}}" class="address-gateway">{{address.gateway}}</text>
+          <text wx:if="{{address.gateway && address.detail}}" class="address-separator"> </text>
+          <text class="address-detail">{{address.detail}}</text>
+        </view>
+      </view>
+    </view>
+    <view class="address-content address-empty" wx:else>
+      <view class="address-placeholder">
+        <text class="address-icon">+</text>
+        <text class="address-placeholder-text">添加收货地址</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- 订单商品 -->
+  <view class="order-section">
+    <view class="section-header">
+      <text class="section-title">订单商品</text>
+      <text class="section-count">共{{cart.length}}件</text>
+    </view>
+    <view class="order-items">
+      <view wx:for="{{cart}}" wx:key="id" class="order-item">
+        <image class="order-item-image" src="{{item.image}}" mode="aspectFill" />
+        <view class="order-item-info">
+          <text class="order-item-name">{{item.name}}</text>
+          <view class="order-item-spec" wx:if="{{item.spec}}">规格：{{item.spec}}</view>
+          <view class="order-item-bottom">
+            <text class="order-item-price">¥{{item.price}}</text>
+            <view class="order-item-quantity-wrap">
+              <text class="order-item-quantity">×{{item.quantity}}</text>
+            </view>
+          </view>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 联系信息 -->
+  <view class="contact-section">
+    <view class="section-header">
+      <text class="section-title">联系信息</text>
+    </view>
+    <view class="contact-form">
+      <view class="form-item">
+        <text class="form-label">备注</text>
+        <input 
+          class="form-input" 
+          placeholder="请输入备注信息" 
+          value="{{contactInfo.remark}}" 
+          bindinput="onRemarkInput"
+        />
+      </view>
+    </view>
+  </view>
+
+  <!-- 价格明细 -->
+  <view class="price-section">
+    <view class="section-header">
+      <text class="section-title">价格明细</text>
+    </view>
+    <view class="price-details">
+      <view class="price-item">
+        <text class="price-label">商品总价</text>
+        <text class="price-value">¥{{subtotal}}</text>
+      </view>
+      <view class="price-item total">
+        <text class="price-label">总计</text>
+        <text class="price-value total-price">¥{{totalPrice}}</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- 底部结算栏 -->
+  <view class="bottom-bar">
+    <view class="total-container">
+      <text class="total-label">总计：</text>
+      <text class="total-price">¥{{totalPrice}}</text>
+    </view>
+    <button class="submit-btn" bindtap="submitOrder" loading="{{submitting}}">
+      {{submitting ? '提交中...' : '提交订单'}}
+    </button>
+  </view>
+
+  <!-- 地址选择弹窗 -->
+  <view wx:if="{{showAddressModal}}" class="address-modal-mask" bindtap="closeAddressModal">
+    <view class="address-modal" catchtap="preventClose">
+      <!-- 弹窗头部 -->
+      <view class="address-modal-header">
+        <text class="address-modal-title">选择收货地址</text>
+        <view class="address-modal-close" bindtap="closeAddressModal">×</view>
+      </view>
+      
+      <!-- 地址列表 -->
+      <scroll-view scroll-y="true" class="address-modal-content">
+        <view wx:if="{{addresses.length === 0}}" class="address-empty-state">
+          <text class="address-empty-icon">📍</text>
+          <text class="address-empty-text">暂无收货地址</text>
+        </view>
+        
+        <view wx:else class="address-list">
+          <view 
+            wx:for="{{addresses}}" 
+            wx:key="id" 
+            class="address-item"
+          >
+            <view class="address-item-left" bindtap="selectAddress" data-id="{{item.id}}">
+              <view class="address-user-info">
+                <text class="address-user-name">{{item.name}}</text>
+                <text class="address-user-phone">{{item.phone}}</text>
+                <text wx:if="{{item.isDefault}}" class="address-tag-default">默认</text>
+              </view>
+              <view class="address-detail-full">
+                <text wx:if="{{item.gateway}}" class="address-item-gateway">{{item.gateway}}</text>
+                <text wx:if="{{item.gateway && item.detail}}" class="address-item-separator"> </text>
+                <text class="address-detail-text">{{item.detail}}</text>
+              </view>
+            </view>
+            <view class="address-item-right">
+              <view class="address-actions">
+                <view class="action-icon-btn edit-icon-btn" bindtap="editAddress" data-id="{{item.id}}" data-item="{{item}}">
+                  <text class="action-svg">✎</text>
+                </view>
+                <view class="action-icon-btn delete-icon-btn" bindtap="deleteAddress" data-id="{{item.id}}">
+                  <text class="action-svg">🗑</text>
+                </view>
+              </view>
+              <view class="address-radio {{address && address.id === item.id ? 'checked' : ''}}" bindtap="selectAddress" data-id="{{item.id}}">
+                <view class="radio-inner"></view>
+              </view>
+            </view>
+          </view>
+        </view>
+      </scroll-view>
+      
+      <!-- 弹窗底部 -->
+      <view class="address-modal-footer">
+        <button class="add-address-btn" bindtap="showManualAddressForm">
+          + 新增收货地址
+        </button>
+      </view>
+    </view>
+  </view>
+</view>

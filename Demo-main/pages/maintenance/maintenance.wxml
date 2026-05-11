@@ -1,0 +1,160 @@
+<view class="container">
+  <view class="picker-overlay" wx:if="{{showDatePicker || showTimePicker}}" bindtap="cancelDatePicker"></view>
+  
+  <view class="date-picker-modal" wx:if="{{showDatePicker}}">
+    <view class="picker-header">
+      <view class="picker-title">选择日期</view>
+      <view class="picker-close" bindtap="cancelDatePicker">×</view>
+    </view>
+    <view class="calendar-header">
+      <view class="nav-btn" bindtap="prevMonth">‹</view>
+      <view class="current-month">{{currentYear}}年{{currentMonth + 1}}月</view>
+      <view class="nav-btn" bindtap="nextMonth">›</view>
+    </view>
+    <view class="calendar-weekdays">
+      <view class="weekday">日</view>
+      <view class="weekday">一</view>
+      <view class="weekday">二</view>
+      <view class="weekday">三</view>
+      <view class="weekday">四</view>
+      <view class="weekday">五</view>
+      <view class="weekday">六</view>
+    </view>
+    <view class="calendar-days">
+      <view wx:for="{{days}}" wx:key="index" 
+            class="day-item {{item.disabled ? 'disabled' : ''}} {{item.isToday ? 'today' : ''}} {{item.isSelected ? 'selected' : ''}}"
+            bindtap="selectDate" data-day="{{item.day}}" data-date="{{item.dateStr}}">
+        <text>{{item.day || ''}}</text>
+      </view>
+    </view>
+  </view>
+  
+  <view class="time-picker-modal" wx:if="{{showTimePicker}}">
+    <view class="picker-header">
+      <view class="picker-title">选择时间</view>
+      <view class="picker-close" bindtap="cancelTimePicker">×</view>
+    </view>
+    <view class="time-picker-content">
+      <view class="time-section">
+        <view class="time-label">小时</view>
+        <scroll-view scroll-y class="time-scroll">
+          <view wx:for="{{hours}}" wx:key="item" 
+                class="time-item {{selectedHour === item ? 'active' : ''}}"
+                bindtap="selectHour" data-hour="{{item}}">
+            {{item}}
+          </view>
+        </scroll-view>
+      </view>
+      <view class="time-divider">:</view>
+      <view class="time-section">
+        <view class="time-label">分钟</view>
+        <scroll-view scroll-y class="time-scroll">
+          <view wx:for="{{minutes}}" wx:key="item" 
+                class="time-item {{selectedMinute === item ? 'active' : ''}}"
+                bindtap="selectMinute" data-minute="{{item}}">
+            {{item}}
+          </view>
+        </scroll-view>
+      </view>
+    </view>
+    <view class="time-picker-footer">
+      <view class="btn btn-cancel" bindtap="cancelTimePicker">取消</view>
+      <view class="btn btn-confirm" bindtap="confirmTime">确定</view>
+    </view>
+  </view>
+  
+  <view class="form-section">
+    <view class="form-item">
+      <view class="form-label">维修类型</view>
+      <view class="category-grid">
+        <view wx:for="{{categoryList}}" wx:key="{{item.value}}" class="category-card {{eventCategory === item.value ? 'active' : ''}}" bindtap="selectCategory" data-category="{{item.value}}">
+          <view class="category-icon">{{item.icon}}</view>
+          <view class="category-text">{{item.label}}</view>
+          <view class="category-desc">{{item.description}}</view>
+        </view>
+      </view>
+    </view>
+    
+    <view class="form-item">
+      <view class="form-label">问题描述</view>
+      <view class="form-textarea-wrapper">
+        <view class="form-textarea">
+          <textarea placeholder="请详细描述需要维修的问题..." bindinput="bindDescriptionInput" maxlength="200"></textarea>
+        </view>
+        <view class="textarea-footer">
+          <view class="word-count">{{description.length}}/200</view>
+          <view class="voice-btn" bindtap="startVoiceInput">
+            <view class="voice-icon">🎤</view>
+            <view class="voice-text">语音输入</view>
+          </view>
+        </view>
+      </view>
+    </view>
+    
+    <view class="form-item">
+      <view class="form-label">媒体上传 <text class="upload-count" wx:if="{{uploadedFiles.length > 0}}">({{uploadedFiles.length}}/9)</text></view>
+      <view class="media-upload-section">
+        <view class="upload-grid">
+          <view class="upload-card" wx:if="{{uploadedFiles.length < 9}}" bindtap="chooseMedia">
+            <view class="upload-icon-wrapper">
+              <text class="upload-icon">📷</text>
+            </view>
+            <text class="upload-label">添加图片</text>
+          </view>
+          <view class="uploaded-card" wx:for="{{uploadedFiles}}" wx:key="index">
+            <image wx:if="{{item.type === 'image'}}" src="{{item.url}}" class="uploaded-image" mode="aspectFill"></image>
+            <view wx:else class="video-placeholder">
+              <text>🎬 视频</text>
+            </view>
+            <view class="image-overlay">
+              <view class="delete-btn" data-index="{{index}}" bindtap="deleteFile">
+                <text class="delete-icon">✕</text>
+              </view>
+            </view>
+          </view>
+        </view>
+        <view class="upload-tip">支持图片和视频上传，最多9个文件</view>
+      </view>
+    </view>
+    
+    <view class="form-item">
+      <view class="form-label">房号信息</view>
+      <view class="form-input">
+        <input placeholder="请输入房号（如：1-2-301）" bindinput="bindContactInfoInput"></input>
+      </view>
+    </view>
+    
+    <view class="form-item">
+      <view class="form-label">联系电话</view>
+      <view class="form-input">
+        <input placeholder="请输入联系电话" bindinput="bindPhoneInput" value="{{phone}}"></input>
+        <text wx:if="{{isAutoFilled}}" class="phone-tip">已自动填充</text>
+      </view>
+    </view>
+    
+    <view class="form-item">
+      <view class="form-label">预约时间</view>
+      <view class="time-picker" bindtap="showTimePicker">
+        <view class="picker-view">
+          <text class="picker-text">{{repairTime || '请选择维修时间'}}</text>
+          <text class="picker-arrow">▼</text>
+        </view>
+      </view>
+    </view>
+    
+    <view class="form-item">
+      <view class="form-label">入口信息</view>
+      <view class="entrance-options">
+        <view wx:for="{{entranceOptions}}" wx:key="{{item.value}}" class="entrance-btn {{entranceInfo === item.value ? 'active' : ''}}" bindtap="selectEntrance" data-value="{{item.value}}">
+          <text>{{item.label}}</text>
+        </view>
+      </view>
+    </view>
+  </view>
+  
+  <view class="submit-btn" bindtap="submitReport">提交维修申请</view>
+  
+  <view class="home-btn" bindtap="goHome">
+    <text class="home-icon">🏠</text>
+  </view>
+</view>

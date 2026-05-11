@@ -1,0 +1,125 @@
+/* components/timeline/timeline.wxss */
+.timeline {
+  padding: 20rpx 0;
+  position: relative;
+}
+
+.timeline-item {
+  display: flex;
+  margin-bottom: 30rpx;
+  position: relative;
+}
+
+.timeline-line {
+  position: absolute;
+  left: 20rpx;
+  top: 40rpx;
+  width: 2rpx;
+  height: calc(100% + 30rpx);
+  background-color: #e5e5e5;
+  z-index: 1;
+}
+
+.timeline-node {
+  width: 40rpx;
+  height: 40rpx;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-right: 20rpx;
+  position: relative;
+  z-index: 2;
+}
+
+.node-icon {
+  font-size: 20rpx;
+}
+
+.timeline-content {
+  flex: 1;
+  padding-bottom: 30rpx;
+}
+
+.status-title {
+  font-size: 32rpx;
+  font-weight: 500;
+  margin-bottom: 8rpx;
+}
+
+.status-time {
+  font-size: 24rpx;
+  color: #999;
+  margin-bottom: 4rpx;
+}
+
+.status-operator {
+  font-size: 24rpx;
+  color: #666;
+  margin-bottom: 8rpx;
+}
+
+.status-description {
+  font-size: 28rpx;
+  color: #666;
+  line-height: 1.4;
+}
+
+/* 状态样式 */
+.node-submitted {
+  background-color: #e5e5e5;
+  color: #999;
+}
+
+.node-assigned {
+  background-color: #e6f7ff;
+  color: #1890ff;
+}
+
+.node-processing {
+  background-color: #e6f7ff;
+  color: #1890ff;
+}
+
+.node-pending-review {
+  background-color: #fffbe6;
+  color: #faad14;
+}
+
+.node-completed {
+  background-color: #f6ffed;
+  color: #52c41a;
+}
+
+.node-rejected {
+  background-color: #fff2f0;
+  color: #ff4d4f;
+}
+
+.node-current {
+  box-shadow: 0 0 0 4rpx rgba(24, 144, 255, 0.2);
+}
+
+.title-submitted {
+  color: #999;
+}
+
+.title-assigned {
+  color: #1890ff;
+}
+
+.title-processing {
+  color: #1890ff;
+}
+
+.title-pending-review {
+  color: #faad14;
+}
+
+.title-completed {
+  color: #52c41a;
+}
+
+.title-rejected {
+  color: #ff4d4f;
+}

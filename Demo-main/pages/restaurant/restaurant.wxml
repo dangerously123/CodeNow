@@ -1,0 +1,124 @@
+<view class="container">
+  <!-- 搜索框 -->
+  <view class="search-bar">
+    <view class="search-input-container">
+      <text class="search-icon">🔍</text>
+      <input 
+        class="search-input" 
+        placeholder="搜索菜品" 
+        value="{{searchKeyword}}" 
+        bindinput="onSearchInput"
+      />
+      <view wx:if="{{searchKeyword}}" class="clear-btn" bindtap="clearSearch">×</view>
+    </view>
+  </view>
+
+  <!-- 主内容区 -->
+  <view class="main-content">
+    <!-- 左侧分类列表 -->
+    <scroll-view scroll-y="true" class="category-list">
+      <view 
+        wx:for="{{categories}}" 
+        wx:key="id"
+        class="category-item {{activeCategoryId === item.id ? 'active' : ''}}"
+        bindtap="selectCategory"
+        data-id="{{item.id}}"
+      >
+        <text class="category-name">{{item.name}}</text>
+      </view>
+    </scroll-view>
+
+    <!-- 右侧菜品列表 -->
+    <scroll-view 
+      scroll-y="true" 
+      class="dish-list"
+      bindscrolltolower="loadMoreDishes"
+    >
+      <view wx:if="{{dishes.length === 0}}" class="empty-state">
+        <text class="empty-icon">🍽️</text>
+        <text class="empty-text">暂无菜品</text>
+      </view>
+      
+      <view wx:else class="dish-container">
+        <view 
+          wx:for="{{dishes}}" 
+          wx:key="id"
+          class="dish-item"
+        >
+          <image 
+            class="dish-image" 
+            src="{{item.image}}" 
+            mode="aspectFill"
+            lazy-load="true"
+            bindtap="previewDishImage"
+            data-image="{{item.image}}"
+          />
+          <view class="dish-info">
+            <text class="dish-name">{{item.name}}</text>
+            <text class="dish-description">{{item.description}}</text>
+            <view class="dish-bottom">
+              <view class="dish-price-container">
+                <text class="dish-price">¥{{item.price}}</text>
+                <text class="dish-sales">月售{{item.sales}}</text>
+              </view>
+              <button class="add-btn" bindtap="addDish" data-id="{{item.id}}">+</button>
+            </view>
+          </view>
+        </view>
+      </view>
+      
+      <!-- 加载更多 -->
+      <view wx:if="{{loading}}" class="loading">
+        <text>加载中...</text>
+      </view>
+    </scroll-view>
+  </view>
+
+  <!-- 购物车悬浮按钮 -->
+  <view wx:if="{{!cartPanelVisible}}" class="cart-float-btn" bindtap="toggleCart">
+    <text class="cart-icon">🛒</text>
+    <view wx:if="{{cartCount > 0}}" class="cart-badge">{{cartCount}}</view>
+  </view>
+
+  <!-- 购物车展开面板 -->
+  <view class="cart-panel" wx:if="{{cartPanelVisible}}">
+    <view class="cart-panel-header">
+      <text class="cart-panel-title">购物车</text>
+      <view class="cart-panel-close" bindtap="toggleCart">×</view>
+    </view>
+    <scroll-view scroll-y="true" class="cart-panel-content">
+      <view wx:if="{{cart.length === 0}}" class="cart-empty">
+        <text class="cart-empty-text">购物车是空的</text>
+      </view>
+      <view wx:else class="cart-items">
+        <view wx:for="{{cart}}" wx:key="id" class="cart-item">
+          <image class="cart-item-image" src="{{item.image}}" mode="aspectFill" />
+          <view class="cart-item-info">
+            <text class="cart-item-name">{{item.name}}</text>
+            <view class="cart-item-bottom">
+              <text class="cart-item-price">¥{{item.price}}</text>
+              <view class="cart-item-quantity">
+                <button class="cart-quantity-btn" bindtap="decreaseQuantity" data-id="{{item.id}}">-</button>
+                <text class="cart-quantity">{{item.quantity}}</text>
+                <button class="cart-quantity-btn" bindtap="increaseQuantity" data-id="{{item.id}}">+</button>
+              </view>
+            </view>
+          </view>
+        </view>
+      </view>
+    </scroll-view>
+    <view class="cart-panel-footer">
+      <view class="cart-panel-total">
+        <text class="cart-panel-total-label">合计：</text>
+        <text class="cart-panel-total-value">¥{{totalPrice}}</text>
+      </view>
+      <button class="cart-panel-checkout" bindtap="checkout">去结算</button>
+    </view>
+  </view>
+
+  <!-- 图片预览 -->
+  <view wx:if="{{previewVisible}}" class="image-preview" bindtap="closePreview">
+    <image class="preview-image" src="{{previewImage}}" mode="aspectFit" />
+    <view class="preview-close">×</view>
+  </view>
+</view>

@@ -1,0 +1,100 @@
+<view class="container">
+  <!-- 头部 -->
+  <view class="header">
+    <view class="header-title">工作统计</view>
+  </view>
+
+  <!-- 周期切换 -->
+  <view class="period-tabs">
+    <view
+      class="period-item {{currentPeriod === item.key ? 'active' : ''}}"
+      wx:for="{{periods}}"
+      wx:key="key"
+      bindtap="switchPeriod"
+      data-key="{{item.key}}"
+    >
+      {{item.label}}
+    </view>
+  </view>
+
+  <!-- 核心统计卡片 -->
+  <view class="stats-overview">
+    <view class="overview-card total">
+      <view class="overview-number">{{stats.total}}</view>
+      <view class="overview-label">总工单</view>
+    </view>
+    <view class="overview-card completed">
+      <view class="overview-number">{{stats.completed}}</view>
+      <view class="overview-label">已完成</view>
+    </view>
+    <view class="overview-card rating">
+      <view class="overview-number">{{stats.avgRating}}</view>
+      <view class="overview-label">平均评分</view>
+    </view>
+    <view class="overview-card rate">
+      <view class="overview-number">{{stats.completionRate}}%</view>
+      <view class="overview-label">完成率</view>
+    </view>
+  </view>
+
+  <!-- 按状态统计 -->
+  <view class="stats-section">
+    <view class="section-title">按状态统计</view>
+    <view class="status-grid">
+      <view class="status-item pending">
+        <view class="status-count">{{statusStats.pending}}</view>
+        <view class="status-name">待接单</view>
+      </view>
+      <view class="status-item processing">
+        <view class="status-count">{{statusStats.processing}}</view>
+        <view class="status-name">进行中</view>
+      </view>
+      <view class="status-item completed">
+        <view class="status-count">{{statusStats.completed}}</view>
+        <view class="status-name">已完成</view>
+      </view>
+      <view class="status-item rejected">
+        <view class="status-count">{{statusStats.rejected}}</view>
+        <view class="status-name">已驳回</view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 按类型统计 -->
+  <view class="stats-section" wx:if="{{typeStats.length > 0}}">
+    <view class="section-title">按类型统计</view>
+    <view class="type-list">
+      <view class="type-item" wx:for="{{typeStats}}" wx:key="type">
+        <view class="type-info">
+          <text class="type-icon">📋</text>
+          <text class="type-name">{{item.typeName}}</text>
+        </view>
+        <view class="type-count">{{item.count}}单</view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 加载状态 -->
+  <view class="loading-state" wx:if="{{loading}}">
+    <text>加载中...</text>
+  </view>
+
+  <!-- 底部TabBar -->
+  <view class="tab-bar">
+    <!-- 任务按钮 - 仅对普通工作人员和维修人员显示 -->
+    <view class="tab-item" bindtap="goToTasks" wx:if="{{userRole === 'staff' || userRole === 'staff_maintenance'}}">
+      <text class="tab-icon">📋</text>
+      <text class="tab-text">任务</text>
+    </view>
+    <!-- 统计按钮 - 仅对普通工作人员和维修人员显示 -->
+    <view class="tab-item active" wx:if="{{userRole === 'staff' || userRole === 'staff_maintenance'}}">
+      <text class="tab-icon">📊</text>
+      <text class="tab-text">统计</text>
+    </view>
+    <!-- 我的按钮 -->
+    <view class="tab-item" bindtap="goToProfile">
+      <text class="tab-icon">👤</text>
+      <text class="tab-text">我的</text>
+    </view>
+  </view>
+</view>

@@ -1,0 +1,89 @@
+<view class="container">
+  <!-- 返回按钮 -->
+  <view class="back-bar">
+    <view class="back-btn" bindtap="goBack">
+      <text class="back-icon">←</text>
+    </view>
+  </view>
+
+  <!-- 时间选择 -->
+  <view class="time-selector">
+    <view 
+      wx:for="{{timeOptions}}" 
+      wx:key="id"
+      class="time-option {{activeTime === item.id ? 'active' : ''}}"
+      bindtap="selectTime"
+      data-id="{{item.id}}"
+    >
+      <text class="time-text">{{item.name}}</text>
+    </view>
+  </view>
+
+  <!-- 关键指标 -->
+  <view class="key-metrics">
+    <view class="metric-card">
+      <text class="metric-value">¥{{totalRevenue}}</text>
+      <text class="metric-label">总营收</text>
+    </view>
+    <view class="metric-card">
+      <text class="metric-value">{{totalOrders}}</text>
+      <text class="metric-label">总订单</text>
+    </view>
+    <view class="metric-card">
+      <text class="metric-value">¥{{averageOrder}}</text>
+      <text class="metric-label">客单价</text>
+    </view>
+    <view class="metric-card">
+      <text class="metric-value">{{orderCompletionRate}}%</text>
+      <text class="metric-label">完成率</text>
+    </view>
+  </view>
+
+  <!-- 销量统计图表 -->
+  <view class="chart-section">
+    <text class="section-title">销量统计</text>
+    <view class="chart-container">
+      <view class="chart-placeholder">
+        <text class="chart-icon">📊</text>
+        <text class="chart-text">销量趋势图</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- 热门菜品排行 -->
+  <view class="ranking-section">
+    <text class="section-title">热门菜品排行</text>
+    <view class="ranking-list">
+      <view 
+        wx:for="{{hotDishes}}" 
+        wx:key="id"
+        class="ranking-item"
+      >
+        <view class="rank-number">{{index + 1}}</view>
+        <image class="dish-image" src="{{item.image}}" mode="aspectFill" />
+        <view class="dish-info">
+          <text class="dish-name">{{item.name}}</text>
+          <text class="dish-sales">销量：{{item.sales}}份</text>
+        </view>
+        <text class="dish-revenue">¥{{item.revenue}}</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- 营收分析 -->
+  <view class="revenue-section">
+    <text class="section-title">营收分析</text>
+    <view class="chart-container">
+      <view class="chart-placeholder">
+        <text class="chart-icon">💰</text>
+        <text class="chart-text">营收分析图</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- 操作按钮 -->
+  <view class="action-buttons">
+    <button class="action-btn" bindtap="exportData">导出数据</button>
+    <button class="action-btn" bindtap="printReport">打印报表</button>
+  </view>
+</view>

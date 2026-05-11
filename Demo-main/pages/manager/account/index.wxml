@@ -1,0 +1,167 @@
+<view class="container">
+  <!-- 页面标题 -->
+  <view class="header">
+    <view class="header-left">
+      <button class="back-btn" bindtap="navigateBack">
+        <text class="back-btn-text">← 返回</text>
+      </button>
+      <text class="title">人员管理</text>
+    </view>
+  </view>
+  
+  <!-- 搜索表单 -->
+  <view class="search-form">
+    <view class="form-row">
+      <view class="form-item">
+        <text class="label">联系电话</text>
+        <input 
+          class="input" 
+          placeholder="请输入联系电话" 
+          value="{{searchForm.phone}}"
+          bindinput="onInputChange"
+          data-field="phone"
+        />
+      </view>
+      <view class="form-item">
+        <text class="label">角色</text>
+        <picker 
+          mode="selector"
+          class="picker"
+          bindchange="onRoleChange"
+          range="{{roleOptions}}"
+          range-key="label"
+          value="{{roleIndex}}"
+        >
+          <view class="picker-text">{{roleOptions[roleIndex].label}}</view>
+        </picker>
+      </view>
+    </view>
+    <button class="search-btn" bindtap="search">搜索</button>
+  </view>
+  
+  <!-- 用户列表 -->
+  <view class="user-list" wx:if="{{users.length > 0}}">
+    <view class="user-item" wx:for="{{users}}" wx:key="{{item.id}}">
+      <view class="user-info">
+        <view class="user-basic">
+          <text class="name">{{item.nickname || item.name}}</text>
+          <text class="phone">{{item.phone || '无'}}</text>
+        </view>
+        <view class="role-display">
+          <text class="role-text" style="color: {{getRoleColor(item.role)}}">{{item.roleName}}</text>
+        </view>
+        <view class="user-meta">
+          <text class="create-time">{{formatTime(item.created_at || item.createdAt)}}</text>
+        </view>
+      </view>
+      <view class="user-actions">
+        <button class="action-btn edit-btn" bindtap="editAccount" data-user="{{item}}">
+          编辑
+        </button>
+        <button 
+          class="action-btn whitelist-btn {{item.isWhitelist ? 'whitelist-remove' : 'whitelist-add'}}" 
+          bindtap="{{item.isWhitelist ? 'removeFromWhitelist' : 'addToWhitelist'}}" 
+          data-user-id="{{item.id}}"
+          data-user-name="{{item.nickname || item.name}}"
+          wx:if="{{item.role !== 'admin'}}">
+          {{item.isWhitelist ? '移出白名单' : '加入白名单'}}
+        </button>
+        <button class="action-btn delete-btn" bindtap="deleteAccount" data-id="{{item.id}}" wx:if="{{item.role !== 'admin'}}">
+          删除
+        </button>
+      </view>
+    </view>
+  </view>
+  
+  <!-- 空状态 -->
+  <view class="empty" wx:else>
+    <text class="empty-icon">👥</text>
+    <text class="empty-text">暂无用户数据</text>
+    <text class="empty-hint">点击"添加账号"按钮创建新用户</text>
+  </view>
+  
+  <!-- 分页 -->
+  <view class="pagination" wx:if="{{users.length > 0}}">
+    <view class="pagination-info">
+      <text>共 {{total}} 条</text>
+    </view>
+    <view class="pagination-controls">
+      <button 
+        class="page-btn" 
+        bindtap="prevPage"
+        disabled="{{currentPage === 1}}"
+      >
+        上一页
+      </button>
+      <text class="page-info">{{currentPage}} / {{totalPages}}</text>
+      <button 
+        class="page-btn" 
+        bindtap="nextPage"
+        disabled="{{currentPage === totalPages}}">
+        下一页
+      </button>
+    </view>
+  </view>
+  
+  <!-- 编辑用户对话框 -->
+  <view class="dialog-mask" wx:if="{{dialogVisible}}">
+    <view class="dialog">
+      <view class="dialog-header">
+        <text class="dialog-title">{{isEdit ? '编辑用户' : '添加用户'}}</text>
+        <text class="dialog-close" bindtap="closeDialog">×</text>
+      </view>
+      <view class="dialog-content">
+        <view class="form-item">
+          <text class="label">用户名</text>
+          <input 
+            class="input" 
+            placeholder="请输入用户名" 
+            value="{{userForm.username}}"
+            bindinput="onFormInput"
+            data-field="username"
+            disabled="{{isEdit}}"
+          />
+        </view>
+        <view class="form-item">
+          <text class="label">姓名</text>
+          <input 
+            class="input" 
+            placeholder="请输入姓名" 
+            value="{{userForm.name}}"
+            bindinput="onFormInput"
+            data-field="name"
+          />
+        </view>
+        <view class="form-item" wx:if="{{!isEdit}}">
+          <text class="label">密码</text>
+          <input 
+            class="input" 
+            type="password"
+            placeholder="请输入密码" 
+            value="{{userForm.password}}"
+            bindinput="onFormInput"
+            data-field="password"
+          />
+        </view>
+        <view class="form-item">
+          <text class="label">角色</text>
+          <picker 
+            class="picker"
+            bindchange="onFormRoleChange"
+            range="{{roleOptionsForPicker}}"
+            range-key="label"
+            value="{{formRoleIndex}}"
+          >
+            <view class="picker-text">{{roleOptionsForPicker[formRoleIndex].label}}</view>
+          </picker>
+        </view>
+      </view>
+      <view class="dialog-footer">
+        <button class="dialog-btn cancel-btn" bindtap="closeDialog">取消</button>
+        <button class="dialog-btn confirm-btn" bindtap="confirmDialog" loading="{{submitting}}">
+          {{isEdit ? '保存' : '添加'}}
+        </button>
+      </view>
+    </view>
+  </view>
+</view>

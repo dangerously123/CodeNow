@@ -1,0 +1,318 @@
+.container {
+  height: 100vh;
+  background-color: #f8f8f8;
+  display: flex;
+  flex-direction: column;
+}
+
+/* 返回按钮栏 */
+.back-bar {
+  padding: 20rpx;
+  background-color: #ffffff;
+}
+
+.back-btn {
+  width: 64rpx;
+  height: 64rpx;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: #f5f5f5;
+  transition: all 0.3s ease;
+}
+
+.back-btn:active {
+  background-color: #e8e8e8;
+  transform: scale(0.95);
+}
+
+.back-icon {
+  font-size: 32rpx;
+  font-weight: bold;
+  color: #333333;
+}
+
+/* 订单状态筛选 */
+.status-filter {
+  background-color: #ffffff;
+  border-bottom: 1rpx solid #f0f0f0;
+}
+
+.status-scroll {
+  white-space: nowrap;
+  padding: 16rpx 0;
+}
+
+.status-tab {
+  display: inline-flex;
+  align-items: center;
+  padding: 8rpx 24rpx;
+  margin: 0 8rpx;
+  border-radius: 20rpx;
+  font-size: 26rpx;
+  color: #666666;
+  transition: all 0.3s ease;
+  position: relative;
+}
+
+.status-tab.active {
+  background-color: #007aff;
+  color: #ffffff;
+}
+
+.status-badge {
+  position: absolute;
+  top: -8rpx;
+  right: -8rpx;
+  background-color: #ff4757;
+  color: #ffffff;
+  font-size: 20rpx;
+  font-weight: bold;
+  min-width: 28rpx;
+  height: 28rpx;
+  border-radius: 14rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 6rpx;
+}
+
+/* 订单列表 */
+.order-list {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16rpx;
+}
+
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 400rpx;
+  color: #999999;
+}
+
+.empty-icon {
+  font-size: 100rpx;
+  margin-bottom: 20rpx;
+  opacity: 0.6;
+}
+
+.empty-text {
+  font-size: 32rpx;
+  font-weight: 500;
+}
+
+.order-container {
+  display: flex;
+  flex-direction: column;
+  gap: 16rpx;
+}
+
+.order-item {
+  background-color: #ffffff;
+  border-radius: 16rpx;
+  padding: 20rpx;
+  box-shadow: 0 2rpx 8rpx rgba(0, 0, 0, 0.04);
+  transition: all 0.3s ease;
+}
+
+.order-item:active {
+  transform: scale(0.98);
+  box-shadow: 0 4rpx 12rpx rgba(0, 0, 0, 0.08);
+}
+
+.order-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16rpx;
+  padding-bottom: 16rpx;
+  border-bottom: 1rpx solid #f0f0f0;
+}
+
+.order-id {
+  font-size: 26rpx;
+  font-weight: 500;
+  color: #333333;
+}
+
+.order-status {
+  padding: 4rpx 12rpx;
+  border-radius: 12rpx;
+  font-size: 20rpx;
+  font-weight: 500;
+}
+
+.order-status.pending {
+  background-color: #fff2e8;
+  color: #fb923c;
+}
+
+.order-status.accepted {
+  background-color: #e6f7ff;
+  color: #38bdf8;
+}
+
+.order-status.preparing {
+  background-color: #f3e8ff;
+  color: #a78bfa;
+}
+
+.order-status.delivering {
+  background-color: #e6f7ee;
+  color: #36d399;
+}
+
+.order-status.completed {
+  background-color: #f0fdf4;
+  color: #22c55e;
+}
+
+.order-status.cancelled {
+  background-color: #fef2f2;
+  color: #f87171;
+}
+
+.order-items {
+  margin-bottom: 16rpx;
+  padding-bottom: 16rpx;
+  border-bottom: 1rpx solid #f0f0f0;
+}
+
+.order-dish {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8rpx 0;
+}
+
+.dish-name {
+  flex: 1;
+  font-size: 24rpx;
+  color: #333333;
+  margin-right: 12rpx;
+  display: -webkit-box;
+  -webkit-line-clamp: 1;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.dish-quantity {
+  font-size: 24rpx;
+  color: #666666;
+  margin-right: 16rpx;
+}
+
+.dish-price {
+  font-size: 24rpx;
+  font-weight: 500;
+  color: #333333;
+}
+
+.order-info {
+  margin-bottom: 16rpx;
+  padding-bottom: 16rpx;
+  border-bottom: 1rpx solid #f0f0f0;
+}
+
+.info-row {
+  display: flex;
+  margin-bottom: 8rpx;
+  align-items: flex-start;
+}
+
+.info-label {
+  font-size: 24rpx;
+  color: #666666;
+  width: 80rpx;
+  flex-shrink: 0;
+}
+
+.info-value {
+  flex: 1;
+  font-size: 24rpx;
+  color: #333333;
+  line-height: 1.4;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.order-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.order-total {
+  font-size: 28rpx;
+  font-weight: 600;
+  color: #ff4757;
+}
+
+.order-actions {
+  display: flex;
+  gap: 12rpx;
+}
+
+.action-btn {
+  padding: 8rpx 16rpx;
+  font-size: 24rpx;
+  border-radius: 20rpx;
+  transition: all 0.3s ease;
+}
+
+.action-btn.primary {
+  background-color: #007aff;
+  color: #ffffff;
+}
+
+.action-btn.secondary {
+  background-color: #f0f0f0;
+  color: #333333;
+}
+
+.action-btn::after {
+  border: none;
+}
+
+.action-btn:active {
+  transform: scale(0.95);
+}
+
+/* 响应式设计 */
+@media (max-width: 375px) {
+  .order-id {
+    font-size: 24rpx;
+  }
+  
+  .order-status {
+    font-size: 18rpx;
+    padding: 2rpx 8rpx;
+  }
+  
+  .dish-name, .dish-quantity, .dish-price {
+    font-size: 22rpx;
+  }
+  
+  .info-label, .info-value {
+    font-size: 22rpx;
+  }
+  
+  .order-total {
+    font-size: 26rpx;
+  }
+  
+  .action-btn {
+    font-size: 22rpx;
+    padding: 6rpx 12rpx;
+  }
+  
+  .order-actions {
+    flex-wrap: wrap;
+  }
+}

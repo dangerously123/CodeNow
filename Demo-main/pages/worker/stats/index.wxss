@@ -1,0 +1,241 @@
+/* 页面容器 */
+.container {
+  min-height: 100vh;
+  background: #f5f7fa;
+  padding-bottom: 120rpx;
+}
+
+/* 头部 */
+.header {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  padding: 40rpx 20rpx;
+}
+
+.header-title {
+  font-size: 36rpx;
+  font-weight: 600;
+  color: #fff;
+  text-align: center;
+}
+
+/* 周期切换 */
+.period-tabs {
+  display: flex;
+  background: #fff;
+  padding: 20rpx;
+  margin-bottom: 20rpx;
+  gap: 20rpx;
+}
+
+.period-item {
+  flex: 1;
+  text-align: center;
+  padding: 16rpx 0;
+  border-radius: 30rpx;
+  font-size: 28rpx;
+  color: #666;
+  background: #f5f5f5;
+  transition: all 0.3s ease;
+}
+
+.period-item.active {
+  background: linear-gradient(135deg, #667eea, #764ba2);
+  color: #fff;
+}
+
+/* 核心统计卡片 */
+.stats-overview {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 20rpx;
+  padding: 0 20rpx;
+  margin-bottom: 20rpx;
+}
+
+.overview-card {
+  border-radius: 16rpx;
+  padding: 40rpx;
+  text-align: center;
+  box-shadow: 0 4rpx 16rpx rgba(0, 0, 0, 0.06);
+}
+
+.overview-card.total {
+  background: linear-gradient(135deg, #667eea, #764ba2);
+}
+
+.overview-card.completed {
+  background: linear-gradient(135deg, #4caf50, #388e3c);
+}
+
+.overview-card.rating {
+  background: linear-gradient(135deg, #ff9800, #f57c00);
+}
+
+.overview-card.rate {
+  background: linear-gradient(135deg, #2196f3, #1976d2);
+}
+
+.overview-number {
+  font-size: 48rpx;
+  font-weight: 700;
+  color: #fff;
+  margin-bottom: 12rpx;
+}
+
+.overview-label {
+  font-size: 26rpx;
+  color: rgba(255, 255, 255, 0.9);
+}
+
+/* 统计区块 */
+.stats-section {
+  background: #fff;
+  margin: 0 20rpx 20rpx;
+  border-radius: 16rpx;
+  padding: 30rpx;
+  box-shadow: 0 4rpx 16rpx rgba(0, 0, 0, 0.06);
+}
+
+.section-title {
+  font-size: 30rpx;
+  font-weight: 600;
+  color: #333;
+  margin-bottom: 24rpx;
+}
+
+/* 状态统计网格 */
+.status-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16rpx;
+}
+
+.status-item {
+  text-align: center;
+  padding: 20rpx 10rpx;
+  border-radius: 12rpx;
+}
+
+.status-item.pending {
+  background: #fff3e0;
+}
+
+.status-item.processing {
+  background: #e3f2fd;
+}
+
+.status-item.completed {
+  background: #e8f5e9;
+}
+
+.status-item.rejected {
+  background: #ffebee;
+}
+
+.status-count {
+  font-size: 36rpx;
+  font-weight: 700;
+  margin-bottom: 8rpx;
+}
+
+.status-item.pending .status-count {
+  color: #ef6c00;
+}
+
+.status-item.processing .status-count {
+  color: #1976d2;
+}
+
+.status-item.completed .status-count {
+  color: #388e3c;
+}
+
+.status-item.rejected .status-count {
+  color: #c62828;
+}
+
+.status-name {
+  font-size: 24rpx;
+  color: #666;
+}
+
+/* 类型统计列表 */
+.type-list {
+  display: flex;
+  flex-direction: column;
+  gap: 20rpx;
+}
+
+.type-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 20rpx;
+  background: #f8f9fa;
+  border-radius: 12rpx;
+}
+
+.type-info {
+  display: flex;
+  align-items: center;
+}
+
+.type-icon {
+  font-size: 32rpx;
+  margin-right: 16rpx;
+}
+
+.type-name {
+  font-size: 28rpx;
+  color: #333;
+}
+
+.type-count {
+  font-size: 28rpx;
+  color: #667eea;
+  font-weight: 500;
+}
+
+/* 加载状态 */
+.loading-state {
+  text-align: center;
+  padding: 60rpx;
+  font-size: 28rpx;
+  color: #999;
+}
+
+/* 底部TabBar */
+.tab-bar {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 100rpx;
+  background: #fff;
+  display: flex;
+  border-top: 1rpx solid #e0e0e0;
+  z-index: 100;
+}
+
+.tab-bar .tab-item {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 10rpx 0;
+  color: #999;
+}
+
+.tab-bar .tab-item.active {
+  color: #667eea;
+}
+
+.tab-icon {
+  font-size: 40rpx;
+  margin-bottom: 4rpx;
+}
+
+.tab-text {
+  font-size: 22rpx;
+}

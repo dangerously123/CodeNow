@@ -1,0 +1,71 @@
+<view class="container">
+  <!-- 状态筛选 -->
+  <view class="status-filter">
+    <view class="filter-item {{statusFilter === 'all' ? 'active' : ''}}" bindtap="changeStatusFilter" data-status="all">
+      <text>全部</text>
+    </view>
+    <view class="filter-item {{statusFilter === 'pending' ? 'active' : ''}}" bindtap="changeStatusFilter" data-status="pending">
+      <text>待处理</text>
+    </view>
+    <view class="filter-item {{statusFilter === 'processing' ? 'active' : ''}}" bindtap="changeStatusFilter" data-status="processing">
+      <text>处理中</text>
+    </view>
+    <view class="filter-item {{statusFilter === 'resolved' ? 'active' : ''}}" bindtap="changeStatusFilter" data-status="resolved">
+      <text>已解决</text>
+    </view>
+    <view class="filter-item {{statusFilter === 'closed' ? 'active' : ''}}" bindtap="changeStatusFilter" data-status="closed">
+      <text>已关闭</text>
+    </view>
+  </view>
+
+  <!-- 反馈列表 -->
+  <view wx:if="{{feedbacks.length > 0}}" class="feedback-list">
+    <view class="feedback-card" wx:for="{{feedbacks}}" wx:key="id" bindtap="viewFeedbackDetail" data-id="{{item.id}}">
+      <!-- 卡片头部 -->
+      <view class="card-header">
+        <view class="header-left">
+          <view class="type-tag">
+            <text class="type-icon">{{item.typeIcon}}</text>
+            <text class="type-text">{{item.typeText}}</text>
+          </view>
+          <view class="priority-tag" style="color: {{item.priorityColor}}; background: {{item.priorityBgColor}};">
+            <text>{{item.priorityText}}优先级</text>
+          </view>
+        </view>
+        <view class="status-badge" style="background: {{item.statusColor}}15; color: {{item.statusColor}};">
+          {{item.statusText}}
+        </view>
+      </view>
+
+      <!-- 卡片内容 -->
+      <view class="card-content">
+        <view class="feedback-title">{{item.title}}</view>
+        <view class="feedback-description">{{item.description}}</view>
+      </view>
+
+      <!-- 卡片底部 -->
+      <view class="card-footer">
+        <view class="feedback-no">
+          <text class="label">反馈编号：</text>
+          <text class="value">{{item.feedbackNo}}</text>
+        </view>
+        <view class="feedback-time">
+          <text>{{item.createdAt}}</text>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 空状态 -->
+  <view wx:if="{{feedbacks.length === 0 && !loading}}" class="empty-state">
+    <view class="empty-icon">📋</view>
+    <view class="empty-text">暂无反馈记录</view>
+    <view class="empty-tip">您可以在首页提交新的问题反馈</view>
+  </view>
+
+  <!-- 加载状态 -->
+  <view wx:if="{{loading}}" class="loading-state">
+    <view class="loading-spinner"></view>
+    <text class="loading-text">加载中...</text>
+  </view>
+</view>

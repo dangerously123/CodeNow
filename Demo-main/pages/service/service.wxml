@@ -1,0 +1,39 @@
+<view class="container">
+  <view class="section" wx:if="{{frequentlyUsed.length > 0}}">
+    <view class="section-title">常用服务</view>
+    <view class="frequent-services">
+      <view
+        class="frequent-item"
+        wx:for="{{frequentlyUsed}}"
+        wx:key="id"
+        bindtap="navigateToFrequentService"
+        data-id="{{item.id}}"
+      >
+        <view class="frequent-name">{{item.name}}</view>
+        <view class="frequent-count" wx:if="{{item.count > 0}}">{{item.count}}</view>
+      </view>
+    </view>
+  </view>
+
+  <view class="section" wx:if="{{feedbackStats.total > 0}}">
+    <view class="section-title">报修统计</view>
+    <view class="stats-grid">
+      <view class="stat-item">
+        <view class="stat-number">{{feedbackStats.total}}</view>
+        <view class="stat-label">全部</view>
+      </view>
+      <view class="stat-item">
+        <view class="stat-number pending">{{feedbackStats.pending}}</view>
+        <view class="stat-label">处理中</view>
+      </view>
+      <view class="stat-item">
+        <view class="stat-number completed">{{feedbackStats.completed}}</view>
+        <view class="stat-label">已完成</view>
+      </view>
+    </view>
+  </view>
+
+  <view class="loading" wx:if="{{loading}}">
+    <text>加载中...</text>
+  </view>
+</view>

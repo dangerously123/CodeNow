@@ -1,0 +1,158 @@
+<view class="container">
+  <!-- 自定义导航栏 -->
+  <view class="custom-navbar">
+    <view class="navbar-title">个人中心</view>
+  </view>
+  <!-- 个人信息卡片 -->
+  <view class="profile-card">
+    <view class="avatar-container">
+      <view class="avatar">
+        <text class="avatar-text">{{userInfo.name ? userInfo.name.charAt(0) : '用'}}</text>
+      </view>
+    </view>
+    <view class="user-details">
+      <text class="user-name">{{userInfo.name || '未设置姓名'}}</text>
+      <text class="user-id">{{userInfo.employee_id ? '工号: ' + userInfo.employee_id : '未设置工号'}}</text>
+      <text class="user-department">{{userInfo.department || '未设置部门'}}</text>
+    </view>
+  </view>
+
+  <!-- 个人信息 -->
+  <view class="info-section">
+    <view class="info-item">
+      <text class="info-label">姓名</text>
+      <view class="info-value-container">
+        <input 
+          wx:if="{{editing}}"
+          class="info-input" 
+          placeholder="请输入姓名" 
+          value="{{userInfo.name}}" 
+          data-field="name" 
+          bindinput="handleInput"
+        />
+        <text wx:else class="info-value">{{userInfo.name || '未设置'}}</text>
+      </view>
+    </view>
+    <view class="info-item">
+      <text class="info-label">工号</text>
+      <view class="info-value-container">
+        <input 
+          wx:if="{{editing}}"
+          class="info-input" 
+          placeholder="请输入工号" 
+          value="{{userInfo.employee_id}}" 
+          data-field="employee_id" 
+          bindinput="handleInput"
+        />
+        <text wx:else class="info-value">{{userInfo.employee_id || '未设置'}}</text>
+      </view>
+    </view>
+    <view class="info-item">
+      <text class="info-label">联系电话</text>
+      <view class="info-value-container">
+        <input 
+          wx:if="{{editing}}"
+          class="info-input" 
+          placeholder="请输入联系电话" 
+          value="{{userInfo.phone}}" 
+          data-field="phone" 
+          bindinput="handleInput"
+        />
+        <text wx:else class="info-value">{{userInfo.phone || '未设置'}}</text>
+      </view>
+    </view>
+    <view class="info-item">
+      <text class="info-label">邮箱</text>
+      <view class="info-value-container">
+        <input 
+          wx:if="{{editing}}"
+          class="info-input" 
+          placeholder="请输入邮箱" 
+          value="{{userInfo.email}}" 
+          data-field="email" 
+          bindinput="handleInput"
+        />
+        <text wx:else class="info-value">{{userInfo.email || '未设置'}}</text>
+      </view>
+    </view>
+    <view class="info-item">
+      <text class="info-label">部门</text>
+      <view class="info-value-container">
+        <input 
+          wx:if="{{editing}}"
+          class="info-input" 
+          placeholder="请输入部门" 
+          value="{{userInfo.department}}" 
+          data-field="department" 
+          bindinput="handleInput"
+        />
+        <text wx:else class="info-value">{{userInfo.department || '未设置'}}</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- 端口切换 -->
+  <view class="port-switch-section">
+    <view class="section-title">端口切换</view>
+    <view class="port-switch-container">
+      <view 
+        class="port-btn {{currentPort === 'venue' ? 'active' : ''}}"
+        bindtap="switchToVenuePort"
+      >
+        <text class="port-icon">🏟️</text>
+        <text class="port-name">场馆端口</text>
+      </view>
+      <view 
+        class="port-btn {{currentPort === 'home' ? 'active' : ''}}"
+        bindtap="switchToHomePort"
+      >
+        <text class="port-icon">🏠</text>
+        <text class="port-name">普通端口</text>
+      </view>
+    </view>
+  </view>
+
+
+
+  <!-- 操作按钮 -->
+  <view class="action-section">
+    <button wx:if="{{!editing}}" class="edit-btn" bindtap="toggleEdit">
+      <text>编辑资料</text>
+    </button>
+    
+    <view class="edit-actions" wx:if="{{editing}}">
+      <button class="cancel-btn" bindtap="toggleEdit">
+        <text>取消</text>
+      </button>
+      <button class="save-btn" bindtap="saveUserInfo" loading="{{loading}}">
+        <text>保存修改</text>
+      </button>
+    </view>
+    
+    <button class="logout-btn" bindtap="logout">
+      <text>退出登录</text>
+    </button>
+  </view>
+
+  <!-- 加载状态 -->
+  <view class="loading-status" wx:if="{{loading && !editing}}">
+    <view class="loading-spinner"></view>
+    <text>加载中...</text>
+  </view>
+
+  <!-- 自定义TabBar -->
+  <view class="custom-tabbar">
+    <view class="tabbar-item" bindtap="switchToReservation">
+      <text class="tabbar-icon">📅</text>
+      <text class="tabbar-text">预约管理</text>
+    </view>
+    <view class="tabbar-item" bindtap="switchToVenue">
+      <text class="tabbar-icon">🏟️</text>
+      <text class="tabbar-text">场馆管理</text>
+    </view>
+    <view class="tabbar-item active">
+      <text class="tabbar-icon">👤</text>
+      <text class="tabbar-text">我的</text>
+    </view>
+  </view>
+</view>

@@ -1,0 +1,116 @@
+<view class="container">
+  <!-- 顶部导航栏 -->
+  <view class="nav-bar">
+    <view class="nav-left" bindtap="goBack">
+      <text class="nav-back">←</text>
+    </view>
+    <view class="nav-title">时间管理</view>
+    <view class="nav-right">
+      <text wx:if="{{!isEditing}}" class="nav-edit" bindtap="toggleEdit">编辑</text>
+      <text wx:else class="nav-save" bindtap="saveTimeConfig">保存</text>
+    </view>
+  </view>
+
+  <!-- 场馆类型选择 -->
+  <view class="section">
+    <view class="section-title">场馆类型</view>
+    <picker 
+      bindchange="onChangeVenueType" 
+      value="{{venueTypeIndex}}" 
+      range="{{venueTypes}}" 
+      range-key="label"
+      disabled="{{isEditing}}"
+    >
+      <view class="picker">
+        {{selectedVenueLabel}}
+      </view>
+    </picker>
+  </view>
+
+  <!-- 特殊状态管理 -->
+  <view class="section">
+    <view class="section-title">特殊状态</view>
+    <view class="switch-container">
+      <text class="switch-label">当天整改不开放</text>
+      <switch 
+        checked="{{timeConfig.closed_today}}" 
+        bindchange="onSwitchChange" 
+        data-field="closed_today"
+        disabled="{{!isEditing}}"
+      />
+    </view>
+  </view>
+
+  <!-- 开放时间设置 -->
+  <view class="section">
+    <view class="section-title">开放时间设置</view>
+    <view class="time-input-container">
+      <view class="time-input-item">
+        <text class="time-label">开始时间</text>
+        <picker 
+          mode="time" 
+          value="{{timeConfig.open_time}}" 
+          bindchange="onInputChange" 
+          data-field="open_time"
+          disabled="{{!isEditing}}"
+        >
+          <view class="time-picker">
+            {{timeConfig.open_time}}
+          </view>
+        </picker>
+      </view>
+      <view class="time-separator">至</view>
+      <view class="time-input-item">
+        <text class="time-label">结束时间</text>
+        <picker 
+          mode="time" 
+          value="{{timeConfig.close_time}}" 
+          bindchange="onInputChange" 
+          data-field="close_time"
+          disabled="{{!isEditing}}"
+        >
+          <view class="time-picker">
+            {{timeConfig.close_time}}
+          </view>
+        </picker>
+      </view>
+    </view>
+  </view>
+
+  <!-- 时间段预览 -->
+  <view class="section">
+    <view class="section-title">时间段预览</view>
+    <view class="time-slots-container">
+      <view wx:if="{{timeConfig.closed_today}}" class="closed-message">
+        <text>今日场馆不开放</text>
+      </view>
+      <view wx:else class="time-slots">
+        <view wx:for="{{timeConfig.time_slots}}" wx:key="{{item.id}}" class="time-slot">
+          <text class="time-slot-text">{{item.start}} - {{item.end}}</text>
+          <view class="time-slot-status" style="background-color: {{item.available ? '#4CAF50' : '#F44336'}}">
+            {{item.available ? '可用' : '不可用'}}
+          </view>
+        </view>
+        <view wx:if="{{timeConfig.time_slots.length === 0}}" class="no-slots">
+          <text>暂无可用时间段</text>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 底部导航 -->
+  <view class="bottom-nav">
+    <view class="nav-item" bindtap="goToReservation">
+      <text class="nav-icon">📅</text>
+      <text class="nav-text">预约管理</text>
+    </view>
+    <view class="nav-item" bindtap="goToVenue">
+      <text class="nav-icon">🏟️</text>
+      <text class="nav-text">场馆管理</text>
+    </view>
+    <view class="nav-item" bindtap="goToProfile">
+      <text class="nav-icon">👤</text>
+      <text class="nav-text">我的</text>
+    </view>
+  </view>
+</view>

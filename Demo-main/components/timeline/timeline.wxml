@@ -1,0 +1,21 @@
+<!-- components/timeline/timeline.wxml -->
+<view class="timeline">
+  <view class="timeline-item" wx:for="{{nodes}}" wx:key="index" 
+        data-index="{{index}}" data-status="{{item.status}}">
+    <!-- 时间轴 -->
+    <view class="timeline-line" wx:if="{{index < nodes.length - 1}}"></view>
+    
+    <!-- 状态节点 -->
+    <view class="timeline-node {{getClassByStatus(item.status, index)}}">
+      <view class="node-icon">{{item.icon}}</view>
+    </view>
+    
+    <!-- 状态内容 -->
+    <view class="timeline-content">
+      <view class="status-title {{getStatusClass(item.status)}}">{{item.title}}</view>
+      <view class="status-time">{{item.time}}</view>
+      <view class="status-operator" wx:if="{{item.operator}}">操作人：{{item.operator}}</view>
+      <view class="status-description" wx:if="{{item.description}}">{{item.description}}</view>
+    </view>
+  </view>
+</view>

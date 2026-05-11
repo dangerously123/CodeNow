@@ -1,0 +1,476 @@
+/* 页面容器 */
+.container {
+  min-height: 100vh;
+  background: #f5f7fa;
+  padding-bottom: 40rpx;
+}
+
+/* 服务类型选择 */
+.service-types {
+  display: flex;
+  flex-wrap: wrap;
+  padding: 24rpx;
+  background: #fff;
+  margin-bottom: 20rpx;
+  gap: 16rpx;
+  border-radius: 16rpx;
+  box-shadow: 0 2rpx 8rpx rgba(0, 0, 0, 0.05);
+  justify-content: flex-start;
+}
+
+.service-type {
+  width: calc((100% - 48rpx) / 4);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 20rpx 8rpx;
+  border-radius: 16rpx;
+  background: linear-gradient(180deg, #f8f9fa 0%, #e9ecef 100%);
+  border: 2rpx solid #e0e0e0;
+  transition: all 0.3s ease;
+  box-shadow: 0 2rpx 4rpx rgba(0, 0, 0, 0.05);
+  box-sizing: border-box;
+}
+
+.service-type.active {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  border-color: #667eea;
+  color: #fff;
+  box-shadow: 0 4rpx 12rpx rgba(102, 126, 234, 0.3);
+  transform: translateY(-2rpx);
+}
+
+.service-icon {
+  font-size: 56rpx;
+  margin-bottom: 16rpx;
+  transition: all 0.3s ease;
+}
+
+.service-type.active .service-icon {
+  transform: scale(1.1);
+  filter: drop-shadow(0 2rpx 4rpx rgba(255, 255, 255, 0.3));
+}
+
+.service-name {
+  font-size: 26rpx;
+  font-weight: 600;
+  color: #333;
+  transition: all 0.3s ease;
+}
+
+.service-type.active .service-name {
+  color: #fff;
+  text-shadow: 0 2rpx 4rpx rgba(0, 0, 0, 0.2);
+}
+
+/* 日期选择 */
+.date-selector {
+  background: #fff;
+  padding: 24rpx;
+  margin-bottom: 20rpx;
+  border-radius: 16rpx;
+  box-shadow: 0 2rpx 8rpx rgba(0, 0, 0, 0.05);
+}
+
+.selector-label {
+  font-size: 28rpx;
+  font-weight: 600;
+  color: #333;
+  margin-bottom: 20rpx;
+}
+
+.date-picker {
+  border: 2rpx solid #e0e0e0;
+  border-radius: 12rpx;
+  padding: 24rpx;
+  background: linear-gradient(180deg, #f8f9fa 0%, #e9ecef 100%);
+  box-shadow: inset 0 2rpx 4rpx rgba(0, 0, 0, 0.05);
+  transition: all 0.3s ease;
+}
+
+.date-picker:active {
+  transform: scale(0.98);
+}
+
+.picker {
+  font-size: 30rpx;
+  color: #333;
+  text-align: center;
+  font-weight: 500;
+}
+
+/* 时间选择 */
+.time-selector {
+  background: #fff;
+  padding: 24rpx;
+  margin-bottom: 20rpx;
+  border-radius: 16rpx;
+  box-shadow: 0 2rpx 8rpx rgba(0, 0, 0, 0.05);
+}
+
+.time-picker-btn {
+  border: 2rpx solid #e0e0e0;
+  border-radius: 12rpx;
+  padding: 24rpx;
+  background: linear-gradient(180deg, #f8f9fa 0%, #e9ecef 100%);
+  box-shadow: inset 0 2rpx 4rpx rgba(0, 0, 0, 0.05);
+  transition: all 0.3s ease;
+}
+
+.time-picker-btn:active {
+  transform: scale(0.98);
+}
+
+/* 时间段显示样式 */
+.selected-time-display {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8rpx;
+}
+
+.time-count {
+  font-size: 28rpx;
+  font-weight: 600;
+  color: #667eea;
+}
+
+.time-detail {
+  font-size: 24rpx;
+  color: #666;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.picker.has-value {
+  background: linear-gradient(135deg, #667eea10, #764ba210);
+  border-radius: 8rpx;
+  padding: 16rpx;
+}
+
+.picker .placeholder {
+  color: #999;
+  font-size: 30rpx;
+}
+
+/* 时间选择弹窗 */
+.time-picker-modal {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.5);
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  z-index: 1000;
+}
+
+.modal-content {
+  background: #fff;
+  border-top-left-radius: 32rpx;
+  border-top-right-radius: 32rpx;
+  width: 100%;
+  max-height: 80vh;
+  overflow: hidden;
+  box-shadow: 0 -4rpx 20rpx rgba(0, 0, 0, 0.1);
+}
+
+.modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 24rpx;
+  border-bottom: 1rpx solid #f0f0f0;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: #fff;
+}
+
+.header-left, .header-right {
+  width: 100rpx;
+  text-align: center;
+}
+
+.header-center {
+  flex: 1;
+  text-align: center;
+}
+
+.modal-title {
+  font-size: 32rpx;
+  font-weight: 600;
+  color: #fff;
+}
+
+.close-btn, .confirm-btn {
+  font-size: 28rpx;
+  font-weight: 500;
+  color: #fff;
+}
+
+.confirm-btn {
+  font-weight: 600;
+}
+
+/* 日期导航 */
+.date-nav {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 24rpx;
+  border-bottom: 1rpx solid #f0f0f0;
+  background: #f8f9fa;
+}
+
+.date-nav-btn {
+  width: 60rpx;
+  height: 60rpx;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  border-radius: 50%;
+  background: #e9ecef;
+  transition: all 0.3s ease;
+}
+
+.date-nav-btn:active {
+  background: #dee2e6;
+  transform: scale(0.95);
+}
+
+.nav-arrow {
+  font-size: 32rpx;
+  font-weight: 300;
+  color: #666;
+}
+
+.date-display {
+  flex: 1;
+  text-align: center;
+}
+
+.date-text {
+  font-size: 30rpx;
+  font-weight: 600;
+  color: #333;
+}
+
+/* 时间选择区域 */
+.time-slots-container {
+  padding: 24rpx;
+  max-height: 50vh;
+  overflow-y: auto;
+}
+
+.time-slots {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 16rpx;
+}
+
+.no-time-slots {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 40rpx;
+  background: #f8f9fa;
+  border-radius: 12rpx;
+  border: 2rpx dashed #e0e0e0;
+}
+
+.no-time-slots-text {
+  font-size: 26rpx;
+  color: #666;
+  font-weight: 500;
+}
+
+.time-slot {
+  padding: 20rpx;
+  border: 2rpx solid #e0e0e0;
+  border-radius: 12rpx;
+  background: #f8f9fa;
+  transition: all 0.3s ease;
+  position: relative;
+  text-align: center;
+}
+
+.time-slot:active {
+  transform: scale(0.98);
+}
+
+.time-slot.selected {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  border-color: #667eea;
+  color: #fff;
+  box-shadow: 0 4rpx 12rpx rgba(102, 126, 234, 0.3);
+}
+
+.time-slot.occupied {
+  background: #e9ecef;
+  border-color: #ced4da;
+  color: #6c757d;
+  pointer-events: none;
+  opacity: 0.7;
+}
+
+.time-slot.occupied .time-slot-text {
+  text-decoration: line-through;
+  font-style: italic;
+}
+
+.time-slot-text {
+  font-size: 24rpx;
+  font-weight: 500;
+  transition: all 0.3s ease;
+}
+
+.time-slot.selected .time-slot-text {
+  color: #fff;
+  font-weight: 600;
+}
+
+.occupied-tag {
+  position: absolute;
+  top: 8rpx;
+  right: 8rpx;
+  font-size: 16rpx;
+  color: #721c24;
+  background: #f5c6cb;
+  padding: 4rpx 8rpx;
+  border-radius: 8rpx;
+  font-weight: 500;
+}
+
+/* 预约信息 */
+.reservation-info {
+  background: #fff;
+  padding: 28rpx;
+  margin-bottom: 40rpx;
+  border-radius: 16rpx;
+  box-shadow: 0 2rpx 8rpx rgba(0, 0, 0, 0.05);
+}
+
+.info-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20rpx;
+  padding-bottom: 20rpx;
+  border-bottom: 1rpx solid #f0f0f0;
+}
+
+.info-item:last-child {
+  margin-bottom: 0;
+  padding-bottom: 0;
+  border-bottom: none;
+}
+
+.info-label {
+  font-size: 26rpx;
+  color: #666;
+  font-weight: 500;
+}
+
+.info-value {
+  font-size: 28rpx;
+  color: #333;
+  font-weight: 600;
+  padding: 8rpx 16rpx;
+  background: linear-gradient(135deg, #667eea20, #764ba220);
+  border-radius: 8rpx;
+  border: 1rpx solid #667eea40;
+}
+
+.info-value.time-value {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8rpx;
+  max-width: 400rpx;
+  padding: 12rpx;
+}
+
+.time-tag {
+  font-size: 22rpx;
+  color: #667eea;
+  background: #fff;
+  padding: 4rpx 12rpx;
+  border-radius: 6rpx;
+  border: 1rpx solid #667eea40;
+  white-space: nowrap;
+}
+
+.no-time {
+  font-size: 26rpx;
+  color: #999;
+}
+
+/* 提交按钮 */
+.submit-btn {
+  margin: 0 20rpx;
+  background: linear-gradient(135deg, #667eea, #764ba2);
+  border-radius: 24rpx;
+  padding: 24rpx;
+  text-align: center;
+  box-shadow: 0 4rpx 12rpx rgba(102, 126, 234, 0.3);
+  transition: all 0.3s ease;
+}
+
+.submit-btn:active {
+  transform: translateY(2rpx);
+  box-shadow: 0 2rpx 6rpx rgba(102, 126, 234, 0.3);
+}
+
+.btn-text {
+  font-size: 30rpx;
+  font-weight: 600;
+  color: #fff;
+}
+
+/* 加载状态 */
+.loading {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 40rpx 0;
+}
+
+.loading text {
+  font-size: 26rpx;
+  color: #666;
+}
+
+/* 响应式调整 */
+@media (max-width: 375px) {
+  .service-types {
+    padding: 20rpx 10rpx;
+    gap: 10rpx;
+  }
+  
+  .service-type {
+    width: calc(25% - 8rpx);
+    padding: 16rpx 8rpx;
+  }
+  
+  .service-icon {
+    font-size: 40rpx;
+  }
+  
+  .service-name {
+    font-size: 22rpx;
+  }
+  
+  .time-wheel {
+    gap: 20rpx;
+  }
+  
+  .wheel-container {
+    width: 100rpx;
+  }
+  
+  .wheel-item {
+    font-size: 22rpx;
+  }
+}

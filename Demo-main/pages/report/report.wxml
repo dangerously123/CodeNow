@@ -1,0 +1,107 @@
+<view class="container">
+  <view class="header">
+    <view class="back-btn" bindtap="goBack">
+      <text class="back-icon">←</text>
+    </view>
+    <view class="header-title">随手拍</view>
+  </view>
+  
+  <view class="form-section">
+    <view wx:if="{{!isEditMode}}">
+      <view class="form-item">
+        <view class="form-label">事件分类</view>
+        <view class="category-buttons">
+          <view wx:for="{{categoryList}}" wx:key="{{item.value}}" class="category-btn {{eventCategory === item.value ? 'active' : ''}}" bindtap="selectCategory" data-category="{{item.value}}">
+            <view class="category-icon">{{item.icon}}</view>
+            <view class="category-text">{{item.label}}</view>
+          </view>
+        </view>
+      </view>
+      
+      <view class="form-item">
+        <view class="form-label">上报时间</view>
+        <view class="form-input readonly">
+          <text>{{eventTime}}</text>
+        </view>
+      </view>
+    </view>
+    
+    <view class="form-item">
+      <view class="form-label">事件描述</view>
+      <view class="form-textarea">
+        <textarea placeholder="请输入事件描述，或使用语音输入" bindinput="bindDescriptionInput" maxlength="200"></textarea>
+        <view class="textarea-actions">
+          <view class="word-count">{{description.length}}/200</view>
+          <view class="voice-btn {{isRecording ? 'recording' : ''}}" bindtap="toggleVoiceRecord">
+            <text class="voice-icon">{{isRecording ? '⏹️' : '🎤'}}</text>
+            <text class="voice-text">{{isRecording ? '点击结束' : '语音输入'}}</text>
+          </view>
+        </view>
+        <view wx:if="{{isRecording}}" class="recording-indicator">
+          <view class="recording-dots">
+            <view class="dot"></view>
+            <view class="dot"></view>
+            <view class="dot"></view>
+          </view>
+          <text class="recording-text">正在录音...</text>
+        </view>
+        <view wx:if="{{!isRecording}}" class="voice-hint">
+          <text class="hint-text">🎤 点击语音输入按钮，说出您的内容</text>
+        </view>
+      </view>
+    </view>
+    
+    <view class="form-item">
+      <view class="form-label">媒体上传 <text class="upload-count" wx:if="{{uploadedFiles.length > 0}}">({{uploadedFiles.length}}/9)</text></view>
+      <view class="media-uploader-wrapper">
+        <view class="media-uploader" bindtap="chooseMedia">
+          <view class="uploader-content">
+            <view class="uploader-icon">📷</view>
+            <view class="uploader-text">拍摄/相册</view>
+          </view>
+        </view>
+      </view>
+      <view class="uploaded-list" wx:if="{{uploadedFiles.length > 0}}">
+        <view class="uploaded-item" wx:for="{{uploadedFiles}}" wx:key="index">
+          <image wx:if="{{item.type === 'image'}}" src="{{item.url}}" mode="aspectFill"></image>
+          <view wx:elif="{{item.type === 'voice'}}" class="voice-item">
+            <text class="voice-icon">🎵</text>
+            <text class="voice-duration">{{item.duration / 1000}}s</text>
+            <view class="voice-play" bindtap="playVoice" data-index="{{index}}">▶</view>
+          </view>
+          <view wx:else class="video-placeholder">
+            <text>🎬 视频</text>
+          </view>
+          <view class="uploaded-delete" bindtap="deleteFile" data-index="{{index}}">×</view>
+        </view>
+      </view>
+    </view>
+    
+    <view wx:if="{{!isEditMode}}">
+      <view class="form-item">
+        <view class="form-label">联系信息</view>
+        <view class="form-input">
+          <input placeholder="请输入联系信息（如房号、地址等）" bindinput="bindContactInfoInput"></input>
+        </view>
+      </view>
+      
+      <view class="form-item">
+        <view class="form-label">联系电话</view>
+        <view class="form-input">
+          <input 
+            placeholder="请输入联系电话" 
+            bindinput="bindPhoneInput"
+            value="{{phone}}"
+          ></input>
+          <text wx:if="{{isAutoFilled}}" class="phone-tip">已自动填充上次使用的号码</text>
+        </view>
+      </view>
+    </view>
+  </view>
+  
+  <view class="submit-btn" bindtap="submitReport">{{isEditMode ? '完成工单' : '上报'}}</view>
+  
+  <view class="home-btn" bindtap="goHome">
+    <text class="home-icon">🏠</text>
+  </view>
+</view>

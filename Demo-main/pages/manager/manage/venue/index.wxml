@@ -1,0 +1,149 @@
+<view class="container">
+  <view class="header">
+    <view class="back-btn" bindtap="goBack">
+      <text class="back-icon">←</text>
+    </view>
+    <view class="header-title">场馆管理</view>
+    <view class="add-btn" bindtap="openAddModal">
+      <text class="add-icon">+</text>
+    </view>
+  </view>
+
+  <view class="content">
+    <view class="list" wx:if="{{venueList.length > 0}}">
+      <view class="list-item" wx:for="{{venueList}}" wx:key="id">
+        <view class="item-info">
+          <view class="item-header">
+            <text class="item-name">{{item.name}}</text>
+            <text class="item-type">{{getVenueTypeName(item.venue_type)}}</text>
+          </view>
+          <view class="item-detail">
+            <text class="detail-text">地址: {{item.address || '未填写'}}</text>
+            <text class="detail-text">联系电话: {{item.phone || '未填写'}}</text>
+            <text class="detail-text">容量: {{item.capacity}}人</text>
+            <text class="detail-text" wx:if="{{item.staff_list && item.staff_list.length > 0}}">
+              管理员: {{item.staff_names || ''}}
+            </text>
+          </view>
+        </view>
+        
+        <view class="item-actions">
+          <view class="action-btn staff" bindtap="openStaffModal" data-item="{{item}}">
+            <text>授权</text>
+          </view>
+          <view class="action-btn edit" bindtap="openEditModal" data-item="{{item}}">
+            <text>编辑</text>
+          </view>
+          <view class="action-btn delete" bindtap="deleteItem" data-item="{{item}}">
+            <text>删除</text>
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <view class="empty" wx:else>
+      <text class="empty-icon">🏟️</text>
+      <text class="empty-text">暂无场馆</text>
+      <view class="empty-btn" bindtap="openAddModal">
+        <text>添加场馆</text>
+      </view>
+    </view>
+  </view>
+
+  <view class="modal" wx:if="{{showAddModal || showEditModal}}">
+    <view class="modal-content">
+      <view class="modal-header">
+        <text class="modal-title">{{currentItem ? '编辑场馆' : '添加场馆'}}</text>
+        <view class="modal-close" bindtap="closeModal">
+          <text>×</text>
+        </view>
+      </view>
+
+      <view class="modal-body">
+        <view class="form-item">
+          <text class="form-label">场馆名称 *</text>
+          <input class="form-input" placeholder="请输入场馆名称" value="{{formData.name}}" bindinput="handleInput" data-field="name" />
+        </view>
+
+        <view class="form-item">
+          <text class="form-label">场馆类型 *</text>
+          <picker mode="selector" range="{{venueTypeNames}}" value="{{venueTypeIndex}}" bindchange="onVenueTypeChange">
+            <view class="form-picker">
+              {{venueTypeIndex > 0 ? venueTypeNames[venueTypeIndex] : '请选择场馆类型'}}
+              <text class="picker-arrow">›</text>
+            </view>
+          </picker>
+        </view>
+
+        <view class="form-item">
+          <text class="form-label">地址</text>
+          <input class="form-input" placeholder="请输入地址" value="{{formData.address}}" bindinput="handleInput" data-field="address" />
+        </view>
+
+        <view class="form-item">
+          <text class="form-label">联系电话</text>
+          <input class="form-input" placeholder="请输入联系电话" value="{{formData.phone}}" bindinput="handleInput" data-field="phone" />
+        </view>
+
+        <view class="form-item">
+          <text class="form-label">描述</text>
+          <textarea class="form-textarea" placeholder="场馆描述" value="{{formData.description}}" bindinput="handleInput" data-field="description" />
+        </view>
+
+        <view class="form-item">
+          <text class="form-label">容量(人数)</text>
+          <input class="form-input" type="number" placeholder="1" value="{{formData.capacity}}" bindinput="handleNumberInput" data-field="capacity" />
+        </view>
+      </view>
+
+      <view class="modal-footer">
+        <view class="btn-cancel" bindtap="closeModal">取消</view>
+        <view class="btn-submit" bindtap="submitForm">保存</view>
+      </view>
+    </view>
+  </view>
+
+  <view class="modal modal-center" wx:if="{{showStaffModal}}">
+    <view class="modal-content modal-content-center">
+      <view class="modal-header">
+        <text class="modal-title">场馆授权 - {{currentItem && currentItem.name || ''}}</text>
+        <view class="modal-close" bindtap="closeModal">
+          <text>×</text>
+        </view>
+      </view>
+
+      <view class="modal-body">
+        <view class="form-item">
+          <text class="form-label">选择工作人员（可多选）</text>
+          <view class="staff-list">
+            <view class="staff-item {{item.selected ? 'selected' : ''}}" wx:for="{{staffList}}" wx:key="id">
+              <view class="staff-checkbox" bindtap="toggleSelect" data-id="{{item.id}}">
+                <view class="checkbox-inner {{item.selected ? 'checked' : ''}}">
+                  <text wx:if="{{item.selected}}">✓</text>
+                </view>
+              </view>
+              <view class="staff-info">
+                <view class="staff-name-row">
+                  <text class="staff-name">{{item.name}}</text>
+                  <view class="selected-badge" wx:if="{{item.selected}}">
+                    <text class="badge-text">已选</text>
+                  </view>
+                </view>
+                <text class="staff-phone">{{item.phone || '未填写'}}</text>
+              </view>
+            </view>
+          </view>
+        </view>
+      </view>
+
+      <view class="modal-footer">
+        <view class="btn-cancel" bindtap="closeModal">取消</view>
+        <view class="btn-submit" bindtap="saveStaffAssign">保存授权</view>
+      </view>
+    </view>
+  </view>
+
+  <view class="loading" wx:if="{{loading}}">
+    <text>加载中...</text>
+  </view>
+</view>

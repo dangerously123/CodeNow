@@ -1,0 +1,249 @@
+<view class="container">
+  <!-- 自定义导航栏 -->
+  <view class="custom-navbar">
+    <view class="navbar-title">场馆管理</view>
+  </view>
+  <view class="loading" wx:if="{{loading}}">
+    <text>加载中...</text>
+  </view>
+
+  <view class="venue-tabs" wx:if="{{venueList && venueList.length > 0}}">
+    <view 
+      class="venue-tab {{selectedVenueId == item.id ? 'active' : ''}}" 
+      wx:for="{{venueList}}" 
+      wx:key="item.id"
+      wx:for-item="item"
+      bindtap="selectVenue"
+      data-venue-id="{{item.id}}"
+    >
+      <text>{{item.name || '未知场馆'}}</text>
+    </view>
+  </view>
+
+  <view class="empty-state" wx:if="{{(!venueList || venueList.length === 0) && !loading}}">
+    <text class="empty-icon">🏟️</text>
+    <text class="empty-text">暂无授权场馆</text>
+    <text class="empty-hint">请联系管理员为您分配场馆权限</text>
+  </view>
+
+  <view class="content" wx:if="{{venueInfo && venueList && venueList.length > 0}}">
+    <view class="venue-card">
+      <view class="card-header">
+        <text class="card-title">{{venueInfo.name}}</text>
+        <view class="edit-btn {{isEditing ? 'cancel' : ''}}" bindtap="toggleEdit">
+          <text>{{isEditing ? '取消' : '编辑'}}</text>
+        </view>
+      </view>
+
+      <view class="info-section">
+        <view class="section-title">场馆基本信息</view>
+        
+        <view class="form-item">
+          <text class="label">场馆类型：</text>
+          <text class="value">{{getVenueTypeName(venueInfo.venue_type)}}</text>
+        </view>
+
+        <view class="form-item">
+          <text class="label">场馆名称：</text>
+          <input 
+            class="input {{isEditing ? 'editable' : ''}}" 
+            value="{{isEditing ? editForm.name : venueInfo.name}}"
+            data-field="name"
+            bindinput="onInputChange"
+            disabled="{{!isEditing}}"
+            placeholder="请输入场馆名称"
+          />
+        </view>
+
+        <view class="form-item">
+          <text class="label">地址：</text>
+          <input 
+            class="input {{isEditing ? 'editable' : ''}}" 
+            value="{{isEditing ? editForm.address : venueInfo.address}}"
+            data-field="address"
+            bindinput="onInputChange"
+            disabled="{{!isEditing}}"
+            placeholder="请输入地址"
+          />
+        </view>
+
+        <view class="form-item">
+          <text class="label">联系电话：</text>
+          <input 
+            class="input {{isEditing ? 'editable' : ''}}" 
+            value="{{isEditing ? editForm.phone : venueInfo.phone}}"
+            data-field="phone"
+            bindinput="onInputChange"
+            disabled="{{!isEditing}}"
+            placeholder="请输入联系电话"
+            type="number"
+          />
+        </view>
+
+        <view class="form-item">
+          <text class="label">场馆描述：</text>
+          <textarea 
+            class="textarea {{isEditing ? 'editable' : ''}}" 
+            value="{{isEditing ? editForm.description : venueInfo.description}}"
+            data-field="description"
+            bindinput="onInputChange"
+            disabled="{{!isEditing}}"
+            placeholder="请输入场馆描述"
+            maxlength="500"
+          />
+        </view>
+
+        <view class="form-item">
+          <text class="label">容纳人数：</text>
+          <input 
+            class="input {{isEditing ? 'editable' : ''}}" 
+            value="{{isEditing ? editForm.capacity : venueInfo.capacity}}"
+            data-field="capacity"
+            bindinput="onNumberInput"
+            disabled="{{!isEditing}}"
+            placeholder="请输入容纳人数"
+            type="number"
+          />
+        </view>
+
+        <view class="save-btn" wx:if="{{isEditing}}" bindtap="saveVenueInfo">
+          <text>保存</text>
+        </view>
+      </view>
+    </view>
+
+    <view class="time-section">
+      <view class="section-header">
+        <view class="section-title">开放时间</view>
+        <view class="edit-btn small" wx:if="{{!isEditing}}" bindtap="toggleEdit">
+          <text>编辑</text>
+        </view>
+      </view>
+      <view class="time-list">
+        <view class="time-item" wx:for="{{weekDays}}" wx:key="key">
+          <view class="day-info">
+            <text class="day-label">{{item.label}}</text>
+            <view 
+              class="toggle-switch {{isEditing ? 'active' : ''}}" 
+              bindtap="handleToggleDayOff" 
+              data-index="{{index}}"
+            >
+              <view class="switch {{item.is_off ? 'on' : 'off'}}">
+                <view class="switch-dot"></view>
+              </view>
+              <text class="switch-text">{{item.is_off ? '休息' : '营业'}}</text>
+            </view>
+          </view>
+          <view class="time-info" wx:if="{{!item.is_off}}">
+            <view 
+              class="time-row {{isEditing ? 'editable' : ''}}" 
+              bindtap="handleShowTimePicker" 
+              data-index="{{index}}" 
+              data-type="open"
+            >
+              <text class="time-label">开放</text>
+              <text class="time-value">{{item.open || '--:--'}}</text>
+              <text class="time-arrow" wx:if="{{isEditing}}">›</text>
+            </view>
+            <view 
+              class="time-row {{isEditing ? 'editable' : ''}}" 
+              bindtap="handleShowTimePicker" 
+              data-index="{{index}}" 
+              data-type="close"
+            >
+              <text class="time-label">关闭</text>
+              <text class="time-value">{{item.close || '--:--'}}</text>
+              <text class="time-arrow" wx:if="{{isEditing}}">›</text>
+            </view>
+          </view>
+        </view>
+      </view>
+      <view class="save-btn time-save-btn" wx:if="{{isEditing}}" bindtap="saveTimeConfig">
+        <text>保存时间设置</text>
+      </view>
+    </view>
+
+    <view class="time-modal" wx:if="{{showTimeModal}}" bindtap="closeTimeModal">
+      <view class="modal-content" catchtap="stopPropagation">
+        <view class="modal-header">
+          <text class="modal-title">选择时间</text>
+          <view class="modal-close" bindtap="closeTimeModal">×</view>
+        </view>
+        <view class="modal-body">
+          <view class="picker-section">
+            <text class="picker-label">小时</text>
+            <view class="picker-grid">
+              <view 
+                class="picker-item {{selectedHour === hour ? 'active' : ''}}" 
+                wx:for="{{hours}}" 
+                wx:key="*this"
+                bindtap="selectHour"
+                data-hour="{{item}}"
+              >
+                {{item}}
+              </view>
+            </view>
+          </view>
+          <view class="picker-section">
+            <text class="picker-label">分钟</text>
+            <view class="picker-grid">
+              <view 
+                class="picker-item {{selectedMinute === minute ? 'active' : ''}}" 
+                wx:for="{{minutes}}" 
+                wx:key="*this"
+                bindtap="selectMinute"
+                data-minute="{{item}}"
+              >
+                {{item}}
+              </view>
+            </view>
+          </view>
+          <view class="selected-time">
+            <text>已选择: {{selectedHour || '--'}}:{{selectedMinute || '--'}}</text>
+          </view>
+        </view>
+        <view class="modal-footer">
+          <view class="modal-btn cancel" bindtap="closeTimeModal">取消</view>
+          <view class="modal-btn confirm" bindtap="confirmTime">确认</view>
+        </view>
+      </view>
+    </view>
+
+    <view class="stats-section" wx:if="{{stats}}">
+      <view class="section-title">预约统计</view>
+      <view class="stats-grid">
+        <view class="stats-item">
+          <text class="stats-value">{{stats.today || 0}}</text>
+          <text class="stats-label">今日预约</text>
+        </view>
+        <view class="stats-item">
+          <text class="stats-value">{{stats.week || 0}}</text>
+          <text class="stats-label">本周预约</text>
+        </view>
+        <view class="stats-item">
+          <text class="stats-value">{{stats.month || 0}}</text>
+          <text class="stats-label">本月预约</text>
+        </view>
+        <view class="stats-item">
+          <text class="stats-value">{{stats.total || 0}}</text>
+          <text class="stats-label">总预约量</text>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <view class="bottom-nav">
+    <view class="nav-item" bindtap="goToReservation">
+      <text class="nav-icon">📅</text>
+      <text class="nav-text">预约管理</text>
+    </view>
+    <view class="nav-item active">
+      <text class="nav-icon">🏢</text>
+      <text class="nav-text">场馆管理</text>
+    </view>
+    <view class="nav-item" bindtap="goToProfile">
+      <text class="nav-icon">👤</text>
+      <text class="nav-text">我的</text>
+    </view>
+  </view>
+</view>

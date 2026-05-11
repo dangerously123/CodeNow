@@ -1,0 +1,62 @@
+<view class="container">
+  <view class="header">
+    <view class="back-btn" bindtap="goBack">
+      <text class="back-icon">←</text>
+    </view>
+    <view class="header-title">公告详情</view>
+    <view class="header-right"></view>
+  </view>
+
+  <scroll-view class="content-scroll" scroll-y>
+    <view class="detail-card" wx:if="{{announcement}}">
+      <!-- 标题区域 -->
+      <view class="title-section">
+        <text class="main-title">{{announcement.title}}</text>
+        <view class="title-meta">
+          <text class="publish-time">{{formatTime(announcement.published_at)}}</text>
+          <text class="author" wx:if="{{announcement.author_name}}">发布人：{{announcement.author_name}}</text>
+        </view>
+        <view class="top-tag" wx:if="{{announcement.is_top}}">置顶</view>
+      </view>
+
+      <!-- 内容区域 -->
+      <view class="content-section">
+        <view class="content-text">{{announcement.content}}</view>
+        
+        <!-- 图片区域 -->
+        <view class="images-section" wx:if="{{announcement.images && announcement.images.length > 0}}">
+          <view class="images-title">相关图片</view>
+          <view class="images-grid">
+            <image 
+              wx:for="{{announcement.images}}" 
+              wx:key="index" 
+              src="{{item}}" 
+              class="detail-image"
+              mode="aspectFill"
+              bindtap="previewImage"
+              data-src="{{item}}"
+            />
+          </view>
+        </view>
+      </view>
+
+      <!-- 标签区域 -->
+      <view class="tags-section" wx:if="{{announcement.tags && announcement.tags.length > 0}}">
+        <text class="tag" wx:for="{{announcement.tags}}" wx:key="index">{{item}}</text>
+      </view>
+    </view>
+
+    <!-- 加载状态 -->
+    <view wx:if="{{loading}}" class="loading-state">
+      <view class="loading-spinner"></view>
+      <text class="loading-text">加载中...</text>
+    </view>
+
+    <!-- 错误状态 -->
+    <view wx:if="{{error}}" class="error-state">
+      <text class="error-icon">❌</text>
+      <text class="error-text">{{error}}</text>
+      <button class="retry-btn" bindtap="loadDetail">重新加载</button>
+    </view>
+  </scroll-view>
+</view>

@@ -1,0 +1,207 @@
+<view class="container">
+  <!-- 顶部导航 -->
+  <view class="header">
+    <view class="back-btn" bindtap="goBack">
+      <text class="back-icon">←</text>
+    </view>
+    <view class="header-title">反馈详情</view>
+  </view>
+
+  <!-- 加载状态 -->
+  <view wx:if="{{loading}}" class="loading-state">
+    <view class="loading-spinner"></view>
+    <text class="loading-text">加载中...</text>
+  </view>
+
+  <!-- 反馈详情 -->
+  <view wx:else class="feedback-detail">
+    <!-- 基本信息 -->
+    <view class="section">
+      <view class="section-header">
+        <text class="section-title">基本信息</text>
+      </view>
+      <view class="section-content">
+        <view class="info-row">
+          <view class="info-item">
+            <text class="info-label">反馈编号</text>
+            <text class="info-value">{{feedback.feedbackNo}}</text>
+          </view>
+          <view class="info-item">
+            <text class="info-label">提交时间</text>
+            <text class="info-value">{{feedback.createdAt}}</text>
+          </view>
+        </view>
+        <view class="info-row">
+          <view class="info-item">
+            <text class="info-label">问题类型</text>
+            <view class="info-value">
+              <text class="type-icon">{{feedback.typeIcon}}</text>
+              <text>{{feedback.typeText}}</text>
+            </view>
+          </view>
+          <view class="info-item">
+            <text class="info-label">优先级</text>
+            <text class="info-value" style="color: {{feedback.priorityColor}}">{{feedback.priorityText}}</text>
+          </view>
+        </view>
+        <view class="info-row">
+          <view class="info-item">
+            <text class="info-label">状态</text>
+            <view class="status-badge" style="background: {{feedback.statusColor}}15; color: {{feedback.statusColor}};">
+              {{feedback.statusText}}
+            </view>
+          </view>
+          <view class="info-item">
+            <text class="info-label">更新时间</text>
+            <text class="info-value">{{feedback.updatedAt}}</text>
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <!-- 预约信息 -->
+    <view class="section" wx:if="{{feedback.repairTime || feedback.building || feedback.unit || feedback.room || feedback.floor || feedback.householdNumber || feedback.roomNumber || feedback.entranceText}}">
+      <view class="section-header">
+        <text class="section-title">预约信息</text>
+      </view>
+      <view class="section-content">
+        <view class="info-row" wx:if="{{feedback.repairTime}}">
+          <view class="info-item full-width">
+            <text class="info-label">预约维修时间</text>
+            <text class="info-value">{{feedback.repairTime}}</text>
+          </view>
+        </view>
+        
+
+        
+        <view class="info-row" wx:if="{{feedback.entranceText}}">
+          <view class="info-item full-width">
+            <text class="info-label">入口信息</text>
+            <text class="info-value">{{feedback.entranceText}}</text>
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <!-- 问题信息 -->
+    <view class="section">
+      <view class="section-header">
+        <text class="section-title">问题信息</text>
+      </view>
+      <view class="section-content">
+        <view class="title-row">
+          <text class="feedback-title">{{feedback.title}}</text>
+        </view>
+        <view class="description-row">
+          <text class="feedback-description">{{feedback.description}}</text>
+        </view>
+      </view>
+    </view>
+
+    <!-- 联系信息 -->
+    <view class="section" wx:if="{{feedback.contactInfo}}">
+      <view class="section-header">
+        <text class="section-title">联系信息</text>
+      </view>
+      <view class="section-content">
+        <view class="info-row">
+          <text class="info-label">联系方式</text>
+          <text class="info-value">{{feedback.contactInfo}}</text>
+        </view>
+        <view class="info-row">
+          <text class="info-label">操作</text>
+          <text class="call-btn" bindtap="makeCall">拨打电话</text>
+        </view>
+      </view>
+    </view>
+
+    <!-- 处理信息 -->
+    <view class="section" wx:if="{{feedback.assigneeId || feedback.solution}}">
+      <view class="section-header">
+        <text class="section-title">处理信息</text>
+      </view>
+      <view class="section-content">
+        <view class="info-row" wx:if="{{feedback.assigneeId}}">
+          <text class="info-label">处理人员</text>
+          <text class="info-value">ID: {{feedback.assigneeId}}</text>
+        </view>
+        <view class="info-row" wx:if="{{feedback.assignedAt}}">
+          <text class="info-label">分配时间</text>
+          <text class="info-value">{{feedback.assignedAt}}</text>
+        </view>
+        <view class="info-row" wx:if="{{feedback.solution}}">
+          <text class="info-label">解决方案</text>
+          <text class="info-value solution">{{feedback.solution}}</text>
+        </view>
+        <view class="info-row" wx:if="{{feedback.completedAt}}">
+          <text class="info-label">完成时间</text>
+          <text class="info-value">{{feedback.completedAt}}</text>
+        </view>
+      </view>
+    </view>
+
+    <!-- 媒体文件 -->
+    <view class="section" wx:if="{{feedback.mediaFiles && feedback.mediaFiles.length > 0}}">
+      <view class="section-header">
+        <text class="section-title">相关附件</text>
+      </view>
+      <view class="section-content">
+        <view class="media-grid">
+          <image 
+            wx:for="{{feedback.mediaFiles}}" 
+            wx:key="index" 
+            class="media-item" 
+            src="{{item.file_url}}" 
+            mode="aspectFill"
+            bindtap="previewImage"
+            data-url="{{item.file_url}}"
+          ></image>
+        </view>
+      </view>
+    </view>
+
+    <!-- 评论信息 -->
+    <view class="section">
+      <view class="section-header">
+        <text class="section-title">处理记录</text>
+        <text class="add-comment-btn" bindtap="showCommentInput">+ 添加记录</text>
+      </view>
+      <view class="section-content">
+        <view class="comment-item" wx:for="{{comments}}" wx:key="index">
+          <view class="comment-header">
+            <text class="comment-user">工作人员</text>
+            <text class="comment-time">{{item.created_at}}</text>
+          </view>
+          <view class="comment-content">
+            <text>{{item.content}}</text>
+          </view>
+        </view>
+        <view wx:if="{{comments.length === 0}}" class="empty-comments">
+          <text>暂无处理记录</text>
+        </view>
+      </view>
+    </view>
+
+    <!-- 评论输入框 -->
+    <view wx:if="{{showCommentInput}}" class="comment-input-container">
+      <textarea 
+        class="comment-input" 
+        placeholder="请输入处理记录" 
+        value="{{commentContent}}" 
+        bindinput="inputComment"
+        auto-focus
+      ></textarea>
+      <view class="comment-input-actions">
+        <button class="cancel-btn" bindtap="hideCommentInput">取消</button>
+        <button class="submit-btn" bindtap="submitComment">提交</button>
+      </view>
+    </view>
+
+    <!-- 处理按钮 -->
+    <view class="action-buttons">
+      <button wx:if="{{feedback.status === 'pending' || feedback.status === 'processing'}}" class="action-btn primary" bindtap="startProcessing">开始处理</button>
+      <button wx:if="{{feedback.status === 'processing'}}" class="action-btn success" bindtap="completeProcessing">完成处理</button>
+      <button wx:if="{{feedback.status === 'resolved'}}" class="action-btn secondary" bindtap="closeFeedback">关闭反馈</button>
+    </view>
+  </view>
+</view>

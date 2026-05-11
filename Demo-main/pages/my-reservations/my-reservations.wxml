@@ -1,0 +1,61 @@
+<view class="container">
+  <!-- 预约列表 -->
+  <view class="reservation-list">
+    <view wx:if="{{reservations.length === 0}}" class="empty-state">
+      <text class="empty-icon">🎡</text>
+      <text class="empty-text">暂无预约记录\n快去预约心仪的服务吧！</text>
+      <navigator url="/pages/reservation/index" class="empty-btn">立即预约</navigator>
+    </view>
+    
+    <view wx:else>
+      <view wx:for="{{reservations}}" wx:key="id" class="reservation-item">
+        <view class="reservation-header">
+          <view class="service-name">
+            <text class="service-icon">{{item.service_icon || '🏡'}}</text>
+            <text>{{item.service_name}}</text>
+          </view>
+          <view class="status {{item.status}}">{{item.status_text}}</view>
+        </view>
+        
+        <view class="reservation-body">
+          <view class="info-item">
+            <text class="info-icon">📅</text>
+            <text class="info-label">预约日期</text>
+            <text class="info-value">{{item.reservation_date}}</text>
+          </view>
+          <view class="info-item">
+            <text class="info-icon">⏰</text>
+            <text class="info-label">预约时间</text>
+            <text class="info-value">{{item.reservation_time}}</text>
+          </view>
+          <view class="info-item">
+            <text class="info-icon">⏳</text>
+            <text class="info-label">服务时长</text>
+            <text class="info-value">{{item.service_duration}}小时</text>
+          </view>
+          <view class="info-item" wx:if="{{item.special_request}}">
+            <text class="info-icon">📝</text>
+            <text class="info-label">特殊需求</text>
+            <text class="info-value">{{item.special_request}}</text>
+          </view>
+        </view>
+        
+        <view class="reservation-footer">
+          <view class="reservation-time">
+            <text class="time-icon">📌</text>
+            <text>{{item.created_at}}</text>
+          </view>
+          <view wx:if="{{item.status === 'pending'}}" class="action-buttons">
+            <button class="cancel-btn" bindtap="cancelReservation" data-id="{{item.id}}">取消预约</button>
+          </view>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 加载状态 -->
+  <view class="loading" wx:if="{{loading}}">
+    <view class="loading-spinner"></view>
+    <text>加载中...</text>
+  </view>
+</view>

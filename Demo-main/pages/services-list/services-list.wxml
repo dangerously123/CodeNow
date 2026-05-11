@@ -1,0 +1,32 @@
+<view class="container">
+  <view class="page-header">
+    <view class="header-content">
+      <view class="back-btn" bindtap="goBack">
+        <text class="back-icon">‹</text>
+      </view>
+      <text class="page-title">院区服务</text>
+      <view class="placeholder"></view>
+    </view>
+  </view>
+
+  <view class="services-container">
+    <view
+      class="service-card"
+      wx:for="{{services}}"
+      wx:key="id"
+      bindtap="navigateToService"
+      data-id="{{item.id}}"
+    >
+      <view class="service-icon-wrapper" style="background: {{item.bgColor}};">
+        <text class="service-icon">{{item.icon}}</text>
+      </view>
+      <view class="service-info">
+        <text class="service-name">{{item.name}}</text>
+        <text class="service-desc">{{item.desc}}</text>
+      </view>
+      <view class="service-arrow">
+        <text class="arrow-icon">›</text>
+      </view>
+    </view>
+  </view>
+</view>

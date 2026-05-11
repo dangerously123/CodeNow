@@ -1,0 +1,638 @@
+const { homeApi, feedbackApi, userApi, authApi, managerApi } = require('../../utils/api');
+
+function debounce(fn, delay) {
+  let timer = null;
+  return function() {
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      fn.apply(this, arguments);
+    }, delay);
+  };
+}
+
+Page({
+  data: {
+    categoryList: [
+      { value: 'water', label: '水管维修', icon: '💧', description: '水龙头、水管、热水器等' },
+      { value: 'electricity', label: '电路维修', icon: '⚡', description: '电路故障、灯具维修等' },
+      { value: 'internet', label: '网络维修', icon: '📶', description: '宽带、Wi-Fi等' },
+      { value: 'gas', label: '燃气维修', icon: '🔥', description: '燃气管道、热水器等' },
+      { value: 'appliance', label: '家电维修', icon: '🔧', description: '空调、洗衣机等' },
+      { value: 'repair', label: '综合维修', icon: '🛠️', description: '其他维修事项' }
+    ],
+    eventCategory: 'repair',
+    eventTime: '',
+    description: '',
+    contactInfo: '',
+    phone: '',
+    isAutoFilled: false,
+    uploadedFiles: [],
+    isEditMode: false,
+    
+    repairTime: '',
+    entranceInfo: '',
+    entranceOptions: [],
+    
+    categoryMapping: {},
+    reverseMapping: {},
+    
+    showDatePicker: false,
+    showTimePicker: false,
+    yearList: [],
+    monthList: [],
+    currentYear: 2026,
+    currentMonth: 0,
+    days: [],
+    selectedDate: '',
+    selectedDateForTime: '',
+    hours: [],
+    minutes: [],
+    selectedHour: '09',
+    selectedMinute: '00'
+  },
+  
+  async onLoad(options) {
+    console.log('物业维修页面加载', options);
+    this.checkLoginStatus();
+    this.refreshTime();
+    await this.getUserInfo();
+    this.initRepairTime();
+    await this.loadEntranceOptions();
+  },
+  
+  async loadEntranceOptions() {
+    try {
+      const res = await managerApi.getEntranceList();
+      const options = res
+        .filter(e => !e.is_deleted)
+        .sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0))
+        .map(e => ({
+          value: e.code,
+          label: e.name
+        }));
+      this.setData({ entranceOptions: options });
+    } catch (error) {
+      console.error('加载入口选项失败:', error);
+      // 使用默认选项
+      this.setData({
+        entranceOptions: [
+          { value: 'east_gate', label: '东门' },
+          { value: 'west_gate', label: '西门' },
+          { value: 'south_gate', label: '南门' },
+          { value: 'north_gate', label: '北门' },
+          { value: 'unit_1', label: '1单元门' },
+          { value: 'unit_2', label: '2单元门' },
+          { value: 'unit_3', label: '3单元门' },
+          { value: 'other_entrance', label: '其他入口' }
+        ]
+      });
+    }
+  },
+  
+  initRepairTime() {
+    const now = new Date();
+    const year = now.getFullYear();
+    const month = String(now.getMonth() + 1).padStart(2, '0');
+    const day = String(now.getDate()).padStart(2, '0');
+    const hours = String(now.getHours()).padStart(2, '0');
+    const minutes = String(now.getMinutes()).padStart(2, '0');
+    const repairTime = `${year}-${month}-${day} ${hours}:${minutes}`;
+    this.setData({ repairTime });
+  },
+  
+  checkLoginStatus() {
+    const isLoggedIn = wx.getStorageSync('isLoggedIn');
+    const token = wx.getStorageSync('access_token');
+    if (!isLoggedIn || !token) {
+      wx.redirectTo({
+        url: '/pages/login/login'
+      });
+    }
+  },
+  
+  async getUserInfo() {
+    try {
+      const localUserInfo = wx.getStorageSync('userInfo');
+      if (localUserInfo) {
+        const phone = localUserInfo.phone || localUserInfo.contact_phone || localUserInfo.mobile;
+        if (phone) {
+          this.setData({
+            phone: phone,
+            isAutoFilled: true
+          });
+          return;
+        }
+      }
+      
+      const savedPhone = wx.getStorageSync('lastUsedPhone');
+      if (savedPhone) {
+        this.setData({
+          phone: savedPhone,
+          isAutoFilled: true
+        });
+        return;
+      }
+      
+      this.setData({
+        phone: '',
+        isAutoFilled: false
+      });
+    } catch (error) {
+      console.error('获取用户信息失败:', error);
+      this.setData({
+        phone: '',
+        isAutoFilled: false
+      });
+    }
+  },
+  
+  selectCategory(e) {
+    const category = e.currentTarget.dataset.category;
+    this.setData({
+      eventCategory: category
+    });
+  },
+  
+  refreshTime() {
+    const now = new Date();
+    const year = now.getFullYear();
+    const month = String(now.getMonth() + 1).padStart(2, '0');
+    const day = String(now.getDate()).padStart(2, '0');
+    const hours = String(now.getHours()).padStart(2, '0');
+    const minutes = String(now.getMinutes()).padStart(2, '0');
+    const eventTime = `${year}-${month}-${day} ${hours}:${minutes}`;
+    this.setData({ eventTime });
+  },
+  
+  bindDescriptionInput: debounce(function(e) {
+    this.setData({ description: e.detail.value });
+  }, 300),
+  
+  bindContactInfoInput: debounce(function(e) {
+    this.setData({ contactInfo: e.detail.value });
+  }, 300),
+  
+  bindPhoneInput: debounce(function(e) {
+    const phone = e.detail.value;
+    this.setData({ phone });
+    if (phone) {
+      wx.setStorageSync('lastUsedPhone', phone);
+      this.savePhoneToServer(phone);
+    }
+  }, 300),
+  
+  async savePhoneToServer(phone) {
+    try {
+      const localUserInfo = wx.getStorageSync('userInfo');
+      if (localUserInfo) {
+        const result = await userApi.updateUserInfo({ phone });
+        const updatedUserInfo = { ...localUserInfo, phone };
+        wx.setStorageSync('userInfo', updatedUserInfo);
+      }
+    } catch (error) {
+      console.error('保存电话号码失败:', error);
+    }
+  },
+  
+  bindRepairTimeChange(e) {
+    this.setData({ repairTime: e.detail.value });
+  },
+  
+  showTimePicker() {
+    this.setData({ showDatePicker: true });
+    this.generateCalendar();
+  },
+  
+  generateCalendar() {
+    const now = new Date();
+    const currentYear = now.getFullYear();
+    const currentMonth = now.getMonth();
+    const currentDay = now.getDate();
+    
+    const selectedDate = this.data.repairTime?.split(' ')[0] || '';
+    let selectedYear = currentYear;
+    let selectedMonth = currentMonth;
+    if (selectedDate) {
+      const parts = selectedDate.split('-');
+      selectedYear = parseInt(parts[0]);
+      selectedMonth = parseInt(parts[1]) - 1;
+    }
+    
+    const yearList = [];
+    for (let y = currentYear; y <= currentYear + 1; y++) {
+      yearList.push(y);
+    }
+    
+    const monthList = [];
+    for (let m = 1; m <= 12; m++) {
+      monthList.push({ value: m - 1, label: `${m}月` });
+    }
+    
+    const firstDay = new Date(selectedYear, selectedMonth, 1).getDay();
+    const daysInMonth = new Date(selectedYear, selectedMonth + 1, 0).getDate();
+    
+    const days = [];
+    for (let i = 0; i < firstDay; i++) {
+      days.push({ day: 0, disabled: true, isToday: false, isSelected: false });
+    }
+    
+    for (let d = 1; d <= daysInMonth; d++) {
+      const dateStr = `${selectedYear}-${String(selectedMonth + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+      const isToday = selectedYear === currentYear && selectedMonth === currentMonth && d === currentDay;
+      const isSelected = selectedDate === dateStr;
+      const isPast = new Date(selectedYear, selectedMonth, d) < new Date(currentYear, currentMonth, currentDay);
+      
+      days.push({
+        day: d,
+        disabled: isPast,
+        isToday: isToday,
+        isSelected: isSelected,
+        dateStr: dateStr
+      });
+    }
+    
+    this.setData({
+      yearList,
+      monthList,
+      currentYear: selectedYear,
+      currentMonth: selectedMonth,
+      days,
+      maxDateStr: `${currentYear + 1}-${String(currentMonth + 1).padStart(2, '0')}-${String(currentDay).padStart(2, '0')}`
+    });
+  },
+  
+  prevMonth() {
+    let month = this.data.currentMonth - 1;
+    let year = this.data.currentYear;
+    
+    if (month < 0) {
+      month = 11;
+      year -= 1;
+    }
+    
+    this.setData({ currentYear: year, currentMonth: month });
+    this.generateCalendar();
+  },
+  
+  nextMonth() {
+    let month = this.data.currentMonth + 1;
+    let year = this.data.currentYear;
+    
+    if (month > 11) {
+      month = 0;
+      year += 1;
+    }
+    
+    const now = new Date();
+    const maxYear = now.getFullYear() + 1;
+    const maxMonth = now.getMonth();
+    
+    if (year > maxYear || (year === maxYear && month > maxMonth)) {
+      return;
+    }
+    
+    this.setData({ currentYear: year, currentMonth: month });
+    this.generateCalendar();
+  },
+  
+  selectDate(e) {
+    const day = e.currentTarget.dataset.day;
+    if (day === 0) return;
+    
+    const dateStr = e.currentTarget.dataset.date;
+    const dateObj = new Date(this.data.currentYear, this.data.currentMonth, day);
+    const now = new Date();
+    now.setHours(0, 0, 0, 0);
+    
+    if (dateObj < now) {
+      wx.showToast({ title: '不能选择过去的日期', icon: 'none' });
+      return;
+    }
+    
+    this.setData({
+      selectedDate: dateStr,
+      showDatePicker: false
+    });
+    
+    this.showTimeSelector(dateStr);
+  },
+  
+  showTimeSelector(selectedDate) {
+    const now = new Date();
+    const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    
+    let startHour = 0;
+    let startMinute = 0;
+    if (selectedDate === today) {
+      startHour = now.getHours();
+      startMinute = Math.ceil(now.getMinutes() / 30) * 30;
+      if (startMinute >= 60) {
+        startHour += 1;
+        startMinute = 0;
+      }
+    }
+    
+    const hours = [];
+    for (let h = startHour; h < 24; h++) {
+      hours.push(String(h).padStart(2, '0'));
+    }
+    
+    const minutes = ['00', '30'];
+    
+    if (hours.length === 0) {
+      hours.push('09');
+    }
+    
+    this.setData({
+      showTimePicker: true,
+      selectedDateForTime: selectedDate,
+      hours,
+      minutes,
+      selectedHour: hours[0] || '09',
+      selectedMinute: minutes[0] || '00'
+    });
+  },
+  
+  selectHour(e) {
+    this.setData({ selectedHour: e.currentTarget.dataset.hour });
+  },
+  
+  selectMinute(e) {
+    this.setData({ selectedMinute: e.currentTarget.dataset.minute });
+  },
+  
+  confirmTime() {
+    const repairTime = `${this.data.selectedDateForTime} ${this.data.selectedHour}:${this.data.selectedMinute}`;
+    this.setData({
+      repairTime,
+      showTimePicker: false
+    });
+    wx.showToast({ title: '时间选择成功', icon: 'success' });
+  },
+  
+  cancelTimePicker() {
+    this.setData({ showTimePicker: false });
+  },
+  
+  cancelDatePicker() {
+    this.setData({ showDatePicker: false });
+  },
+  
+  selectEntrance(e) {
+    const entrance = e.currentTarget.dataset.value;
+    this.setData({ entranceInfo: entrance });
+  },
+  
+  chooseMedia() {
+    const remainingCount = 9 - this.data.uploadedFiles.length;
+    if (remainingCount <= 0) {
+      wx.showToast({ title: '最多上传9个文件', icon: 'none' });
+      return;
+    }
+
+    wx.showActionSheet({
+      itemList: ['拍照', '从相册选择'],
+      success: (res) => {
+        if (res.tapIndex === 0) {
+          this.takePhoto();
+        } else if (res.tapIndex === 1) {
+          this.selectFromAlbum(remainingCount);
+        }
+      }
+    });
+  },
+  
+  async takePhoto() {
+    wx.chooseMedia({
+      count: 1,
+      mediaType: ['image', 'video'],
+      sourceType: ['camera'],
+      sizeType: ['compressed'],
+      camera: 'back',
+      success: async (res) => {
+        const tempFile = res.tempFiles[0];
+        await this.uploadMediaFile(tempFile.tempFilePath, tempFile.type, 'camera');
+      },
+      fail: (err) => {
+        if (err.errMsg && !err.errMsg.includes('cancel')) {
+          wx.showToast({ title: '拍照失败', icon: 'none' });
+        }
+      }
+    });
+  },
+  
+  async selectFromAlbum(count) {
+    wx.chooseMedia({
+      count: count,
+      mediaType: ['image', 'video'],
+      sourceType: ['album'],
+      sizeType: ['compressed'],
+      success: async (res) => {
+        for (const file of res.tempFiles) {
+          await this.uploadMediaFile(file.tempFilePath, file.type, 'album');
+        }
+      },
+      fail: (err) => {
+        if (err.errMsg && !err.errMsg.includes('cancel')) {
+          wx.showToast({ title: '选择文件失败', icon: 'none' });
+        }
+      }
+    });
+  },
+  
+  async uploadMediaFile(filePath, type, sourceType) {
+    wx.showLoading({ title: '上传中...' });
+    try {
+      const result = await feedbackApi.uploadFile(filePath, type, sourceType);
+      
+      const BASE_URL = 'http://localhost:8000';
+      const fileUrl = result.file_url ? BASE_URL + result.file_url : filePath;
+      const thumbnailUrl = result.thumbnail_url ? BASE_URL + result.thumbnail_url : null;
+      
+      const newFile = {
+        url: fileUrl,
+        type: type || 'image',
+        thumbnailUrl: thumbnailUrl,
+        sourceType: sourceType
+      };
+      
+      this.setData({
+        uploadedFiles: [...this.data.uploadedFiles, newFile]
+      });
+      
+      wx.hideLoading();
+      wx.showToast({ 
+        title: result.tips || '上传成功', 
+        icon: 'success',
+        duration: 1500
+      });
+    } catch (error) {
+      wx.hideLoading();
+      wx.showToast({ title: '上传失败', icon: 'none' });
+    }
+  },
+  
+  startVoiceInput() {
+    const that = this;
+    
+    // 检查是否支持语音识别
+    if (!wx.getRecorderManager) {
+      wx.showToast({ 
+        title: '当前设备不支持语音输入', 
+        icon: 'none' 
+      });
+      return;
+    }
+    
+    const recorderManager = wx.getRecorderManager();
+    
+    recorderManager.onStart(() => {
+      wx.showToast({
+        title: '正在录音...',
+        icon: 'none',
+        duration: 60000
+      });
+    });
+    
+    recorderManager.onStop((res) => {
+      wx.hideToast();
+      
+      // 模拟语音识别结果（实际项目中需要调用语音识别API）
+      wx.showModal({
+        title: '语音输入',
+        content: '请手动输入或使用语音识别API',
+        editable: true,
+        placeholderText: '请输入语音识别结果',
+        success: (modalRes) => {
+          if (modalRes.confirm && modalRes.content.trim()) {
+            const newDescription = that.data.description 
+              ? that.data.description + '\n' + modalRes.content 
+              : modalRes.content;
+            that.setData({ description: newDescription });
+          }
+        }
+      });
+    });
+    
+    recorderManager.onError((err) => {
+      wx.hideToast();
+      console.error('录音错误:', err);
+      wx.showToast({ 
+        title: '录音失败，请重试', 
+        icon: 'none' 
+      });
+    });
+    
+    // 开始录音
+    try {
+      recorderManager.start({
+        duration: 60000,
+        sampleRate: 16000,
+        numberOfChannels: 1,
+        encodeBitRate: 48000,
+        format: 'mp3'
+      });
+    } catch (error) {
+      console.error('启动录音失败:', error);
+      wx.showToast({ 
+        title: '启动录音失败', 
+        icon: 'none' 
+      });
+    }
+  },
+
+  deleteFile(e) {
+    const index = e.currentTarget.dataset.index;
+    const uploadedFiles = [...this.data.uploadedFiles];
+    uploadedFiles.splice(index, 1);
+    this.setData({ uploadedFiles });
+  },
+  
+  async submitReport() {
+    if (!this.data.description.trim()) {
+      wx.showToast({ title: '请填写问题描述', icon: 'none' });
+      return;
+    }
+    if (!this.data.phone.trim()) {
+      wx.showToast({ title: '请填写联系电话', icon: 'none' });
+      return;
+    }
+    if (!this.data.contactInfo.trim()) {
+      wx.showToast({ title: '请填写房号信息', icon: 'none' });
+      return;
+    }
+    if (!this.data.repairTime) {
+      wx.showToast({ title: '请选择预约维修时间', icon: 'none' });
+      return;
+    }
+    if (!this.data.entranceInfo) {
+      wx.showToast({ title: '请选择入口信息', icon: 'none' });
+      return;
+    }
+    
+    wx.showLoading({ title: '提交中...' });
+    
+    try {
+      const mediaFiles = this.data.uploadedFiles.map(file => ({
+        media_type: file.type || 'image',
+        file_url: file.url,
+        file_size: file.size || 0,
+        thumbnail_url: file.thumbnailUrl || file.url
+      }));
+      
+      const feedbackData = {
+        type: this.data.eventCategory,
+        title: this.data.description.substring(0, 20) + (this.data.description.length > 20 ? '...' : ''),
+        description: this.data.description,
+        location: {
+            address: null,
+            room: this.data.contactInfo || null
+        },
+        contact: {
+            contact_name: '',
+            contact_phone: this.data.phone || ''
+        },
+        media_files: mediaFiles,
+        room_number: this.data.contactInfo || null,
+        household_number: this.data.contactInfo || null,
+        repair_time: this.data.repairTime,
+        entrance_info: this.data.entranceInfo,
+        is_maintenance: true
+    };
+      
+      console.log('提交物业维修工单:', feedbackData);
+      
+      const result = await feedbackApi.createMaintenance(feedbackData);
+      
+      wx.hideLoading();
+      wx.showToast({ title: '提交成功', icon: 'success' });
+      
+      setTimeout(() => {
+        wx.switchTab({ url: '/pages/index/index' });
+      }, 1500);
+      
+    } catch (error) {
+      wx.hideLoading();
+      console.error('提交失败:', error);
+      
+      let errorMsg = '提交失败，请重试';
+      if (error.message) {
+        errorMsg = error.message;
+      }
+      
+      wx.showModal({
+        title: '提交失败',
+        content: errorMsg,
+        showCancel: false
+      });
+    }
+  },
+  
+  goBack() {
+    wx.redirectTo({ url: '/pages/index/index' });
+  },
+  
+  goHome() {
+    wx.redirectTo({ url: '/pages/index/index' });
+  }
+});

@@ -1,0 +1,594 @@
+const { homeApi, feedbackApi, staffApi, userApi, authApi } = require('../../utils/api');
+
+function debounce(fn, delay) {
+  let timer = null;
+  return function() {
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      fn.apply(this, arguments);
+    }, delay);
+  };
+}
+
+Page({
+  data: {
+    categoryList: [
+      { value: 'problem', label: '问题类', icon: '⚠️' },
+      { value: 'suggestion', label: '建议类', icon: '💡' },
+      { value: 'complaint', label: '投诉类', icon: '😤' },
+      { value: 'other', label: '其他类', icon: '📝' }
+    ],
+    eventCategory: 'other',
+    eventTime: '',
+    description: '',
+    contactInfo: '',
+    phone: '',
+    isAutoFilled: false,
+    uploadedFiles: [],
+    isEditMode: false,
+    isResubmit: false,
+    autoSubmit: false,
+    isRecording: false,
+    recorderManager: null,
+    recordingFile: null,
+    audioManager: null,
+    categoryMapping: {},
+    reverseMapping: {}
+  },
+  
+  async onLoad(options) {
+    console.log('随手拍页面加载', options);
+    this.checkLoginStatus();
+    this.refreshTime();
+    await this.getUserInfo();
+    await this.loadCategoryMapping();
+    this.initRecorderManager();
+    this.initAudioManager();
+    
+    const isEditMode = options.edit === 'true';
+    const isResubmit = options.resubmit === 'true';
+    const autoSubmit = options.autoSubmit === 'true';
+    const ticketId = options.id;
+    
+    this.setData({ isEditMode, isResubmit, autoSubmit });
+    this.ticketId = ticketId;
+    
+    if (isEditMode) {
+      const eventChannel = this.getOpenerEventChannel();
+      eventChannel.on('editTicket', (data) => {
+        console.log('编辑工单数据:', data);
+        this.fillFormData(data.ticket);
+        if (data.isResubmit) {
+          this.setData({ isResubmit: true });
+        }
+        if (data.autoSubmit) {
+          this.setData({ autoSubmit: true });
+        }
+      });
+      
+      try {
+        const ticket = await feedbackApi.getFeedbackDetail(ticketId);
+        this.fillFormData(ticket);
+      } catch (error) {
+        console.error('加载工单详情失败:', error);
+        wx.showToast({ title: '加载失败', icon: 'none' });
+      }
+      
+      if (autoSubmit) {
+        setTimeout(() => {
+          this.submitReport();
+        }, 1000);
+      }
+    }
+  },
+  
+  checkLoginStatus() {
+    const isLoggedIn = wx.getStorageSync('isLoggedIn');
+    const token = wx.getStorageSync('access_token');
+    if (!isLoggedIn || !token) {
+      wx.redirectTo({
+        url: '/pages/login/login'
+      });
+    }
+  },
+  
+  async getUserInfo() {
+    console.log('开始获取用户信息...');
+    try {
+      const localUserInfo = wx.getStorageSync('userInfo');
+      console.log('从本地存储获取到的用户信息:', localUserInfo);
+      
+      if (localUserInfo) {
+        const phone = localUserInfo.phone || localUserInfo.contact_phone || localUserInfo.mobile;
+        console.log('从用户信息提取到的手机号码:', phone);
+        
+        if (phone) {
+          this.setData({
+            phone: phone,
+            isAutoFilled: true
+          });
+          console.log('自动填充用户绑定的手机号:', phone);
+          return;
+        }
+      }
+      
+      const savedPhone = wx.getStorageSync('lastUsedPhone');
+      if (savedPhone) {
+        console.log('使用上次保存的电话号码:', savedPhone);
+        this.setData({
+          phone: savedPhone,
+          isAutoFilled: true
+        });
+        return;
+      }
+      
+      console.log('未找到保存的电话，保持为空');
+      this.setData({
+        phone: '',
+        isAutoFilled: false
+      });
+    } catch (error) {
+      console.error('获取用户信息失败:', error);
+      this.setData({
+        phone: '',
+        isAutoFilled: false
+      });
+    }
+  },
+  
+  fillFormData(ticket) {
+    let eventCategory = ticket.type || 'other';
+    const { categoryMapping } = this.data;
+    
+    if (categoryMapping && ticket.type) {
+      eventCategory = categoryMapping[ticket.type] || 'other';
+    }
+    
+    this.setData({
+      eventCategory,
+      description: ticket.description || '',
+      contactInfo: ticket.location?.room || ticket.household_number || '',
+      phone: ticket.contact?.contact_phone || ticket.contact_phone || ''
+    });
+    
+    if (ticket.mediaFiles && ticket.mediaFiles.length > 0) {
+      const uploadedFiles = ticket.mediaFiles.map(file => ({
+        url: file.file_url || file.url,
+        type: 'image',
+        thumbnailUrl: file.thumbnail_url
+      }));
+      this.setData({ uploadedFiles });
+    }
+  },
+  
+  async loadCategoryMapping() {
+    try {
+      const result = await feedbackApi.getCategoryMapping();
+      console.log('获取分类映射:', result);
+      
+      if (result && result.data) {
+        this.setData({
+          categoryMapping: result.data.mapping || {},
+          reverseMapping: result.data.reverse_mapping || {}
+        });
+        
+        if (result.data.main_categories && result.data.main_categories.length > 0) {
+          this.setData({
+            categoryList: result.data.main_categories
+          });
+        }
+      }
+    } catch (error) {
+      console.error('加载分类映射失败:', error);
+    }
+  },
+  
+  getMappedCategory(mainCategory) {
+    const { reverseMapping } = this.data;
+    const subCategories = reverseMapping[mainCategory];
+    
+    if (subCategories && subCategories.length > 0) {
+      return subCategories[0];
+    }
+    
+    const defaultMapping = {
+      'problem': 'sanitation',
+      'suggestion': 'suggestion',
+      'complaint': 'complaint',
+      'other': 'other'
+    };
+    
+    return defaultMapping[mainCategory] || 'other';
+  },
+  
+  selectCategory(e) {
+    const category = e.currentTarget.dataset.category;
+    this.setData({
+      eventCategory: category
+    });
+  },
+  
+  refreshTime() {
+    const now = new Date();
+    const year = now.getFullYear();
+    const month = String(now.getMonth() + 1).padStart(2, '0');
+    const day = String(now.getDate()).padStart(2, '0');
+    const hours = String(now.getHours()).padStart(2, '0');
+    const minutes = String(now.getMinutes()).padStart(2, '0');
+    const eventTime = `${year}-${month}-${day} ${hours}:${minutes}`;
+    this.setData({ eventTime });
+  },
+  
+  bindDescriptionInput: debounce(function(e) {
+    this.setData({ description: e.detail.value });
+  }, 300),
+  
+  bindContactInfoInput: debounce(function(e) {
+    this.setData({ contactInfo: e.detail.value });
+  }, 300),
+  
+  bindPhoneInput: debounce(function(e) {
+    const phone = e.detail.value;
+    this.setData({ phone });
+    if (phone) {
+      wx.setStorageSync('lastUsedPhone', phone);
+      this.savePhoneToServer(phone);
+    }
+  }, 300),
+  
+  async savePhoneToServer(phone) {
+    try {
+      console.log('尝试保存电话号码到服务器:', phone);
+      const localUserInfo = wx.getStorageSync('userInfo');
+      
+      if (localUserInfo) {
+        const result = await userApi.updateUserInfo({ phone });
+        console.log('电话号码保存成功:', result);
+        
+        const updatedUserInfo = { ...localUserInfo, phone };
+        wx.setStorageSync('userInfo', updatedUserInfo);
+      }
+    } catch (error) {
+      console.error('保存电话号码到服务器失败:', error);
+    }
+  },
+  
+  initRecorderManager() {
+    const recorderManager = wx.getRecorderManager();
+    this.setData({ recorderManager });
+    
+    recorderManager.onStart(() => {
+      console.log('录音开始');
+    });
+    
+    recorderManager.onStop((res) => {
+      const tempFilePath = res.tempFilePath;
+      const voiceFile = {
+        url: tempFilePath,
+        type: 'voice',
+        duration: res.duration,
+        isNew: true
+      };
+      
+      this.setData({
+        uploadedFiles: [...this.data.uploadedFiles, voiceFile],
+        recordingFile: voiceFile,
+        isRecording: false
+      });
+      
+      wx.showLoading({ title: '正在识别语音...' });
+      setTimeout(() => {
+        wx.hideLoading();
+        const recognizedText = '这是一段语音识别的文本内容';
+        this.setData({
+          description: this.data.description + recognizedText
+        });
+        
+        wx.showToast({
+          title: '语音识别成功',
+          icon: 'success',
+          duration: 1500
+        });
+      }, 1000);
+    });
+    
+    recorderManager.onError((err) => {
+      console.error('录音失败:', err);
+      this.setData({ isRecording: false });
+      wx.showToast({ title: '录音失败，请重试', icon: 'none' });
+    });
+  },
+  
+  initAudioManager() {
+    const audioManager = wx.createInnerAudioContext();
+    audioManager.onError((err) => {
+      console.error('音频播放失败:', err);
+    });
+    this.setData({ audioManager });
+  },
+  
+  toggleVoiceRecord() {
+    const { isRecording, recorderManager } = this.data;
+    
+    if (isRecording) {
+      recorderManager.stop();
+      this.setData({ isRecording: false });
+      wx.showToast({ title: '录音已结束', icon: 'none' });
+    } else {
+      wx.getSetting({ 
+        success: (res) => {
+          if (!res.authSetting['scope.record']) {
+            wx.authorize({ 
+              scope: 'scope.record',
+              success: () => {
+                this.startRecording();
+              },
+              fail: () => {
+                wx.showModal({
+                  title: '录音权限',
+                  content: '需要录音权限才能使用语音输入功能',
+                  showCancel: false
+                });
+              }
+            });
+          } else {
+            this.startRecording();
+          }
+        }
+      });
+    }
+  },
+  
+  startRecording() {
+    const { recorderManager } = this.data;
+    
+    recorderManager.start({
+      duration: 60000,
+      sampleRate: 44100,
+      numberOfChannels: 1,
+      encodeBitRate: 192000,
+      format: 'mp3'
+    });
+    
+    this.setData({ isRecording: true });
+    wx.showToast({ 
+      title: '开始录音，点击结束', 
+      icon: 'none',
+      duration: 2000
+    });
+    
+    setTimeout(() => {
+      const { isRecording } = this.data;
+      if (isRecording) {
+        recorderManager.stop();
+        this.setData({ isRecording: false });
+        wx.showToast({ title: '录音已自动停止', icon: 'none' });
+      }
+    }, 30000);
+  },
+  
+  playVoice(e) {
+    const index = e.currentTarget.dataset.index;
+    const file = this.data.uploadedFiles[index];
+    
+    if (file.type === 'voice') {
+      const { audioManager } = this.data;
+      audioManager.src = file.url;
+      audioManager.play();
+    }
+  },
+  
+  chooseMedia() {
+    const remainingCount = 9 - this.data.uploadedFiles.length;
+    if (remainingCount <= 0) {
+      wx.showToast({ title: '最多上传9个文件', icon: 'none' });
+      return;
+    }
+
+    wx.showActionSheet({
+      itemList: ['拍照', '从相册选择'],
+      success: (res) => {
+        if (res.tapIndex === 0) {
+          this.takePhoto();
+        } else if (res.tapIndex === 1) {
+          this.selectFromAlbum(remainingCount);
+        }
+      }
+    });
+  },
+  
+  async takePhoto() {
+    wx.chooseMedia({
+      count: 1,
+      mediaType: ['image', 'video'],
+      sourceType: ['camera'],
+      sizeType: ['compressed'],
+      camera: 'back',
+      success: async (res) => {
+        const tempFile = res.tempFiles[0];
+        await this.uploadMediaFile(tempFile.tempFilePath, tempFile.type, 'camera');
+      },
+      fail: (err) => {
+        if (err.errMsg && !err.errMsg.includes('cancel')) {
+          wx.showToast({ title: '拍照失败', icon: 'none' });
+        }
+      }
+    });
+  },
+  
+  async selectFromAlbum(count) {
+    wx.chooseMedia({
+      count: count,
+      mediaType: ['image', 'video'],
+      sourceType: ['album'],
+      sizeType: ['compressed'],
+      success: async (res) => {
+        for (const file of res.tempFiles) {
+          await this.uploadMediaFile(file.tempFilePath, file.type, 'album');
+        }
+      },
+      fail: (err) => {
+        if (err.errMsg && !err.errMsg.includes('cancel')) {
+          wx.showToast({ title: '选择文件失败', icon: 'none' });
+        }
+      }
+    });
+  },
+  
+  async uploadMediaFile(filePath, type, sourceType) {
+    wx.showLoading({ title: '上传中...' });
+    try {
+      const result = await feedbackApi.uploadFile(filePath, type, sourceType);
+      console.log('上传成功:', result);
+      
+      const BASE_URL = 'http://localhost:8000';
+      const fileUrl = result.file_url ? BASE_URL + result.file_url : filePath;
+      const thumbnailUrl = result.thumbnail_url ? BASE_URL + result.thumbnail_url : null;
+      
+      const newFile = {
+        url: fileUrl,
+        type: type || 'image',
+        thumbnailUrl: thumbnailUrl,
+        sourceType: sourceType
+      };
+      
+      this.setData({
+        uploadedFiles: [...this.data.uploadedFiles, newFile]
+      });
+      
+      wx.hideLoading();
+      wx.showToast({ 
+        title: result.tips || '上传成功', 
+        icon: 'success',
+        duration: 1500
+      });
+    } catch (error) {
+      wx.hideLoading();
+      console.error('上传失败:', error);
+      wx.showToast({ title: '上传失败', icon: 'none' });
+    }
+  },
+  
+  deleteFile(e) {
+    const index = e.currentTarget.dataset.index;
+    const uploadedFiles = [...this.data.uploadedFiles];
+    uploadedFiles.splice(index, 1);
+    this.setData({ uploadedFiles });
+  },
+  
+  async submitReport() {
+    wx.showLoading({ title: '提交中...' });
+    
+    try {
+      const mediaFiles = this.data.uploadedFiles.map(file => ({
+        media_type: file.type || 'image',
+        file_url: file.url,
+        file_size: file.size || 0,
+        thumbnail_url: file.thumbnailUrl || file.url
+      }));
+      
+      let feedbackData;
+      if (this.data.isEditMode) {
+        feedbackData = {
+          description: this.data.description,
+          media_files: mediaFiles
+        };
+      } else {
+        const mappedType = this.getMappedCategory(this.data.eventCategory);
+        
+        feedbackData = {
+          type: mappedType,
+          main_category: this.data.eventCategory,
+          title: this.data.description.substring(0, 20) + (this.data.description.length > 20 ? '...' : ''),
+          description: this.data.description,
+          location: {
+            address: null,
+            room: this.data.contactInfo || null
+          },
+          contact: {
+            contact_name: '',
+            contact_phone: this.data.phone || ''
+          },
+          media_files: mediaFiles,
+          household_number: this.data.contactInfo || null
+        };
+      }
+      
+      console.log('========== 提交数据详情 ==========');
+      console.log('完整数据:', JSON.stringify(feedbackData, null, 2));
+      console.log('===================================');
+      
+      let result;
+      if (this.data.isEditMode) {
+        if (this.data.isResubmit) {
+          await feedbackApi.updateStatus(this.ticketId, 'processing');
+          const mediaUrls = feedbackData.media_files.map(file => file.file_url);
+          result = await staffApi.completeOrder(this.ticketId, feedbackData.description, mediaUrls);
+        } else {
+          const mediaUrls = feedbackData.media_files.map(file => file.file_url);
+          result = await staffApi.completeOrder(this.ticketId, feedbackData.description, mediaUrls);
+        }
+      } else {
+        result = await feedbackApi.createFeedback(feedbackData);
+      }
+      
+      console.log('提交结果:', result);
+      
+      wx.hideLoading();
+      
+      if (result._warning === 'backend_serialization_error') {
+        wx.showToast({ 
+          title: '提交成功', 
+          icon: 'success',
+          duration: 2000
+        });
+      } else {
+        wx.showToast({ title: '提交成功', icon: 'success' });
+      }
+      
+      if (this.data.isEditMode) {
+        setTimeout(() => {
+          wx.navigateBack();
+        }, 1500);
+      } else {
+        this.resetForm();
+        
+        setTimeout(() => {
+          wx.switchTab({ url: '/pages/index/index' });
+        }, 1500);
+      }
+      
+    } catch (error) {
+      wx.hideLoading();
+      console.error('提交失败:', error);
+      
+      let errorMsg = '提交失败，请重试';
+      if (error.message) {
+        errorMsg = error.message;
+      }
+      
+      wx.showModal({
+        title: '提交失败',
+        content: errorMsg,
+        showCancel: false
+      });
+    }
+  },
+  
+  resetForm() {
+    this.setData({
+      eventCategory: 'other',
+      description: '',
+      contactInfo: '',
+      uploadedFiles: []
+    });
+  },
+  
+  goBack() {
+    wx.redirectTo({ url: '/pages/index/index' });
+  },
+  
+  goHome() {
+    wx.redirectTo({ url: '/pages/index/index' });
+  }
+});

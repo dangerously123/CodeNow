@@ -1,0 +1,282 @@
+/* 页面容器 */
+.container {
+  min-height: 100vh;
+  background: #f5f7fa;
+  padding-bottom: 120rpx;
+}
+
+/* 页面标题 */
+.page-header {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  padding: 40rpx 30rpx;
+  color: #fff;
+}
+
+.page-header .title {
+  font-size: 40rpx;
+  font-weight: 600;
+  display: block;
+  margin-bottom: 8rpx;
+}
+
+.page-header .subtitle {
+  font-size: 26rpx;
+  opacity: 0.8;
+}
+
+/* 统计网格 */
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 20rpx;
+  padding: 20rpx;
+  margin-top: -30rpx;
+}
+
+.stats-card {
+  background: #fff;
+  border-radius: 16rpx;
+  padding: 30rpx;
+  text-align: center;
+  box-shadow: 0 4rpx 16rpx rgba(0, 0, 0, 0.06);
+}
+
+.stats-card .stats-num {
+  font-size: 48rpx;
+  font-weight: 700;
+  color: #1890ff;
+  display: block;
+  margin-bottom: 8rpx;
+}
+
+.stats-card .stats-label {
+  font-size: 26rpx;
+  color: #666;
+}
+
+/* 区块标题 */
+.section-header {
+  padding: 30rpx 30rpx 20rpx;
+}
+
+.section-title {
+  font-size: 32rpx;
+  font-weight: 600;
+  color: #333;
+}
+
+/* 图表区域 */
+.chart-section {
+  background: #fff;
+  margin: 0 20rpx 20rpx;
+  border-radius: 16rpx;
+  box-shadow: 0 4rpx 16rpx rgba(0, 0, 0, 0.06);
+}
+
+.chart-container {
+  padding: 0 30rpx 30rpx;
+}
+
+.chart-placeholder {
+  height: 300rpx;
+  background: #f5f7fa;
+  border-radius: 12rpx;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.chart-text {
+  font-size: 32rpx;
+  color: #666;
+  margin-bottom: 16rpx;
+}
+
+.chart-subtext {
+  font-size: 26rpx;
+  color: #999;
+}
+
+/* 分类统计 */
+.category-section {
+  background: #fff;
+  margin: 0 20rpx 20rpx;
+  border-radius: 16rpx;
+  box-shadow: 0 4rpx 16rpx rgba(0, 0, 0, 0.06);
+}
+
+.category-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 20rpx;
+  padding: 0 20rpx 20rpx;
+}
+
+.category-card {
+  background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+  border-radius: 16rpx;
+  padding: 24rpx;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  border: 1rpx solid #e2e8f0;
+}
+
+.category-icon {
+  width: 80rpx;
+  height: 80rpx;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 16rpx;
+  font-size: 40rpx;
+}
+
+.category-icon.other {
+  background: linear-gradient(135deg, #a855f7 0%, #7c3aed 100%);
+}
+
+.category-icon.public-health {
+  background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+}
+
+.category-icon.electric {
+  background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+}
+
+.category-icon.maintenance {
+  background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+}
+
+.category-icon.suggestion {
+  background: linear-gradient(135deg, #ec4899 0%, #db2777 100%);
+}
+
+.category-info {
+  text-align: center;
+  margin-bottom: 8rpx;
+}
+
+.category-name {
+  font-size: 26rpx;
+  color: #334155;
+  font-weight: 500;
+  display: block;
+  margin-bottom: 4rpx;
+}
+
+.category-count {
+  font-size: 36rpx;
+  color: #1e293b;
+  font-weight: 700;
+}
+
+.category-percentage {
+  font-size: 24rpx;
+  color: #94a3b8;
+}
+
+/* 最近动态 */
+.activity-section {
+  background: #fff;
+  margin: 0 20rpx 20rpx;
+  border-radius: 16rpx;
+  box-shadow: 0 4rpx 16rpx rgba(0, 0, 0, 0.06);
+}
+
+.activity-list {
+  padding: 0 30rpx 30rpx;
+}
+
+.activity-item {
+  display: flex;
+  align-items: flex-start;
+  padding: 20rpx 0;
+  border-bottom: 1rpx solid #f0f0f0;
+}
+
+.activity-item:last-child {
+  border-bottom: none;
+}
+
+.activity-icon {
+  width: 64rpx;
+  height: 64rpx;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-right: 20rpx;
+  flex-shrink: 0;
+}
+
+.activity-icon.approve {
+  background: #f6ffed;
+}
+
+.activity-icon.reject {
+  background: #fff1f0;
+}
+
+.activity-icon.transfer {
+  background: #e6f7ff;
+}
+
+.activity-icon text {
+  font-size: 32rpx;
+}
+
+.activity-content {
+  flex: 1;
+}
+
+.activity-text {
+  font-size: 28rpx;
+  color: #333;
+  line-height: 1.5;
+  display: block;
+  margin-bottom: 8rpx;
+}
+
+.activity-time {
+  font-size: 24rpx;
+  color: #999;
+}
+
+/* 底部TabBar */
+.tab-bar {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 100rpx;
+  background: #fff;
+  display: flex;
+  border-top: 1rpx solid #e0e0e0;
+  z-index: 100;
+}
+
+.tab-bar .tab-item {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 10rpx 0;
+  color: #999;
+}
+
+.tab-bar .tab-item.active {
+  color: #1890ff;
+}
+
+.tab-icon {
+  font-size: 40rpx;
+  margin-bottom: 4rpx;
+}
+
+.tab-text {
+  font-size: 22rpx;
+}

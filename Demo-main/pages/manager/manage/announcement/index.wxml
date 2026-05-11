@@ -1,0 +1,257 @@
+<view class="container">
+  <view class="navbar">
+    <button class="back-btn" bindtap="goBack">
+      <text class="back-icon">←</text>
+    </button>
+    <text class="navbar-title">最新公告</text>
+    <view class="navbar-right"></view>
+  </view>
+
+  <view class="search-area">
+    <view class="search-box">
+      <text class="search-icon">🔍</text>
+      <input 
+        type="text" 
+        placeholder="搜索公告标题" 
+        bindinput="onSearchInput"
+        value="{{searchKeyword}}"
+        class="search-input"
+      />
+      <button class="search-clear" wx:if="{{searchKeyword}}" bindtap="clearSearch">×</button>
+    </view>
+  </view>
+
+  <view class="action-area">
+    <button class="add-btn" bindtap="showCreateModal">
+      <text class="add-icon">➕</text>
+      <text class="add-text">发布公告</text>
+    </button>
+  </view>
+
+  <scroll-view class="list-container" scroll-y>
+    <view class="list-wrapper">
+      <view 
+        wx:for="{{announcements}}" 
+        wx:key="id" 
+        class="list-item"
+      >
+        <view 
+          class="item-main" 
+          bindtap="viewAnnouncementDetail"
+          data-id="{{item.id}}"
+        >
+          <view class="item-left">
+            <view class="item-tag" wx:if="{{item.tag}}">{{item.tag}}</view>
+            <view class="item-title">{{item.title}}</view>
+            <view class="item-summary">{{item.summaryText}}</view>
+            <view class="item-meta">
+              <text class="meta-time">{{formatTime(item.published_at)}}</text>
+              <text class="meta-author" wx:if="{{item.author_name}}">· {{item.author_name}}</text>
+            </view>
+          </view>
+          <view class="item-right">
+            <view class="item-status" style="background: {{getStatusColor(item.status)}};">{{getStatusText(item.status)}}</view>
+            <view class="item-arrow">›</view>
+          </view>
+        </view>
+        <view class="item-actions">
+          <button 
+            class="action-btn" 
+            wx:if="{{item.status === 'published'}}"
+            bindtap="toggleStatus"
+            data-id="{{item.id}}"
+            data-status="{{item.status}}"
+          >下架</button>
+          <button 
+            class="action-btn" 
+            wx:if="{{item.status === 'archived'}}"
+            bindtap="toggleStatus"
+            data-id="{{item.id}}"
+            data-status="{{item.status}}"
+          >上架</button>
+          <button 
+            class="action-btn edit-btn" 
+            bindtap="showEditModal"
+            data-id="{{item.id}}"
+          >编辑</button>
+          <button 
+            class="action-btn delete-btn" 
+            bindtap="confirmDelete"
+            data-id="{{item.id}}"
+          >删除</button>
+        </view>
+      </view>
+
+      <view wx:if="{{announcements.length === 0}}" class="empty-state">
+        <text class="empty-icon">📭</text>
+        <text class="empty-title">暂无公告</text>
+        <text class="empty-desc">点击上方按钮发布第一条公告</text>
+      </view>
+    </view>
+  </scroll-view>
+
+  <view class="modal" wx:if="{{showModal}}">
+    <view class="modal-overlay" bindtap="closeModal"></view>
+    <view class="modal-box">
+      <view class="modal-header">
+        <text class="modal-title">{{isEdit ? '编辑公告' : '发布公告'}}</text>
+        <text class="modal-close" bindtap="closeModal">×</text>
+      </view>
+      <scroll-view class="modal-body" scroll-y>
+        <view class="form-group">
+          <text class="form-label">公告标题</text>
+          <input 
+            type="text" 
+            placeholder="请输入公告标题" 
+            value="{{formData.title}}"
+            bindinput="onFormInput" 
+            data-field="title"
+            class="form-input"
+          />
+        </view>
+
+        <view class="form-group">
+          <text class="form-label">公告标签</text>
+          <view class="tag-selector">
+            <view 
+              wx:for="{{tagOptions}}" 
+              wx:key="index"
+              class="tag-option {{formData.tag === item ? 'active' : ''}}"
+              bindtap="selectTag"
+              data-tag="{{item}}"
+            >{{item}}</view>
+          </view>
+        </view>
+
+        <view class="form-group">
+          <text class="form-label">公告摘要</text>
+          <textarea 
+            placeholder="请输入公告摘要（简短描述）" 
+            value="{{formData.summary}}"
+            bindinput="onFormInput" 
+            data-field="summary"
+            class="form-textarea"
+            maxlength="500"
+          />
+        </view>
+
+        <view class="form-group">
+          <text class="form-label">公告内容</text>
+          <textarea 
+            placeholder="请输入公告详细内容" 
+            value="{{formData.content}}"
+            bindinput="onFormInput" 
+            data-field="content"
+            class="form-textarea large"
+            maxlength="2000"
+          />
+        </view>
+
+        <view class="form-group">
+          <text class="form-label">上传图片</text>
+          <view class="upload-area">
+            <view class="upload-btn" bindtap="chooseImage">
+              <text class="upload-icon">📷</text>
+              <text class="upload-text">点击上传图片</text>
+            </view>
+            <view class="image-grid" wx:if="{{formData.images && formData.images.length > 0}}">
+              <view wx:for="{{formData.images}}" wx:key="index" class="image-item">
+                <image 
+                  src="{{item}}" 
+                  class="uploaded-image"
+                  mode="aspectFill"
+                  bindtap="previewImage"
+                  data-src="{{item}}"
+                />
+                <view 
+                  class="delete-image-btn" 
+                  bindtap="deleteImage" 
+                  data-index="{{index}}"
+                >
+                  <text class="delete-icon">×</text>
+                </view>
+              </view>
+            </view>
+          </view>
+        </view>
+
+        <view class="form-row">
+          <view class="form-group half">
+            <text class="form-label">是否置顶</text>
+            <view class="switch-wrapper">
+              <switch 
+                checked="{{formData.is_top}}" 
+                bindchange="onTopChange"
+                color="#007aff"
+              />
+            </view>
+          </view>
+          <view class="form-group half">
+            <text class="form-label">发布状态</text>
+            <picker 
+              bindchange="onStatusChange" 
+              value="{{statusIndex}}"
+              range="{{statusOptions}}"
+              class="form-picker"
+            >
+              <view class="picker-content">
+                {{statusOptions[statusIndex]}}
+                <text class="picker-arrow">▼</text>
+              </view>
+            </picker>
+          </view>
+        </view>
+      </scroll-view>
+      <view class="modal-footer">
+        <button class="btn-cancel" bindtap="closeModal">取消</button>
+        <button class="btn-confirm" bindtap="saveAnnouncement">保存</button>
+      </view>
+    </view>
+  </view>
+
+  <view class="modal" wx:if="{{showDetailModal}}">
+    <view class="modal-overlay" bindtap="closeDetailModal"></view>
+    <view class="modal-box detail-modal">
+      <view class="modal-header">
+        <text class="modal-title">公告详情</text>
+        <text class="modal-close" bindtap="closeDetailModal">×</text>
+      </view>
+      <scroll-view class="modal-body" scroll-y>
+        <view class="detail-tag" wx:if="{{detailData.tag}}">{{detailData.tag}}</view>
+        <view class="detail-title">{{detailData.title}}</view>
+        <view class="detail-meta">
+          <text class="detail-time">{{formatTime(detailData.published_at)}}</text>
+          <text class="detail-author" wx:if="{{detailData.author_name}}">· {{detailData.author_name}}</text>
+        </view>
+        <view class="detail-content">{{detailData.content}}</view>
+        <view class="detail-images" wx:if="{{detailData.images && detailData.images.length > 0}}">
+          <image 
+            wx:for="{{detailData.images}}" 
+            wx:key="index" 
+            src="{{item}}" 
+            class="detail-image"
+            mode="widthFix"
+            bindtap="previewImage"
+            data-src="{{item}}"
+          />
+        </view>
+      </scroll-view>
+      <view class="modal-footer">
+        <button class="btn-confirm" bindtap="closeDetailModal">关闭</button>
+      </view>
+    </view>
+  </view>
+
+  <view class="modal" wx:if="{{showDeleteModal}}">
+    <view class="modal-overlay" bindtap="closeDeleteModal"></view>
+    <view class="modal-box small-modal">
+      <view class="delete-icon">⚠️</view>
+      <text class="delete-title">确认删除</text>
+      <text class="delete-desc">确定要删除这条公告吗？</text>
+      <view class="modal-footer">
+        <button class="btn-cancel" bindtap="closeDeleteModal">取消</button>
+        <button class="btn-danger" bindtap="deleteAnnouncement">删除</button>
+      </view>
+    </view>
+  </view>
+</view>

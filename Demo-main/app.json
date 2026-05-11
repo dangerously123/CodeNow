@@ -1,0 +1,165 @@
+{
+  "pages": [
+    "pages/login/login",
+    "pages/index/index",
+    "pages/service/service",
+    "pages/mine/mine",
+    "pages/mine/edit-profile",
+    "pages/notification/notification",
+    "pages/notification/detail",
+    "pages/reservation/index",
+    "pages/my-reservations/my-reservations",
+    "pages/my-orders/my-orders",
+    "pages/services-list/services-list"
+  ],
+  "subPackages": [
+    {
+      "root": "pages/feedback",
+      "name": "feedback",
+      "pages": [
+        "feedback"
+      ]
+    },
+    {
+      "root": "pages/feedback-list",
+      "name": "feedback-list",
+      "pages": [
+        "feedback-list"
+      ]
+    },
+    {
+      "root": "pages/feedback-detail",
+      "name": "feedback-detail",
+      "pages": [
+        "feedback-detail"
+      ]
+    },
+    {
+      "root": "pages/report",
+      "name": "report",
+      "pages": [
+        "report"
+      ]
+    },
+    {
+      "root": "pages/maintenance",
+      "name": "maintenance",
+      "pages": [
+        "maintenance"
+      ]
+    },
+    {
+      "root": "pages/query",
+      "name": "query",
+      "pages": [
+        "query"
+      ]
+    },
+    {
+      "root": "pages/ticket-detail",
+      "name": "ticket-detail",
+      "pages": [
+        "ticket-detail"
+      ]
+    },
+    {
+      "root": "pages/restaurant",
+      "name": "restaurant",
+      "pages": [
+        "restaurant",
+        "checkout",
+        "address-edit"
+      ]
+    },
+    {
+      "root": "pages/restaurant-manager",
+      "name": "restaurant-manager",
+      "pages": [
+        "dishes/add",
+        "dishes/edit",
+        "inventory/add",
+        "inventory/edit",
+        "orders/detail"
+      ]
+    },
+    {
+      "root": "pages/worker",
+      "name": "worker",
+      "pages": [
+        "task/index",
+        "stats/index",
+        "profile/index",
+        "restaurant/index",
+        "restaurant/dishes/index",
+        "restaurant/dishes/edit",
+        "restaurant/orders/index",
+        "restaurant/stats/index",
+        "restaurant/food-safety/index"
+      ]
+    },
+    {
+      "root": "pages/manager",
+      "name": "manager",
+      "pages": [
+        "approval/index",
+        "dashboard/index",
+        "manage/index",
+        "manage/category/index",
+        "admin/admin",
+        "feedback/index",
+        "feedback/detail",
+        "account/index",
+        "manage/announcement/index",
+        "manage/venue-staff/index",
+        "manage/venue-type/index",
+        "manage/venue/index",
+        "manage/entrance/index"
+      ]
+    },
+    {
+      "root": "pages/venue-staff",
+      "name": "venue-staff",
+      "pages": [
+        "reservation/index",
+        "venue/index",
+        "profile/index",
+        "time-management/index"
+      ]
+    },
+    {
+      "root": "pages/food-safety",
+      "name": "food-safety",
+      "pages": [
+        "food-safety"
+      ]
+    }
+  ],
+  "window": {
+    "backgroundTextStyle": "light",
+    "navigationBarBackgroundColor": "#667eea",
+    "enablePullDownRefresh": true,
+    "navigationBarTitleText": "院区服务",
+    "navigationBarTextStyle": "white"
+  },
+  "tabBar": {
+    "color": "#999999",
+    "selectedColor": "#667eea",
+    "backgroundColor": "#ffffff",
+    "borderStyle": "black",
+    "list": [
+      {
+        "pagePath": "pages/index/index",
+        "text": "首页"
+      },
+      {
+        "pagePath": "pages/service/service",
+        "text": "服务"
+      },
+      {
+        "pagePath": "pages/mine/mine",
+        "text": "我的"
+      }
+    ]
+  },
+  "sitemapLocation": "sitemap.json"
+}

@@ -1,0 +1,71 @@
+<view class="container">
+  <!-- 地址表单 -->
+  <view class="address-form">
+    <!-- 姓名和电话 -->
+    <view class="form-section">
+      <view class="form-row">
+        <view class="form-item">
+          <text class="form-label">姓名</text>
+          <input 
+            class="form-input" 
+            placeholder="请输入姓名" 
+            value="{{address.name}}" 
+            bindinput="onNameInput"
+          />
+        </view>
+        <view class="form-item">
+          <text class="form-label">电话</text>
+          <input 
+            class="form-input" 
+            placeholder="请输入联系电话" 
+            value="{{address.phone}}" 
+            bindinput="onPhoneInput"
+            type="number"
+          />
+        </view>
+      </view>
+    </view>
+
+    <!-- 门户号 -->
+    <view class="form-section">
+      <view class="form-item-full">
+        <text class="form-label">门户号</text>
+        <input 
+          class="form-input" 
+          placeholder="请输入门户号，如：一号宿舍楼、A座等" 
+          value="{{address.gateway}}" 
+          bindinput="onGatewayInput"
+        />
+      </view>
+    </view>
+
+    <!-- 详细地址 -->
+    <view class="form-section">
+      <view class="form-item-full">
+        <text class="form-label">详细地址</text>
+        <textarea 
+          class="form-textarea" 
+          placeholder="请输入详细地址" 
+          value="{{address.detail}}" 
+          bindinput="onDetailInput"
+          maxlength="200"
+        />
+      </view>
+    </view>
+
+    <!-- 设置为默认地址 -->
+    <view class="form-section">
+      <view class="form-item-full checkbox-row" bindtap="toggleDefault">
+        <text class="form-label">设为默认地址</text>
+        <view class="checkbox {{address.isDefault ? 'checked' : ''}}">
+          <view class="checkbox-inner" wx:if="{{address.isDefault}}">✓</view>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 底部保存按钮 -->
+  <view class="bottom-bar">
+    <button class="save-btn" bindtap="saveAddress">保存地址</button>
+  </view>
+</view>

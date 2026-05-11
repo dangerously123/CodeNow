@@ -1,0 +1,89 @@
+<view class="container">
+  <view class="header">
+    <view class="back-btn" bindtap="goBack">
+      <text class="back-icon">←</text>
+    </view>
+    <view class="header-title">场馆工作人员管理</view>
+    <view class="add-btn" bindtap="openAddModal">
+      <text class="add-icon">+</text>
+    </view>
+  </view>
+
+  <view class="content">
+    <view class="list" wx:if="{{staffList.length > 0}}">
+      <view class="list-item" wx:for="{{staffList}}" wx:key="id">
+        <view class="item-info">
+          <view class="item-header">
+            <text class="item-name">{{item.name}}</text>
+            <view class="item-status {{item.status === 'active' ? 'active' : 'inactive'}}">
+              {{item.status === 'active' ? '在职' : '离职'}}
+            </view>
+          </view>
+          <view class="item-detail">
+            <text class="detail-text">用户名: {{item.username}}</text>
+            <text class="detail-text">联系电话: {{item.phone || '未填写'}}</text>
+          </view>
+        </view>
+        
+        <view class="item-actions">
+          <view class="action-btn edit" bindtap="openEditModal" data-item="{{item}}">
+            <text>编辑</text>
+          </view>
+          <view class="action-btn delete" bindtap="deleteItem" data-item="{{item}}">
+            <text>删除</text>
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <view class="empty" wx:else>
+      <text class="empty-icon">👥</text>
+      <text class="empty-text">暂无场馆工作人员</text>
+      <view class="empty-btn" bindtap="openAddModal">
+        <text>添加工作人员</text>
+      </view>
+    </view>
+  </view>
+
+  <view class="modal" wx:if="{{showAddModal || showEditModal}}">
+    <view class="modal-content">
+      <view class="modal-header">
+        <text class="modal-title">{{currentItem ? '编辑工作人员' : '添加工作人员'}}</text>
+        <view class="modal-close" bindtap="closeModal">
+          <text>×</text>
+        </view>
+      </view>
+
+      <view class="modal-body">
+        <view class="form-item" wx:if="{{!currentItem}}">
+          <text class="form-label">用户名 *</text>
+          <input class="form-input" placeholder="请输入用户名" value="{{formData.username}}" bindinput="handleInput" data-field="username" />
+        </view>
+
+        <view class="form-item" wx:if="{{!currentItem}}">
+          <text class="form-label">密码 *</text>
+          <input class="form-input" type="password" placeholder="请输入密码" value="{{formData.password}}" bindinput="handleInput" data-field="password" />
+        </view>
+
+        <view class="form-item">
+          <text class="form-label">姓名 *</text>
+          <input class="form-input" placeholder="请输入姓名" value="{{formData.nickname}}" bindinput="handleInput" data-field="nickname" />
+        </view>
+
+        <view class="form-item">
+          <text class="form-label">联系电话</text>
+          <input class="form-input" placeholder="请输入联系电话" value="{{formData.phone}}" bindinput="handleInput" data-field="phone" />
+        </view>
+      </view>
+
+      <view class="modal-footer">
+        <view class="btn-cancel" bindtap="closeModal">取消</view>
+        <view class="btn-submit" bindtap="submitForm">保存</view>
+      </view>
+    </view>
+  </view>
+
+  <view class="loading" wx:if="{{loading}}">
+    <text>加载中...</text>
+  </view>
+</view>

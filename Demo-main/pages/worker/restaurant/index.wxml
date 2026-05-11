@@ -1,0 +1,79 @@
+<view class="container">
+  <!-- 功能模块 -->
+  <view class="module-container">
+    <view class="module-card dishes" bindtap="navigateToDishes">
+      <view class="module-icon-wrap">
+        <text class="module-icon">🍽️</text>
+      </view>
+      <text class="module-name">菜品管理</text>
+      <text class="module-desc">上架、定价、分类</text>
+    </view>
+    
+    <view class="module-card orders" bindtap="navigateToOrders">
+      <view class="module-icon-wrap">
+        <text class="module-icon">📋</text>
+      </view>
+      <text class="module-name">订单处理</text>
+      <text class="module-desc">接单、配送、完成</text>
+    </view>
+    
+    <view class="module-card stats" bindtap="navigateToStats">
+      <view class="module-icon-wrap">
+        <text class="module-icon">📊</text>
+      </view>
+      <text class="module-name">统计分析</text>
+      <text class="module-desc">销量、营收、排行</text>
+    </view>
+    
+    <view class="module-card safety" bindtap="navigateToFoodSafety">
+      <view class="module-icon-wrap">
+        <text class="module-icon">✅</text>
+      </view>
+      <text class="module-name">食品安全</text>
+      <text class="module-desc">检测报告、留样记录、食材溯源</text>
+    </view>
+  </view>
+
+  <!-- 今日概览 -->
+  <view class="overview-container">
+    <text class="overview-title">今日概览</text>
+    <view class="overview-stats">
+      <view class="stat-item">
+        <text class="stat-value">{{todayOrders}}</text>
+        <text class="stat-label">今日订单</text>
+      </view>
+      <view class="stat-item">
+        <text class="stat-value">¥{{todayRevenue}}</text>
+        <text class="stat-label">今日营收</text>
+      </view>
+      <view class="stat-item">
+        <text class="stat-value">{{pendingOrders}}</text>
+        <text class="stat-label">待处理</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- 底部TabBar -->
+  <view class="tab-bar">
+    <!-- 任务按钮 - 仅对普通工作人员显示 -->
+    <view class="tab-item" bindtap="goToTasks" wx:if="{{userRole === 'staff'}}">
+      <text class="tab-icon">📋</text>
+      <text class="tab-text">任务</text>
+    </view>
+    <!-- 餐厅按钮 -->
+    <view class="tab-item active">
+      <text class="tab-icon">🍽️</text>
+      <text class="tab-text">餐厅</text>
+    </view>
+    <!-- 统计按钮 - 仅对普通工作人员显示 -->
+    <view class="tab-item" bindtap="goToStats" wx:if="{{userRole === 'staff'}}">
+      <text class="tab-icon">📊</text>
+      <text class="tab-text">统计</text>
+    </view>
+    <!-- 我的按钮 -->
+    <view class="tab-item" bindtap="goToProfile">
+      <text class="tab-icon">👤</text>
+      <text class="tab-text">我的</text>
+    </view>
+  </view>
+</view>

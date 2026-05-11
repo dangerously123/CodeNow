@@ -1,0 +1,293 @@
+.container {
+  height: 100vh;
+  background-color: #f8f8f8;
+  display: flex;
+  flex-direction: column;
+}
+
+/* 返回按钮栏 */
+.back-bar {
+  padding: 20rpx;
+  background-color: #ffffff;
+}
+
+.back-btn {
+  width: 64rpx;
+  height: 64rpx;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: #f5f5f5;
+  transition: all 0.3s ease;
+}
+
+.back-btn:active {
+  background-color: #e8e8e8;
+  transform: scale(0.95);
+}
+
+.back-icon {
+  font-size: 32rpx;
+  font-weight: bold;
+  color: #333333;
+}
+
+/* 时间选择 */
+.time-selector {
+  display: flex;
+  background-color: #ffffff;
+  padding: 16rpx;
+  border-bottom: 1rpx solid #f0f0f0;
+  gap: 12rpx;
+}
+
+.time-option {
+  flex: 1;
+  padding: 12rpx;
+  text-align: center;
+  border-radius: 8rpx;
+  font-size: 26rpx;
+  color: #666666;
+  transition: all 0.3s ease;
+}
+
+.time-option.active {
+  background-color: #007aff;
+  color: #ffffff;
+}
+
+/* 关键指标 */
+.key-metrics {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 16rpx;
+  padding: 16rpx;
+}
+
+.metric-card {
+  background-color: #ffffff;
+  padding: 20rpx;
+  border-radius: 12rpx;
+  box-shadow: 0 2rpx 8rpx rgba(0, 0, 0, 0.04);
+  text-align: center;
+  transition: all 0.3s ease;
+}
+
+.metric-card:active {
+  transform: scale(0.98);
+  box-shadow: 0 4rpx 12rpx rgba(0, 0, 0, 0.08);
+}
+
+.metric-value {
+  font-size: 36rpx;
+  font-weight: 600;
+  color: #007aff;
+  margin-bottom: 8rpx;
+  display: block;
+}
+
+.metric-label {
+  font-size: 24rpx;
+  color: #666666;
+}
+
+/* 图表部分 */
+.chart-section, .ranking-section, .revenue-section {
+  background-color: #ffffff;
+  margin: 16rpx;
+  padding: 20rpx;
+  border-radius: 12rpx;
+  box-shadow: 0 2rpx 8rpx rgba(0, 0, 0, 0.04);
+}
+
+.section-title {
+  font-size: 28rpx;
+  font-weight: 600;
+  color: #333333;
+  margin-bottom: 20rpx;
+  display: block;
+}
+
+.chart-container {
+  height: 300rpx;
+  border-radius: 8rpx;
+  background-color: #f8f8f8;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.chart-placeholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.chart-icon {
+  font-size: 80rpx;
+  margin-bottom: 16rpx;
+  opacity: 0.6;
+}
+
+.chart-text {
+  font-size: 24rpx;
+  color: #999999;
+}
+
+/* 热门菜品排行 */
+.ranking-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16rpx;
+}
+
+.ranking-item {
+  display: flex;
+  align-items: center;
+  padding: 16rpx;
+  background-color: #f8f8f8;
+  border-radius: 8rpx;
+  transition: all 0.3s ease;
+}
+
+.ranking-item:active {
+  background-color: #f0f0f0;
+}
+
+.rank-number {
+  width: 40rpx;
+  height: 40rpx;
+  border-radius: 50%;
+  background-color: #007aff;
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 24rpx;
+  font-weight: 600;
+  margin-right: 16rpx;
+}
+
+.ranking-item:nth-child(1) .rank-number {
+  background-color: #ff4757;
+}
+
+.ranking-item:nth-child(2) .rank-number {
+  background-color: #ffa502;
+}
+
+.ranking-item:nth-child(3) .rank-number {
+  background-color: #2ed573;
+}
+
+.dish-image {
+  width: 80rpx;
+  height: 80rpx;
+  border-radius: 8rpx;
+  margin-right: 16rpx;
+  object-fit: cover;
+}
+
+.dish-info {
+  flex: 1;
+}
+
+.dish-name {
+  font-size: 26rpx;
+  font-weight: 500;
+  color: #333333;
+  margin-bottom: 8rpx;
+  display: block;
+}
+
+.dish-sales {
+  font-size: 22rpx;
+  color: #666666;
+}
+
+.dish-revenue {
+  font-size: 28rpx;
+  font-weight: 600;
+  color: #ff4757;
+}
+
+/* 操作按钮 */
+.action-buttons {
+  display: flex;
+  gap: 16rpx;
+  padding: 16rpx;
+  margin-top: auto;
+}
+
+.action-btn {
+  flex: 1;
+  padding: 16rpx;
+  font-size: 26rpx;
+  border-radius: 12rpx;
+  background-color: #007aff;
+  color: #ffffff;
+  transition: all 0.3s ease;
+}
+
+.action-btn::after {
+  border: none;
+}
+
+.action-btn:active {
+  transform: scale(0.98);
+  background-color: #0056b3;
+}
+
+/* 响应式设计 */
+@media (max-width: 375px) {
+  .time-option {
+    font-size: 24rpx;
+    padding: 10rpx;
+  }
+  
+  .metric-value {
+    font-size: 32rpx;
+  }
+  
+  .metric-label {
+    font-size: 22rpx;
+  }
+  
+  .section-title {
+    font-size: 26rpx;
+  }
+  
+  .chart-container {
+    height: 250rpx;
+  }
+  
+  .rank-number {
+    width: 36rpx;
+    height: 36rpx;
+    font-size: 22rpx;
+  }
+  
+  .dish-image {
+    width: 70rpx;
+    height: 70rpx;
+  }
+  
+  .dish-name {
+    font-size: 24rpx;
+  }
+  
+  .dish-sales {
+    font-size: 20rpx;
+  }
+  
+  .dish-revenue {
+    font-size: 26rpx;
+  }
+  
+  .action-btn {
+    font-size: 24rpx;
+    padding: 14rpx;
+  }
+}
