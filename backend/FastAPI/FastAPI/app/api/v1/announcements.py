@@ -244,9 +244,6 @@ async def websocket_announcement_endpoint(
     路径: /api/v1/announcements/ws?user_id={user_id}
     功能: 接收公告实时更新通知
     """
-    # 接受连接（不强制认证，允许匿名连接）
-    await websocket.accept()
-    
     # 如果提供了user_id，注册到连接管理器
     if user_id:
         await connection_manager.connect(websocket, user_id)

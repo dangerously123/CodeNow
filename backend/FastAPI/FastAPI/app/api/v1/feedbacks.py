@@ -3,7 +3,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from typing import List, Optional, Dict, Any
 import os
 import uuid
-from datetime import datetime
+from datetime import datetime, timezone
 from PIL import Image
 import io
 from app.db.database import get_db

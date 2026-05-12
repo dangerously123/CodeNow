@@ -10,7 +10,7 @@ from fastapi import APIRouter, Depends, HTTPException, status, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, func, desc
 from typing import Dict, Any, List, Optional
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from pydantic import BaseModel, Field
 from app.db.database import get_db
 from app.api.deps import get_current_active_user
@@ -407,7 +407,7 @@ async def approval_action(
                 detail="工单状态不正确，无法审批"
             )
         feedback.status = FeedbackStatus.completed
-        feedback.reviewed_at = datetime.now()
+        feedback.reviewed_at = datetime.now(timezone.utc)
         
     elif request.action == "reject":
         # 驳回，返回给维修人员
@@ -424,7 +424,7 @@ async def approval_action(
         # 记录驳回时间和驳回人
         feedback.status = FeedbackStatus.rejected
         feedback.solution = f"【主任驳回】{request.reason}\n原方案：{feedback.solution or ''}"
-        feedback.updated_at = datetime.now()
+        feedback.updated_at = datetime.now(timezone.utc)
         
         # 确保工单仍然分配给原处理人，使其出现在处理队列中
         # 如果没有处理人，保持不变
@@ -476,7 +476,7 @@ async def approval_action(
             )
         feedback.assignee_id = staff_id
         feedback.status = FeedbackStatus.assigned
-        feedback.assigned_at = datetime.now()
+        feedback.assigned_at = datetime.now(timezone.utc)
         
         # 发送WebSocket通知给工作人员
         await connection_manager.send_to_user(
@@ -495,7 +495,7 @@ async def approval_action(
         
     elif request.action == "urge":
         # 催办 - 记录催办时间，可以发送通知
-        feedback.updated_at = datetime.now()
+        feedback.updated_at = datetime.now(timezone.utc)
         # TODO: 发送催办通知给工作人员
         
     elif request.action == "reassign":
@@ -514,7 +514,7 @@ async def approval_action(
             )
         feedback.assignee_id = staff_id
         feedback.status = FeedbackStatus.assigned
-        feedback.assigned_at = datetime.now()
+        feedback.assigned_at = datetime.now(timezone.utc)
         
         # 发送WebSocket通知给新的工作人员
         await connection_manager.send_to_user(
@@ -554,9 +554,9 @@ async def get_manager_dashboard(
     # 暂时移除权限检查，允许无认证访问
     
     # 计算时间范围
-    now = datetime.now()
-    today_start = datetime.combine(now.date(), datetime.min.time())
-    today_end = datetime.combine(now.date(), datetime.max.time())
+    now = datetime.now(timezone.utc)
+    today_start = datetime.combine(now.date(), datetime.min.time()).replace(tzinfo=timezone.utc)
+    today_end = datetime.combine(now.date(), datetime.max.time()).replace(tzinfo=timezone.utc)
     
     # 统计待审批数量
     pending_count = await db.scalar(
@@ -743,7 +743,7 @@ async def get_manager_page(
             .where(
                 Feedback.assignee_id == staff.id,
                 Feedback.status == FeedbackStatus.completed,
-                Feedback.completed_at >= datetime.now() - timedelta(days=30)
+                Feedback.completed_at >= datetime.now(timezone.utc) - timedelta(days=30)
             )
         )
         staff_stats.append({
@@ -801,7 +801,7 @@ async def assign_to_staff(
         
         feedback.assignee_id = staff_id
         feedback.status = FeedbackStatus.assigned
-        feedback.assigned_at = datetime.now()
+        feedback.assigned_at = datetime.now(timezone.utc)
         
         await db.commit()
         await db.refresh(feedback)
@@ -834,7 +834,7 @@ async def get_approval_stats(db: AsyncSession) -> Dict[str, int]:
         select(func.count(Feedback.id))
         .where(
             Feedback.status == FeedbackStatus.completed,
-            Feedback.reviewed_at >= datetime.combine(datetime.now().date(), datetime.min.time())
+            Feedback.reviewed_at >= datetime.combine(datetime.now(timezone.utc).date(), datetime.min.time()).replace(tzinfo=timezone.utc)
         )
     )
     

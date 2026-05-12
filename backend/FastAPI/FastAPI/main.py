@@ -40,12 +40,8 @@ def custom_json_encoder(obj):
         if obj.tzinfo is None:
             obj = obj.replace(tzinfo=timezone.utc)
         # 转换为北京时间（UTC+8）
-        beijing_time = obj.astimezone(timezone.utc).replace(tzinfo=None)
-        beijing_time = beijing_time.replace(hour=beijing_time.hour + 8)
-        # 处理跨天情况
-        if beijing_time.hour >= 24:
-            beijing_time = beijing_time.replace(hour=beijing_time.hour - 24)
-            beijing_time += timedelta(days=1)
+        beijing_tz = timezone(timedelta(hours=8), "CST")
+        beijing_time = obj.astimezone(beijing_tz)
         return beijing_time.strftime("%Y-%m-%d %H:%M:%S")
     raise TypeError(f"Object of type {obj.__class__.__name__} is not JSON serializable")
 

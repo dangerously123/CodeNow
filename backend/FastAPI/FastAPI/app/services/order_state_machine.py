@@ -5,7 +5,7 @@ from app.models.order import WorkOrder, OrderStatus, Comment, CommentType
 from app.models.user import User, UserRole
 from app.models.notification import Notification, NotificationType, NotificationStatus
 from app.core.websocket_manager import connection_manager
-from datetime import datetime
+from datetime import datetime, timezone
 
 
 class OrderStateMachine:
@@ -251,7 +251,7 @@ class OrderStateMachine:
             "type": "status_change",
             "order_id": order.id,
             "new_status": new_status.value,
-            "timestamp": datetime.now().isoformat(),
+            "timestamp": datetime.now(timezone.utc).isoformat(),
             "message": f"工单状态已更新为{new_status.value}"
         }
         
