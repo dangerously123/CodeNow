@@ -5,44 +5,29 @@
   padding-bottom: 40rpx;
 }
 
-/* 头部 */
-.header {
+/* 添加按钮栏 */
+.add-bar {
   display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 60rpx 30rpx 30rpx;
-  background: linear-gradient(135deg, #1890ff 0%, #096dd9 100%);
-}
-
-.header-left {
-  display: flex;
-  align-items: center;
-}
-
-.back-btn {
-  padding: 12rpx 20rpx;
-  background: rgba(255, 255, 255, 0.2);
-  border: none;
-  border-radius: 8rpx;
-  color: #fff;
-  font-size: 28rpx;
-  margin-right: 20rpx;
-}
-
-.title {
-  font-size: 36rpx;
-  font-weight: 600;
-  color: #fff;
+  justify-content: flex-end;
+  padding: 20rpx 30rpx;
+  background: #fff;
 }
 
 .add-btn {
-  padding: 16rpx 30rpx;
-  background: #fff;
+  padding: 16rpx 32rpx;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
   border: none;
-  border-radius: 8rpx;
-  color: #1890ff;
+  border-radius: 12rpx;
+  color: #fff;
   font-size: 28rpx;
-  font-weight: 500;
+  font-weight: 600;
+  box-shadow: 0 8rpx 24rpx rgba(102, 126, 234, 0.3);
+  transition: all 0.3s ease;
+}
+
+.add-btn:active {
+  transform: scale(0.98);
+  box-shadow: 0 4rpx 12rpx rgba(102, 126, 234, 0.2);
 }
 
 /* 搜索栏 */

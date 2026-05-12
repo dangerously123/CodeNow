@@ -6,6 +6,12 @@ export const menuConfig = [
     permission: 'dashboard_view'
   },
   {
+    name: '公告管理',
+    path: '/system/announcement',
+    icon: 'Bell',
+    permission: 'announcement_manage'
+  },
+  {
     name: '工单管理',
     path: '/tickets',
     icon: 'Grid',
@@ -97,7 +103,6 @@ export const menuConfig = [
     permission: 'system_settings',
     children: [
       { name: '参数设置', path: '/system/settings', permission: 'system_settings' },
-      { name: '公告管理', path: '/system/announcement', permission: 'announcement_manage' },
       { name: '数据备份', path: '/system/backup', permission: 'data_backup' }
     ]
   },
@@ -148,6 +153,7 @@ export const permissionMap = {
 export const roleMenuConfig = {
   admin: [
     '首页',
+    '公告管理',
     '工单管理',
     '预约管理',
     '客户服务',
@@ -161,6 +167,7 @@ export const roleMenuConfig = {
   ],
   reception: [
     '首页',
+    '公告管理',
     '工单管理',
     '预约管理',
     '客户服务',
@@ -168,6 +175,7 @@ export const roleMenuConfig = {
   ],
   kitchen: [
     '首页',
+    '公告管理',
     '订单管理',
     '菜品管理',
     '食品安全'

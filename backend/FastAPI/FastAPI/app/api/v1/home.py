@@ -29,9 +29,11 @@ async def get_home_data(
     # 设置默认用户数据
     if current_user:
         user_id = current_user.id
+        # 优先使用真实昵称，其次使用用户名，最后使用手机号，最后使用默认值
+        display_name = current_user.nickname or current_user.username or current_user.phone or "住户"
         user_data = {
             "id": current_user.id,
-            "nickname": current_user.nickname or "住户",
+            "nickname": display_name,
             "role": current_user.role,
             "binding_completed": current_user.binding_completed,
             "avatar_url": current_user.avatar_url or ""
@@ -340,10 +342,11 @@ async def get_services(
     - 常用服务
     - 我的服务记录
     """
-    # 使用真实的当前用户
+    # 使用真实的当前用户，优先使用真实昵称，其次使用用户名，最后使用手机号
+    display_name = current_user.nickname or current_user.username or current_user.phone or "住户"
     current_user_dict = {
         "id": current_user.id,
-        "nickname": current_user.nickname,
+        "nickname": display_name,
         "role": current_user.role,
         "binding_completed": current_user.binding_completed,
         "avatar_url": current_user.avatar_url

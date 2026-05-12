@@ -143,13 +143,20 @@ class AnnouncementService:
         db: AsyncSession,
         skip: int = 0,
         limit: int = 20,
-        status: Optional[AnnouncementStatus] = None
+        status: Optional[AnnouncementStatus] = None,
+        keyword: Optional[str] = None
     ) -> List[Announcement]:
         """获取所有公告（管理员用）"""
         query = select(Announcement)
         
         if status:
             query = query.where(Announcement.status == status)
+        
+        if keyword:
+            query = query.where(
+                Announcement.title.like(f"%{keyword}%") |
+                Announcement.content.like(f"%{keyword}%")
+            )
         
         query = query.order_by(
             desc(Announcement.is_top),
@@ -158,6 +165,29 @@ class AnnouncementService:
         
         result = await db.execute(query)
         return result.scalars().all()
+    
+    @staticmethod
+    async def get_all_announcement_count(
+        db: AsyncSession,
+        status: Optional[AnnouncementStatus] = None,
+        keyword: Optional[str] = None
+    ) -> int:
+        """获取所有公告数量（管理员用）"""
+        from sqlalchemy import func
+        
+        query = select(func.count(Announcement.id))
+        
+        if status:
+            query = query.where(Announcement.status == status)
+        
+        if keyword:
+            query = query.where(
+                Announcement.title.like(f"%{keyword}%") |
+                Announcement.content.like(f"%{keyword}%")
+            )
+        
+        result = await db.execute(query)
+        return result.scalar() or 0
     
     @staticmethod
     async def update_announcement(

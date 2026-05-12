@@ -29,6 +29,8 @@ Page({
   },
 
   onLoad() {
+    // 隐藏首页按钮（小房子）
+    wx.hideHomeButton();
     this.loadAnnouncements();
     this.connectAnnouncementSocket();
   },
@@ -78,7 +80,8 @@ Page({
         limit: this.data.limit
       });
       
-      const formattedAnnouncements = response.map(item => {
+      const items = response.items || response;
+      const formattedAnnouncements = items.map(item => {
         const text = item.summary || item.content || '';
         const summaryText = text.length > 80 ? text.substring(0, 80) + '...' : text;
         return {
@@ -89,7 +92,7 @@ Page({
       
       this.setData({
         announcements: formattedAnnouncements,
-        total: formattedAnnouncements.length
+        total: response.total || formattedAnnouncements.length
       });
     } catch (error) {
       console.error('加载公告失败:', error);

@@ -33,6 +33,8 @@ Page({
   },
 
   onLoad() {
+    // 隐藏首页按钮（小房子）
+    wx.hideHomeButton();
     // 检查登录状态
     this.checkLoginStatus();
   },

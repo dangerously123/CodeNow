@@ -5,7 +5,6 @@
       <button class="back-btn" bindtap="navigateBack">
         <text class="back-btn-text">← 返回</text>
       </button>
-      <text class="title">人员管理</text>
     </view>
   </view>
   

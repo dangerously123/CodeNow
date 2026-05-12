@@ -1,10 +1,6 @@
 <view class="container">
-  <!-- 头部 -->
-  <view class="header">
-    <view class="header-left">
-      <button class="back-btn" bindtap="goBack">← 返回</button>
-      <view class="title">入口管理</view>
-    </view>
+  <!-- 添加按钮栏 -->
+  <view class="add-bar">
     <button class="add-btn" bindtap="openAddModal">+ 添加入口</button>
   </view>
 

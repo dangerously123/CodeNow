@@ -53,6 +53,35 @@ const request = async (url, options = {}) => {
 }
 
 export const api = {
+  announcements: {
+    getAllAnnouncements: (params = {}) => {
+      let url = '/announcements/admin/all'
+      const queryParams = new URLSearchParams()
+      if (params.skip) queryParams.append('skip', params.skip)
+      if (params.limit) queryParams.append('limit', params.limit)
+      if (params.status) queryParams.append('status', params.status)
+      if (params.keyword) queryParams.append('keyword', encodeURIComponent(params.keyword))
+      const queryString = queryParams.toString()
+      if (queryString) url += `?${queryString}`
+      return request(url)
+    },
+    createAnnouncement: (data) => request('/announcements/admin', {
+      method: 'POST',
+      body: JSON.stringify(data)
+    }),
+    updateAnnouncement: (id, data) => request(`/announcements/admin/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(data)
+    }),
+    deleteAnnouncement: (id) => request(`/announcements/admin/${id}`, {
+      method: 'DELETE',
+      headers: {
+        'Content-Type': undefined
+      }
+    }),
+    getAnnouncementDetail: (id) => request(`/announcements/admin/${id}`)
+  },
+  
   auth: {
     login: (data) => request('/auth/login', { method: 'POST', body: JSON.stringify(data) }),
     register: (data) => request('/auth/register', { method: 'POST', body: JSON.stringify(data) }),

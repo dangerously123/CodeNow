@@ -82,7 +82,7 @@ Page({
       originalId: item.id,
       type: 'announcement',
       title: item.title,
-      content: item.summary || item.content,
+      content: item.content || item.summary,
       time: item.publishedAt,
       formattedTime: this.formatTime(item.publishedAt),
       authorName: item.authorName,

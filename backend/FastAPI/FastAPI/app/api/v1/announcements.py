@@ -130,17 +130,22 @@ async def create_announcement(
     return response_data
 
 
-@router.get("/admin/all", response_model=List[Dict[str, Any]])
+@router.get("/admin/all", response_model=Dict[str, Any])
 async def get_all_announcements(
     skip: int = Query(0, ge=0),
     limit: int = Query(20, ge=1, le=100),
     status: Optional[AnnouncementStatus] = Query(None),
+    keyword: Optional[str] = Query(None, description="关键词搜索"),
     db: AsyncSession = Depends(get_db)
 ):
     """获取所有公告（管理员用）"""
     # 移除认证依赖
     announcements = await announcement_service.get_all_announcements(
-        db=db, skip=skip, limit=limit, status=status
+        db=db, skip=skip, limit=limit, status=status, keyword=keyword
+    )
+    
+    total = await announcement_service.get_all_announcement_count(
+        db=db, status=status, keyword=keyword
     )
     
     result = []
@@ -153,9 +158,14 @@ async def get_all_announcements(
             "images": parse_images(announcement.images),
             "is_top": announcement.is_top,
             "status": announcement.status.value if announcement.status else None,
+            "created_at": utc_to_beijing_str(announcement.created_at),
+            "updated_at": utc_to_beijing_str(announcement.updated_at),
             "published_at": utc_to_beijing_str(announcement.published_at)
         })
-    return result
+    return {
+        "items": result,
+        "total": total
+    }
 
 
 @router.get("/admin/{announcement_id}", response_model=AnnouncementResponse)

@@ -47,30 +47,37 @@
       </el-table-column>
       <el-table-column prop="created_at" label="创建时间" width="180" />
       <el-table-column prop="updated_at" label="更新时间" width="180" />
-      <el-table-column label="操作" width="200">
+      <el-table-column label="操作" width="260" fixed="right">
         <template #default="{ row }">
-          <el-button 
-            type="text" 
-            size="small" 
-            @click="viewDetail(row)"
-          >
-            <el-icon><View /></el-icon> 查看
-          </el-button>
-          <el-button 
-            type="text" 
-            size="small" 
-            @click="openEditDialog(row)"
-          >
-            <el-icon><Edit /></el-icon> 编辑
-          </el-button>
-          <el-button 
-            type="text" 
-            size="small" 
-            @click="deleteAnnouncement(row)"
-            :disabled="row.status === 'published'"
-          >
-            <el-icon><Delete /></el-icon> 删除
-          </el-button>
+          <div class="action-buttons">
+            <el-button 
+              type="primary" 
+              size="small" 
+              @click="viewDetail(row)"
+              class="action-btn view-btn"
+              link
+            >
+              <el-icon><View /></el-icon> 查看
+            </el-button>
+            <el-button 
+              type="primary" 
+              size="small" 
+              @click="openEditDialog(row)"
+              class="action-btn edit-btn"
+              link
+            >
+              <el-icon><Edit /></el-icon> 编辑
+            </el-button>
+            <el-button 
+              type="primary" 
+              size="small" 
+              @click="deleteAnnouncement(row)"
+              class="action-btn delete-btn"
+              link
+            >
+              <el-icon><Delete /></el-icon> 删除
+            </el-button>
+          </div>
         </template>
       </el-table-column>
     </el-table>
@@ -97,12 +104,21 @@
         <el-form-item label="标题" required>
           <el-input v-model="formData.title" placeholder="请输入公告标题" />
         </el-form-item>
+        <el-form-item label="摘要">
+          <el-input v-model="formData.summary" placeholder="请输入公告摘要（可选）" />
+        </el-form-item>
         <el-form-item label="内容" required>
-          <el-textarea 
-            v-model="formData.content" 
-            placeholder="请输入公告内容" 
-            :rows="4"
-          />
+          <div class="textarea-wrapper">
+            <textarea
+              v-model="formData.content"
+              placeholder="请输入公告内容"
+              rows="6"
+              class="custom-textarea"
+            ></textarea>
+          </div>
+        </el-form-item>
+        <el-form-item label="置顶">
+          <el-switch v-model="formData.is_top" active-text="是" inactive-text="否" />
         </el-form-item>
         <el-form-item label="状态">
           <el-select v-model="formData.status">
@@ -156,7 +172,7 @@
 <script setup>
 import { ref, onMounted } from 'vue';
 import { Message, Plus, Search, View, Edit, Delete } from '@element-plus/icons-vue';
-import { ElMessage } from 'element-plus';
+import { ElMessage, ElMessageBox } from 'element-plus';
 import { api } from '../utils/api';
 
 const loading = ref(false);
@@ -173,6 +189,8 @@ const isEdit = ref(false);
 const formData = ref({
   title: '',
   content: '',
+  summary: '',
+  is_top: false,
   status: 'draft'
 });
 const detailData = ref({});
@@ -182,8 +200,8 @@ const loadAnnouncements = async () => {
   loading.value = true;
   try {
     const params = {
-      page: currentPage.value,
-      page_size: pageSize.value
+      skip: (currentPage.value - 1) * pageSize.value,
+      limit: pageSize.value
     };
     if (searchKeyword.value) {
       params.keyword = searchKeyword.value;
@@ -222,7 +240,9 @@ const openAddDialog = () => {
   editId.value = null;
   formData.value = {
     title: '',
+    summary: '',
     content: '',
+    is_top: false,
     status: 'draft'
   };
   dialogVisible.value = true;
@@ -233,7 +253,9 @@ const openEditDialog = (row) => {
   editId.value = row.id;
   formData.value = {
     title: row.title,
+    summary: row.summary || '',
     content: row.content,
+    is_top: row.is_top || false,
     status: row.status
   };
   dialogVisible.value = true;
@@ -272,12 +294,24 @@ const saveAnnouncement = async () => {
 
 const deleteAnnouncement = async (row) => {
   try {
+    await ElMessageBox.confirm(
+      `确定要删除公告"${row.title}"吗？`,
+      '删除确认',
+      {
+        confirmButtonText: '确定',
+        cancelButtonText: '取消',
+        type: 'warning',
+        confirmButtonClass: 'el-button--danger'
+      }
+    );
     await api.announcements.deleteAnnouncement(row.id);
     ElMessage.success('公告删除成功');
     loadAnnouncements();
   } catch (error) {
-    console.error('删除公告失败:', error);
-    ElMessage.error('删除公告失败');
+    if (error !== 'cancel') {
+      console.error('删除公告失败:', error);
+      ElMessage.error('删除公告失败');
+    }
   }
 };
 
@@ -351,5 +385,88 @@ onMounted(() => {
 .text-content {
   white-space: pre-wrap;
   word-break: break-all;
+}
+
+.action-buttons {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  justify-content: flex-start;
+  padding: 4px 0;
+}
+
+.action-btn {
+  font-size: 14px;
+  padding: 4px 8px;
+  min-width: 60px;
+  text-align: center;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.view-btn {
+  color: #409eff;
+}
+
+.view-btn:hover {
+  color: #66b1ff;
+  background-color: rgba(64, 158, 255, 0.1);
+}
+
+.edit-btn {
+  color: #67c23a;
+}
+
+.edit-btn:hover {
+  color: #85ce61;
+  background-color: rgba(103, 194, 58, 0.1);
+}
+
+.delete-btn {
+  color: #f56c6c;
+}
+
+.delete-btn:hover {
+  color: #f78989;
+  background-color: rgba(245, 108, 108, 0.1);
+}
+
+.delete-btn:disabled {
+  color: #ccc;
+  cursor: not-allowed;
+}
+
+.delete-btn:disabled:hover {
+  color: #ccc;
+  background-color: transparent;
+}
+
+.textarea-wrapper {
+  width: 100%;
+  margin-top: 8px;
+}
+
+.custom-textarea {
+  width: 100%;
+  min-height: 150px;
+  padding: 12px;
+  border: 1px solid #dcdfe6;
+  border-radius: 4px;
+  font-size: 14px;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  resize: vertical;
+  box-sizing: border-box;
+  transition: border-color 0.2s ease;
+}
+
+.custom-textarea:focus {
+  outline: none;
+  border-color: #409eff;
+  box-shadow: 0 0 0 2px rgba(64, 158, 255, 0.2);
+}
+
+.custom-textarea::placeholder {
+  color: #c0c4cc;
 }
 </style>

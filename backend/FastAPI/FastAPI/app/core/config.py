@@ -4,7 +4,7 @@ from typing import Optional
 
 class Settings(BaseSettings):
     # 应用配置
-    APP_NAME: str = "智慧社区服务平台"
+    APP_NAME: str = "马上办理综合服务平台"
     APP_VERSION: str = "1.0.0"
     DEBUG: bool = True
 

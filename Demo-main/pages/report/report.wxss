@@ -4,36 +4,6 @@
   padding-bottom: 100rpx;
 }
 
-.header {
-  display: flex;
-  align-items: center;
-  padding: 20rpx;
-  background-color: #fff;
-  box-shadow: 0 2rpx 10rpx rgba(0, 0, 0, 0.1);
-  margin-bottom: 20rpx;
-}
-
-.back-btn {
-  width: 60rpx;
-  height: 60rpx;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.back-icon {
-  font-size: 36rpx;
-  color: #333;
-}
-
-.header-title {
-  flex: 1;
-  font-size: 32rpx;
-  font-weight: bold;
-  text-align: center;
-  color: #333;
-}
-
 .form-section {
   background-color: #fff;
   border-radius: 10rpx;

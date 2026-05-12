@@ -1,12 +1,7 @@
 <view class="container">
-  <view class="header">
-    <view class="back-btn" bindtap="goBack">
-      <text class="back-icon">←</text>
-    </view>
-    <view class="header-title">场馆管理</view>
-    <view class="add-btn" bindtap="openAddModal">
-      <text class="add-icon">+</text>
-    </view>
+  <!-- 添加按钮栏 -->
+  <view class="add-bar">
+    <button class="add-btn" bindtap="openAddModal">+ 添加场馆</button>
   </view>
 
   <view class="content">

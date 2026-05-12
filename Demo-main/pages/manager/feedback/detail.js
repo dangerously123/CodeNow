@@ -43,6 +43,8 @@ Page({
   },
 
   onLoad(options) {
+    // 隐藏首页按钮（小房子）
+    wx.hideHomeButton();
     // 权限检查
     if (!validatePermission('/pages/manager/feedback/detail')) {
       return;

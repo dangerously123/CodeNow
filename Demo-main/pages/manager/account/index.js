@@ -53,6 +53,8 @@ Page({
   },
 
   onLoad() {
+    // 隐藏首页按钮（小房子）
+    wx.hideHomeButton();
     // 权限检查
     this.checkPermission();
   },

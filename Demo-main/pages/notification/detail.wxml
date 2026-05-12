@@ -14,7 +14,6 @@
         <text class="main-title">{{announcement.title}}</text>
         <view class="title-meta">
           <text class="publish-time">{{formatTime(announcement.published_at)}}</text>
-          <text class="author" wx:if="{{announcement.author_name}}">发布人：{{announcement.author_name}}</text>
         </view>
         <view class="top-tag" wx:if="{{announcement.is_top}}">置顶</view>
       </view>

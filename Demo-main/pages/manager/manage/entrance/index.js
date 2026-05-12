@@ -44,6 +44,8 @@ Page({
   },
 
   onLoad() {
+    // 隐藏首页按钮（小房子）
+    wx.hideHomeButton();
     this.loadEntrances();
   },
 

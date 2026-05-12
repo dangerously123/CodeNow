@@ -1,4 +1,5 @@
 {
-  "navigationStyle": "custom",
-  "navigationBarTitleText": "场馆管理"
+  "navigationBarTitleText": "场馆管理",
+  "navigationBarBackgroundColor": "#667eea",
+  "navigationBarTextStyle": "white"
 }

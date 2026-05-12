@@ -1,10 +1,8 @@
 <view class="container">
-  <view class="navbar">
-    <button class="back-btn" bindtap="goBack">
-      <text class="back-icon">←</text>
-    </button>
-    <text class="navbar-title">最新公告</text>
-    <view class="navbar-right"></view>
+  <!-- 头部操作栏 -->
+  <view class="header-bar">
+    <button class="back-btn" bindtap="goBack">← 返回</button>
+    <button class="add-btn" bindtap="showCreateModal">+ 发布公告</button>
   </view>
 
   <view class="search-area">
@@ -19,13 +17,6 @@
       />
       <button class="search-clear" wx:if="{{searchKeyword}}" bindtap="clearSearch">×</button>
     </view>
-  </view>
-
-  <view class="action-area">
-    <button class="add-btn" bindtap="showCreateModal">
-      <text class="add-icon">➕</text>
-      <text class="add-text">发布公告</text>
-    </button>
   </view>
 
   <scroll-view class="list-container" scroll-y>
