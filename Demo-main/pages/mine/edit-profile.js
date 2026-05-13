@@ -8,9 +8,12 @@ Page({
     loading: false
   },
 
-  async onLoad() {
+  async onLoad(options) {
     console.log('编辑个人信息页面加载');
     await this.loadUserInfo();
+    
+    // 获取事件通道（用于通知首页刷新）
+    this.eventChannel = this.getOpenerEventChannel?.() || null;
   },
 
   // 加载用户信息
@@ -69,14 +72,61 @@ Page({
         const tempFilePaths = res.tempFilePaths;
         console.log('选择的头像:', tempFilePaths[0]);
         
-        // 这里可以上传头像到服务器
-        // 暂时直接设置本地路径
-        this.setData({
-          'userInfo.avatarUrl': tempFilePaths[0]
-        });
+        // 上传头像到服务器
+        this.uploadAvatar(tempFilePaths[0]);
       },
       fail: (err) => {
         console.error('选择头像失败:', err);
+      }
+    });
+  },
+
+  // 上传头像到服务器
+  uploadAvatar(filePath) {
+    wx.showLoading({ title: '上传中...' });
+    
+    wx.uploadFile({
+      url: 'http://localhost:8000/api/v1/upload/image',
+      filePath: filePath,
+      name: 'file',
+      header: {
+        'Authorization': `Bearer ${wx.getStorageSync('token')}`
+      },
+      success: (res) => {
+        wx.hideLoading();
+        console.log('头像上传结果:', res.data);
+        try {
+          const result = JSON.parse(res.data);
+          if (result.success && result.data && result.data.url) {
+            this.setData({
+              'userInfo.avatarUrl': result.data.url
+            });
+            wx.showToast({
+              title: '头像上传成功',
+              icon: 'success'
+            });
+          } else {
+            console.error('头像上传失败:', result.message);
+            wx.showToast({
+              title: '头像上传失败',
+              icon: 'none'
+            });
+          }
+        } catch (e) {
+          console.error('解析上传结果失败:', e);
+          wx.showToast({
+            title: '上传失败',
+            icon: 'none'
+          });
+        }
+      },
+      fail: (err) => {
+        wx.hideLoading();
+        console.error('头像上传失败:', err);
+        wx.showToast({
+          title: '上传失败',
+          icon: 'none'
+        });
       }
     });
   },
@@ -122,14 +172,13 @@ Page({
         nickname: userInfo.nickname,
         phone: userInfo.phone
       };
-      console.log('准备更新的数据:', updateData);
       
-      // 如果有头像更新，添加头像字段
-      if (userInfo.avatarUrl && userInfo.avatarUrl.indexOf('http') === -1) {
-        // 这里可以上传头像到服务器，获取URL后再更新
-        // 暂时只更新昵称和手机号
-        console.log('检测到头像更新，暂时不处理');
+      // 如果有头像URL（已上传到服务器的），添加头像字段
+      if (userInfo.avatarUrl && userInfo.avatarUrl.indexOf('http') !== -1) {
+        updateData.avatar_url = userInfo.avatarUrl;
+        console.log('检测到头像URL，添加到更新数据:', userInfo.avatarUrl);
       }
+      console.log('准备更新的数据:', updateData);
       
       // 调用API更新用户信息
       let updatedUserInfo;
@@ -174,6 +223,17 @@ Page({
         duration: 1500
       });
       console.log('保存成功，准备返回上一页');
+      
+      // 通过事件通道通知首页刷新用户信息
+      if (this.eventChannel && typeof this.eventChannel.emit === 'function') {
+        console.log('发送用户信息更新事件');
+        this.eventChannel.emit('userInfoUpdated', updatedUserInfo);
+      } else {
+        // 如果没有事件通道，使用wx.setStorage触发首页监听
+        console.log('触发storage变化通知');
+        // 额外设置一个标志位触发监听
+        wx.setStorageSync('userInfoUpdated', Date.now());
+      }
       
       // 延迟返回上一页
       setTimeout(() => {

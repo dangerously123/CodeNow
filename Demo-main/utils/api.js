@@ -492,8 +492,8 @@ const venueApi = {
   // 更新时间配置
   updateTimeConfig: (data) => put('/venue/time-config', data, false),
   
-  // 获取工作人员被授权管理的场馆列表
-  getStaffVenues: (userId) => get('/venue/staff/venues', { user_id: userId }, true),
+  // 获取工作人员被授权管理的场馆列表（后端根据当前登录用户自动获取）
+  getStaffVenues: () => get('/venue/staff/venues', {}, true),
   
   // 工作人员更新被授权场馆的信息
   updateStaffVenue: (venueId, userId, data) => put(`/venue/staff/venue/${venueId}?user_id=${userId}`, data, false),

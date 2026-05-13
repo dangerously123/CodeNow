@@ -103,35 +103,10 @@ async def update_venue_info(
 
 @router.get("/list")
 async def get_venue_list(
-    db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(get_current_user)
+    db: AsyncSession = Depends(get_db)
 ):
-    """获取场馆列表（根据用户角色进行数据隔离）"""
-    from app.models.user import UserRole
-    from app.models.venue_staff import VenueStaff as VenueStaffRelation
-    
+    """获取所有场馆列表（无需认证）"""
     query = select(Venue).where(Venue.is_active == True)
-    
-    # 管理员、经理、主任可以查看所有场馆
-    if current_user.role in [UserRole.admin, UserRole.manager, UserRole.director]:
-        pass  # 不限制
-    # 场馆工作人员只能查看自己授权的场馆
-    elif current_user.role == UserRole.staff_venue:
-        # 查询该工作人员授权的场馆ID列表
-        venue_staff_query = select(VenueStaffRelation.venue_id).where(
-            VenueStaffRelation.staff_id == current_user.id
-        )
-        venue_staff_result = await db.execute(venue_staff_query)
-        authorized_venue_ids = [row[0] for row in venue_staff_result.all()]
-        
-        if authorized_venue_ids:
-            query = query.filter(Venue.id.in_(authorized_venue_ids))
-        else:
-            return []
-    # 其他角色只能查看公开场馆信息
-    else:
-        pass  # 不限制，允许其他用户查看场馆基本信息
-    
     result = await db.execute(query)
     venues = result.scalars().all()
     
@@ -885,56 +860,22 @@ async def get_staff_venues(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
-    """获取工作人员被授权管理的场馆列表"""
+    """获取工作人员被授权管理的场馆列表（数据隔离：未授权用户看不到任何场馆）"""
     try:
-        # 使用认证后的用户ID，不再接受用户传递的user_id参数
         user_id = current_user.id
         print(f"get_staff_venues called with user_id={user_id}, current_user.role={current_user.role}")
         
         # 查询该工作人员关联的所有场馆（使用venue_staff_relation关联表）
-        venue_ids = []
-        try:
-            relation_query = text("SELECT venue_id FROM venue_staff_relation WHERE staff_id = :user_id")
-            relation_result = await db.execute(relation_query, {"user_id": user_id})
-            venue_ids = [row[0] for row in relation_result.all()]
-        except Exception as e:
-            print(f"Error querying venue_staff_relation: {e}")
-            print("Table may not exist, returning all venues as fallback")
+        relation_query = text("SELECT venue_id FROM venue_staff_relation WHERE staff_id = :user_id")
+        relation_result = await db.execute(relation_query, {"user_id": user_id})
+        venue_ids = [row[0] for row in relation_result.all()]
         
         print(f"Found {len(venue_ids)} venue IDs for staff {user_id}")
         
-        # 如果没有找到关联记录，返回所有场馆作为默认授权（用于测试目的）
+        # 如果没有授权场馆，返回空列表（数据隔离：未授权用户不应看到任何场馆）
         if not venue_ids:
-            print("No venue relations found, returning all venues as fallback")
-            all_venues_result = await db.execute(select(Venue).where(Venue.is_active == True))
-            all_venues = all_venues_result.scalars().all()
-            venues = []
-            for venue in all_venues:
-                venues.append({
-                    "id": venue.id,
-                    "name": venue.name,
-                    "venue_type": venue.venue_type,
-                    "address": venue.address,
-                    "phone": venue.phone,
-                    "description": venue.description,
-                    "capacity": venue.capacity,
-                    "open_time_mon": venue.open_time_mon.strftime("%H:%M:%S") if venue.open_time_mon else "09:00:00",
-                    "close_time_mon": venue.close_time_mon.strftime("%H:%M:%S") if venue.close_time_mon else "21:00:00",
-                    "open_time_tue": venue.open_time_tue.strftime("%H:%M:%S") if venue.open_time_tue else "09:00:00",
-                    "close_time_tue": venue.close_time_tue.strftime("%H:%M:%S") if venue.close_time_tue else "21:00:00",
-                    "open_time_wed": venue.open_time_wed.strftime("%H:%M:%S") if venue.open_time_wed else "09:00:00",
-                    "close_time_wed": venue.close_time_wed.strftime("%H:%M:%S") if venue.close_time_wed else "21:00:00",
-                    "open_time_thu": venue.open_time_thu.strftime("%H:%M:%S") if venue.open_time_thu else "09:00:00",
-                    "close_time_thu": venue.close_time_thu.strftime("%H:%M:%S") if venue.close_time_thu else "21:00:00",
-                    "open_time_fri": venue.open_time_fri.strftime("%H:%M:%S") if venue.open_time_fri else "09:00:00",
-                    "close_time_fri": venue.close_time_fri.strftime("%H:%M:%S") if venue.close_time_fri else "21:00:00",
-                    "open_time_sat": venue.open_time_sat.strftime("%H:%M:%S") if venue.open_time_sat else "09:00:00",
-                    "close_time_sat": venue.close_time_sat.strftime("%H:%M:%S") if venue.close_time_sat else "21:00:00",
-                    "open_time_sun": venue.open_time_sun.strftime("%H:%M:%S") if venue.open_time_sun else "09:00:00",
-                    "close_time_sun": venue.close_time_sun.strftime("%H:%M:%S") if venue.close_time_sun else "21:00:00"
-                })
-            print(f"Returning {len(venues)} venues as fallback")
-            return venues
+            print("No venue relations found, returning empty list")
+            return []
         
         venues = []
         for venue_id in venue_ids:

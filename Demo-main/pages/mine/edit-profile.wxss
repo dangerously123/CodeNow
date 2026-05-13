@@ -2,49 +2,16 @@
 .container {
   min-height: 100vh;
   background-color: #f8f9fa;
-  padding-bottom: 20rpx;
+  padding-bottom: 40rpx;
 }
 
-/* 头部 */
-.header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  height: 88rpx;
-  background-color: #007AFF;
-  padding: 0 32rpx;
-  color: white;
-}
-
-.header-left {
-  width: 88rpx;
-  height: 88rpx;
-  display: flex;
-  align-items: center;
-  justify-content: flex-start;
-}
-
-.back-icon {
+/* 页面标题 */
+.page-title {
   font-size: 36rpx;
-  font-weight: bold;
-}
-
-.header-title {
-  font-size: 32rpx;
   font-weight: 600;
-}
-
-.header-right {
-  width: 88rpx;
-  height: 88rpx;
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-}
-
-.save-btn {
-  font-size: 28rpx;
-  font-weight: 500;
+  color: #333;
+  padding: 32rpx;
+  text-align: center;
 }
 
 /* 表单区域 */
@@ -134,4 +101,22 @@
 
 .upload-btn:hover {
   background-color: #e0e0e0;
+}
+
+/* 保存区域 */
+.save-section {
+  padding: 32rpx;
+}
+
+.save-section .save-btn {
+  width: 100%;
+  height: 88rpx;
+  background-color: #007AFF;
+  color: white;
+  font-size: 32rpx;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8rpx;
 }

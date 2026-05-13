@@ -2,7 +2,15 @@
   <!-- 用户信息卡片 -->
   <view class="user-card">
     <view class="user-info">
-      <view class="avatar">👤</view>
+      <view class="avatar-wrapper">
+        <image 
+          wx:if="{{userInfo.avatarUrl}}" 
+          class="avatar-image" 
+          src="{{userInfo.avatarUrl}}" 
+          mode="aspectFill"
+        />
+        <view wx:else class="avatar">👤</view>
+      </view>
       <view class="user-detail">
         <view class="user-name">
           <input 

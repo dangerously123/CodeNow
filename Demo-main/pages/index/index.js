@@ -40,6 +40,26 @@ Page({
     await this.loadHomeData();
     // 连接公告WebSocket
     this.connectAnnouncementSocket();
+    
+    // 监听本地存储变化，实现实时更新
+    this.setupStorageListener();
+  },
+
+  // 设置本地存储监听器
+  setupStorageListener() {
+    // 监听storage变化
+    try {
+      wx.onStorageChange((res) => {
+        console.log('Storage变化:', res.key, res.newValue);
+        // 如果用户信息或更新标志位变化，刷新页面数据
+        if (res.key === 'userInfo' || res.key === 'userInfoUpdated') {
+          console.log('用户信息已更新，刷新首页');
+          this.loadHomeData();
+        }
+      });
+    } catch (error) {
+      console.error('设置storage监听器失败:', error);
+    }
   },
 
   // 初始化显示的服务（最多显示4个）
@@ -134,11 +154,8 @@ Page({
 
   async onShow() {
     console.log('首页显示');
-    // 检查缓存是否过期（5分钟）
-    const now = Date.now();
-    if (now - this.data.cache.lastUpdateTime > 5 * 60 * 1000 || !this.data.cache.data) {
-      await this.loadHomeData();
-    }
+    // 每次显示页面时都刷新用户信息，确保实时更新
+    await this.loadHomeData();
   },
 
   // 检查登录状态
@@ -186,10 +203,22 @@ Page({
       // 最多显示3条公告
       const displayedAnnouncements = allAnnouncements.slice(0, 3);
       
+      // 获取本地存储的用户信息，确保显示最新的头像和昵称
+      const storedUserInfo = wx.getStorageSync('userInfo') || {};
+      
+      // 合并用户信息：优先使用本地存储的最新数据
+      const userInfo = {
+        ...homeData.user,
+        ...storedUserInfo,
+        // 字段名归一化
+        avatar_url: storedUserInfo.avatarUrl || storedUserInfo.avatar_url || homeData.user?.avatar_url,
+        nickname: storedUserInfo.nickname || storedUserInfo.name || homeData.user?.nickname || homeData.user?.name
+      };
+      
       // 更新页面数据 - 使用新的数据结构
       this.setData({
         appInfo: homeData.app_info || {},
-        user: homeData.user || {},
+        user: userInfo,
         coreServices: coreServices,
         announcements: displayedAnnouncements,
         allAnnouncements: allAnnouncements,
@@ -203,9 +232,19 @@ Page({
       });
     } catch (error) {
       console.error('加载首页数据失败:', error);
+      
+      // 使用本地存储的用户信息作为后备
+      const storedUserInfo = wx.getStorageSync('userInfo') || {};
+      const userInfo = {
+        avatar_url: storedUserInfo.avatarUrl || storedUserInfo.avatar_url,
+        nickname: storedUserInfo.nickname || storedUserInfo.name || '住户',
+        role_display: storedUserInfo.role_display || '住户'
+      };
+      
       this.setData({ 
         loading: false,
-        announcements: []
+        announcements: [],
+        user: userInfo
       });
 
       // 不使用模拟数据，显示空列表

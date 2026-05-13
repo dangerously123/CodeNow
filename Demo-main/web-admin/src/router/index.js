@@ -181,7 +181,7 @@ const router = createRouter({
     {
       path: '/system/settings',
       name: 'system-settings',
-      component: () => import('../views/HomeView.vue'),
+      component: () => import('../views/SystemSettingsView.vue'),
       meta: { requiresAuth: true, permission: 'system_settings' }
     },
     {
@@ -199,7 +199,7 @@ const router = createRouter({
     {
       path: '/system/backup',
       name: 'system-backup',
-      component: () => import('../views/HomeView.vue'),
+      component: () => import('../views/SystemSettingsView.vue'),
       meta: { requiresAuth: true, permission: 'data_backup' }
     },
     {

@@ -216,6 +216,17 @@ export const api = {
     getActions: () => request('/audit-logs/actions/list'),
   },
   
+  backup: {
+    getBackupList: () => request('/backup/list'),
+    createBackup: () => request('/backup/create', { method: 'POST' }),
+    deleteBackup: (filename) => request(`/backup/delete/${encodeURIComponent(filename)}`, { method: 'DELETE' }),
+    getAutoBackupSettings: () => request('/backup/auto-backup/settings'),
+    updateAutoBackupSettings: (settings) => request('/backup/auto-backup/settings', {
+      method: 'PUT',
+      body: JSON.stringify(settings)
+    })
+  },
+  
   reservations: {
     getReservations: (params = {}) => {
       let url = '/reservations'

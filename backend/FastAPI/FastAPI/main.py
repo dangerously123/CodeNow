@@ -9,7 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.database import init_db, get_db
 from app.core.config import settings
-from app.api.v1 import auth, feedbacks, notifications, announcements, home, staff, manager, orders, db_health, users, roles, audit_logs, problem_feedbacks, reservations, restaurant, venue, upload, venue_types, venue_staff, port_switch, maintenance, food_safety, permission, statistics, entrances
+from app.api.v1 import auth, feedbacks, notifications, announcements, home, staff, manager, orders, db_health, users, roles, audit_logs, problem_feedbacks, reservations, restaurant, venue, upload, venue_types, venue_staff, port_switch, maintenance, food_safety, permission, statistics, entrances, data_backup
 from app.core.websocket_manager import connection_manager
 from app.api.deps import get_current_user
 from app.models.user import User
@@ -100,6 +100,7 @@ app.include_router(maintenance.router, prefix="/api/v1/maintenance", tags=["物�
 app.include_router(permission.router, prefix="/api/v1/permission", tags=["权限管理"])
 app.include_router(statistics.router, prefix="/api/v1/statistics", tags=["数据统计"])
 app.include_router(entrances.router, prefix="/api/v1/entrances", tags=["入口管理"])
+app.include_router(data_backup.router, prefix="/api/v1/backup", tags=["数据备份"])
 
 
 @app.get("/")

@@ -5,8 +5,9 @@ Page({
   data: {
     // 用户信息
     userInfo: {
-      name: '张主任',
-      role: 'director'
+      name: '管理员',
+      role: 'manager',
+      avatarUrl: ''
     },
     // 工作人员列表
     staffList: [],
@@ -36,6 +37,30 @@ Page({
     this.loadUserInfo();
     // 权限检查
     this.checkPermission();
+    
+    // 监听本地存储变化，实现实时更新
+    this.setupStorageListener();
+  },
+  
+  onShow() {
+    // 每次显示页面时刷新用户信息
+    this.loadUserInfo();
+  },
+  
+  // 设置本地存储监听器
+  setupStorageListener() {
+    try {
+      wx.onStorageChange((res) => {
+        console.log('Storage变化:', res.key, res.newValue);
+        // 如果用户信息或更新标志位变化，刷新用户信息
+        if (res.key === 'userInfo' || res.key === 'userInfoUpdated') {
+          console.log('用户信息已更新，刷新管理页面');
+          this.loadUserInfo();
+        }
+      });
+    } catch (error) {
+      console.error('设置storage监听器失败:', error);
+    }
   },
 
   // 权限检查
@@ -81,7 +106,8 @@ Page({
       const res = await authApi.getProfile();
       this.setData({
         'userInfo.name': res.nickname || res.name || '管理员',
-        'userInfo.role': res.role || 'manager'
+        'userInfo.role': res.role || 'manager',
+        'userInfo.avatarUrl': res.avatar_url || res.avatarUrl || ''
       });
     } catch (error) {
       console.error('加载用户信息失败:', error);
@@ -90,7 +116,8 @@ Page({
       if (userInfo) {
         this.setData({
           'userInfo.name': userInfo.nickname || userInfo.name || '管理员',
-          'userInfo.role': userInfo.role || 'manager'
+          'userInfo.role': userInfo.role || 'manager',
+          'userInfo.avatarUrl': userInfo.avatar_url || userInfo.avatarUrl || ''
         });
       }
     }

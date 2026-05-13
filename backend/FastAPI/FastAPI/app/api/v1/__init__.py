@@ -1,5 +1,5 @@
 from fastapi import APIRouter
-from app.api.v1 import auth, home, staff, manager, announcements, feedbacks, notifications, orders, db_health, users, problem_feedbacks, reservations, restaurant, upload, venue, venue_types, venue_staff, food_safety, permission, statistics, entrances
+from app.api.v1 import auth, home, staff, manager, announcements, feedbacks, notifications, orders, db_health, users, problem_feedbacks, reservations, restaurant, upload, venue, venue_types, venue_staff, food_safety, permission, statistics, entrances, data_backup, audit_logs
 
 api_router = APIRouter()
 
@@ -25,3 +25,5 @@ api_router.include_router(food_safety.router, prefix="/food-safety", tags=["食�
 api_router.include_router(permission.router, prefix="/permission", tags=["权限管理"])
 api_router.include_router(statistics.router, prefix="/statistics", tags=["数据统计"])
 api_router.include_router(entrances.router, prefix="/entrances", tags=["入口管理"])
+api_router.include_router(data_backup.router, prefix="/backup", tags=["数据备份"])
+api_router.include_router(audit_logs.router, prefix="/audit-logs", tags=["审计日志"])

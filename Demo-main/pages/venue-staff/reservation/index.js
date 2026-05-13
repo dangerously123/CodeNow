@@ -33,17 +33,16 @@ Page({
       console.log('userInfo.id:', userInfo?.id);
       console.log('token exists:', !!token);
       
-      // 检查用户信息，支持 id, employee_id, phone 作为用户标识
-      if (!userInfo || (!userInfo.id && !userInfo.employee_id && !userInfo.phone)) {
-        console.log('userInfo is invalid - missing user identifier');
+      // 检查用户信息和token
+      if (!userInfo || !token) {
+        console.log('userInfo or token is invalid');
         wx.showToast({ title: '请先登录', icon: 'none' });
         return;
       }
 
-      // 使用 id 优先，其次使用 employee_id 或 phone
-      const userId = userInfo.id || userInfo.employee_id || userInfo.phone;
-      console.log('Calling venueApi.getStaffVenues with user_id:', userId);
-      const response = await venueApi.getStaffVenues(userId);
+      // 调用API获取授权场馆（后端会根据当前登录用户自动获取）
+      console.log('Calling venueApi.getStaffVenues');
+      const response = await venueApi.getStaffVenues();
       
       console.log('getStaffVenues response:', response);
       console.log('response type:', typeof response);
@@ -88,13 +87,12 @@ Page({
         return;
       }
       
-      // 获取所有授权场馆的类型
+      // 获取所有授权场馆的类型（用于模拟数据）
       const authorizedTypes = venueTypes.map(v => v.venue_type);
       console.log('授权场馆类型列表:', authorizedTypes);
       
-      // 构建查询参数
+      // 构建查询参数（后端会根据当前用户自动获取授权场馆列表）
       const params = {
-        service_types: authorizedTypes.join(','),
         status: 'confirmed,pending,completed,cancelled'
       };
       
@@ -109,7 +107,7 @@ Page({
       
       let allReservations = [];
       
-      // 优先调用真实API
+      // 优先调用真实API（后端已实现数据隔离，只返回当前用户授权场馆的预约）
       try {
         const response = await reservationApi.getStaffVenueReservations(params);
         console.log('真实API响应数据:', response);

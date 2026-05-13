@@ -6,7 +6,13 @@
   <!-- 个人信息卡片 -->
   <view class="profile-card">
     <view class="avatar-container">
-      <view class="avatar">
+      <image 
+        wx:if="{{userInfo.avatarUrl}}" 
+        class="avatar-image" 
+        src="{{userInfo.avatarUrl}}" 
+        mode="aspectFill"
+      />
+      <view wx:else class="avatar">
         <text class="avatar-text">{{userInfo.name ? userInfo.name.charAt(0) : '用'}}</text>
       </view>
     </view>

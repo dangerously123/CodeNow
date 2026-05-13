@@ -24,17 +24,17 @@ logger = logging.getLogger(__name__)
 
 def check_admin_permission(user: User):
     """检查用户是否有管理员权限"""
-    if user.role not in [UserRole.admin]:
+    if user.role not in [UserRole.admin, UserRole.manager, UserRole.director, UserRole.reception]:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="无权访问，仅系统管理员可用"
+            detail="无权访问，仅管理员可用"
         )
 
 
 @router.get("/", response_model=Dict[str, Any])
 async def get_audit_logs(
     action: Optional[str] = Query(None, description="操作类型"),
-    resource_type: Optional[str] = Query(None, description="资源类型"),
+    resource_type: Optional[str] = Query(None, description="资源类型/模块"),
     username: Optional[str] = Query(None, description="操作人"),
     start_time: Optional[str] = Query(None, description="开始时间"),
     end_time: Optional[str] = Query(None, description="结束时间"),
@@ -54,7 +54,7 @@ async def get_audit_logs(
         query = query.where(AuditLog.action == action)
     
     if resource_type:
-        query = query.where(AuditLog.resource_type == resource_type)
+        query = query.where(AuditLog.module == resource_type)
     
     if username:
         query = query.where(AuditLog.username.like(f"%{username}%"))
@@ -86,7 +86,7 @@ async def get_audit_logs(
     if action:
         total_query = total_query.where(AuditLog.action == action)
     if resource_type:
-        total_query = total_query.where(AuditLog.resource_type == resource_type)
+        total_query = total_query.where(AuditLog.module == resource_type)
     if username:
         total_query = total_query.where(AuditLog.username.like(f"%{username}%"))
     if start_time:
@@ -111,7 +111,7 @@ async def get_audit_logs(
     result = await db.execute(query)
     logs = result.scalars().all()
     
-    # 构建返回数据
+    # 构建返回数据（匹配数据库字段）
     log_list = []
     for log in logs:
         log_list.append({
@@ -119,13 +119,13 @@ async def get_audit_logs(
             "user_id": log.user_id,
             "username": log.username,
             "action": log.action,
-            "resource_type": log.resource_type,
-            "resource_id": log.resource_id,
-            "resource_name": log.resource_name,
-            "old_value": log.old_value,
-            "new_value": log.new_value,
+            "resource_type": log.module,
+            "resource_id": log.target_id,
+            "resource_name": log.target_name,
+            "old_value": None,
+            "new_value": log.detail,
             "ip_address": log.ip_address,
-            "user_agent": log.user_agent,
+            "user_agent": None,
             "created_at": log.created_at.isoformat() if log.created_at else None
         })
     
@@ -158,13 +158,13 @@ async def get_audit_log_detail(
         "user_id": log.user_id,
         "username": log.username,
         "action": log.action,
-        "resource_type": log.resource_type,
-        "resource_id": log.resource_id,
-        "resource_name": log.resource_name,
-        "old_value": log.old_value,
-        "new_value": log.new_value,
+        "resource_type": log.module,
+        "resource_id": log.target_id,
+        "resource_name": log.target_name,
+        "old_value": None,
+        "new_value": log.detail,
         "ip_address": log.ip_address,
-        "user_agent": log.user_agent,
+        "user_agent": None,
         "created_at": log.created_at.isoformat() if log.created_at else None
     }
 
