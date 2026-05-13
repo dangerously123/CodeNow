@@ -108,6 +108,20 @@
           </view>
         </view>
 
+        <!-- 回复记录 -->
+        <view class="comment-section" wx:if="{{item.comments && item.comments.length > 0}}">
+          <view class="comment-section-title">回复记录</view>
+          <view class="comment-list">
+            <view class="comment-item" wx:for="{{item.comments}}" wx:for-item="comment" wx:key="id">
+              <view class="comment-header">
+                <text class="comment-user">{{comment.user_nickname || comment.username || '管理员'}}</text>
+                <text class="comment-time">{{comment.created_at}}</text>
+              </view>
+              <view class="comment-content">{{comment.content}}</view>
+            </view>
+          </view>
+        </view>
+
         <!-- 展开后的操作按钮区域 -->
         <view class="detail-actions" wx:if="{{item.detailActions && item.detailActions.length > 0}}">
           <view class="detail-actions-title">操作</view>
@@ -121,7 +135,7 @@
               data-action="{{action}}"
               data-id="{{item.id}}"
             >
-              <text class="btn-icon">{{action.icon === 'check' || action.icon === 'user-add' ? '✓' : action.icon === 'close' ? '✕' : action.icon === 'share' || action.icon === 'swap' ? '↗' : action.icon === 'bell' ? '🔔' : action.icon === 'eye' ? '👁' : '•'}}</text>
+              <text class="btn-icon">{{action.icon === 'check' || action.icon === 'user-add' ? '✓' : action.icon === 'close' ? '✕' : action.icon === 'share' || action.icon === 'swap' ? '↗' : action.icon === 'bell' ? '🔔' : action.icon === 'eye' ? '👁' : action.icon === 'message' ? '💬' : '•'}}</text>
               <view class="btn-content">
                 <text class="btn-label">{{action.label}}</text>
                 <text class="btn-desc" wx:if="{{action.description}}">{{action.description}}</text>

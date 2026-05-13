@@ -1,12 +1,4 @@
 <view class="container">
-  <!-- 顶部导航 -->
-  <view class="header">
-    <view class="back-btn" bindtap="goBack">
-      <text class="back-icon">←</text>
-    </view>
-    <view class="header-title">工单详情</view>
-  </view>
-
   <!-- 加载状态 -->
   <view wx:if="{{loading}}" class="loading-container">
     <view class="loading-spinner"></view>
@@ -104,25 +96,6 @@
                 </view>
               </view>
             </view>
-          </view>
-        </view>
-      </view>
-    </view>
-
-    <!-- 处理时间轴 -->
-    <view class="timeline-section">
-      <view class="section-header">
-        <text class="section-icon">⏰</text>
-        <text class="section-label">处理进度</text>
-      </view>
-      <view class="timeline">
-        <view wx:for="{{timeline}}" wx:key="index" class="timeline-item">
-          <view class="timeline-dot"></view>
-          <view class="timeline-line" wx:if="{{index < timeline.length - 1}}"></view>
-          <view class="timeline-content">
-            <view class="timeline-title">{{item.title}}</view>
-            <view class="timeline-description">{{item.description}}</view>
-            <view class="timeline-time">{{item.timestamp}}</view>
           </view>
         </view>
       </view>

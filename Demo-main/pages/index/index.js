@@ -62,11 +62,13 @@ Page({
     }
   },
 
-  // 初始化显示的服务（最多显示4个）
+  // 初始化显示的服务（只显示指定的三个服务）
   initDisplayServices() {
     const { lifeServices } = this.data;
-    // 最多显示4个服务
-    const displayServices = lifeServices.slice(0, 4);
+    // 只显示预约服务、物业维修、放心食安三个服务
+    const displayServices = lifeServices.filter(item => 
+      ['reservation', 'maintenance', 'food_safety'].includes(item.id)
+    );
     this.setData({ displayServices });
   },
 

@@ -1,5 +1,5 @@
 // 引入 API
-const { managerApi, authApi, userApi } = require('../../../utils/api');
+const { managerApi, authApi, userApi, permissionApi } = require('../../../utils/api');
 
 Page({
   data: {
@@ -24,6 +24,10 @@ Page({
     settingsList: [
       { id: 1, name: '消息通知', icon: '🔔', value: '已开启' }
     ],
+    // 模块权限配置
+    modulePermissions: {
+      function_management: true
+    },
     // 编辑状态
     editing: false,
     // 加载状态
@@ -37,6 +41,8 @@ Page({
     this.loadUserInfo();
     // 权限检查
     this.checkPermission();
+    // 加载模块权限配置
+    this.loadModulePermissions();
     
     // 监听本地存储变化，实现实时更新
     this.setupStorageListener();
@@ -135,6 +141,23 @@ Page({
     }
   },
 
+  // 加载模块权限配置
+  async loadModulePermissions() {
+    try {
+      const res = await permissionApi.getModulePermissions();
+      this.setData({
+        modulePermissions: res || { function_management: true }
+      });
+      console.log('模块权限配置:', this.data.modulePermissions);
+    } catch (error) {
+      console.error('加载模块权限配置失败:', error);
+      // 失败时使用默认配置（显示功能管理模块）
+      this.setData({
+        modulePermissions: { function_management: true }
+      });
+    }
+  },
+
   // 菜单点击
   onMenuTap(e) {
     const item = e.currentTarget.dataset.item;
@@ -222,58 +245,18 @@ Page({
     });
   },
 
-  // 切换编辑模式
+  // 跳转到个人信息页面
   toggleEdit() {
-    this.setData({ editing: !this.data.editing });
-  },
-
-  // 处理昵称输入
-  handleNicknameInput(e) {
-    this.setData({
-      'userInfo.name': e.detail.value
+    wx.navigateTo({
+      url: '/pages/manager/manage/profile/index',
+      fail: (error) => {
+        console.error('跳转到个人信息页面失败:', error);
+        wx.showToast({
+          title: '页面不存在',
+          icon: 'none'
+        });
+      }
     });
-  },
-
-  // 保存用户信息
-  async saveUserInfo() {
-    const { userInfo } = this.data;
-    
-    if (!userInfo.name || userInfo.name.trim() === '') {
-      wx.showToast({
-        title: '请输入昵称',
-        icon: 'none'
-      });
-      return;
-    }
-
-    this.setData({ loading: true });
-
-    try {
-      // 调用API更新用户信息
-      await userApi.updateUserInfo({
-        nickname: userInfo.name
-      });
-
-      // 更新本地存储
-      const storedUserInfo = wx.getStorageSync('userInfo');
-      storedUserInfo.nickname = userInfo.name;
-      wx.setStorageSync('userInfo', storedUserInfo);
-
-      wx.showToast({
-        title: '保存成功',
-        icon: 'success'
-      });
-
-      this.setData({ editing: false });
-    } catch (error) {
-      console.error('保存失败:', error);
-      wx.showToast({
-        title: '保存失败，请重试',
-        icon: 'none'
-      });
-    } finally {
-      this.setData({ loading: false });
-    }
   },
 
 });

@@ -22,40 +22,13 @@ async def create_problem_feedback(
     feedback_data: ProblemFeedbackCreate,
     db: AsyncSession = Depends(get_db)
 ):
-    """创建问题反馈"""
-    # 暂时移除权限检查，允许无认证访问
-    # 模拟一个用户ID
+    """创建问题反馈（公开接口，不需要认证）"""
+    # 使用默认用户ID（预设的管理员/住户账号）
     user_id = 1
-    
-    # 检查用户是否存在，如果不存在则创建一个默认用户
-    from sqlalchemy import select
-    from app.models.user import User, UserRole, UserStatus
-    from app.core.security import get_password_hash
-    
-    query = select(User).where(User.id == user_id)
-    result = await db.execute(query)
-    user = result.scalar_one_or_none()
-    
-    if not user:
-        # 创建默认用户
-        user = User(
-            id=user_id,
-            username=f"user{user_id}",
-            password_hash=get_password_hash("123456"),
-            nickname="住户",
-            phone="13800138000",
-            role=UserRole.resident,
-            status=UserStatus.active,
-            is_active=True,
-            binding_completed=True
-        )
-        db.add(user)
-        await db.commit()
-        await db.refresh(user)
     
     feedback = await problem_feedback_service.create_feedback(
         db=db,
-        user_id=user.id,
+        user_id=user_id,
         feedback_data=feedback_data
     )
     return feedback
@@ -206,16 +179,12 @@ async def get_problem_feedback_timeline(
 async def add_problem_feedback_comment(
     feedback_id: int,
     comment_data: ProblemFeedbackCommentCreate,
-    db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(get_current_active_user)
+    db: AsyncSession = Depends(get_db)
 ):
-    """添加评论/留言"""
-    # 暂时移除权限检查，允许无认证访问
-    # 模拟一个用户ID
+    """添加评论/留言（公开接口，不需要认证）"""
+    # 默认使用管理员用户ID
     user_id = 1
     
-    # 管理员和所有工作人员可以为所有问题反馈添加评论
-    # 这里我们假设所有访问者都是工作人员
     feedback = await problem_feedback_service.get_feedback_by_id(
         db, feedback_id
     )
@@ -226,14 +195,14 @@ async def add_problem_feedback_comment(
         )
     
     comment = await problem_feedback_service.add_comment(
-        db, feedback_id, current_user.id, comment_data.content, comment_data.media_urls
+        db, feedback_id, user_id, comment_data.content, comment_data.media_urls
     )
     
     return ProblemFeedbackCommentResponse(
         id=comment.get("id"),
         user_id=comment.get("user_id"),
-        user_nickname=current_user.nickname,
-        user_avatar=current_user.avatar_url,
+        user_nickname="管理员",
+        user_avatar=None,
         content=comment.get("content"),
         media_urls=comment.get("media_urls"),
         comment_type=comment.get("comment_type"),

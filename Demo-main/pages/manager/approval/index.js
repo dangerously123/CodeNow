@@ -1,5 +1,6 @@
 // 引入 API
-const { managerApi } = require('../../../utils/api');
+const { managerApi, feedbackApi } = require('../../../utils/api');
+const { post } = require('../../../utils/request');
 
 Page({
   data: {
@@ -155,6 +156,40 @@ Page({
             locationDisplay = item.public_area_name;
           }
           
+          // 获取后端返回的操作列表
+          const existingActions = item.actions || [];
+          const existingDetailActions = item.detail_actions || item.actions || [];
+          
+          // 查看详情按钮（所有状态都显示）
+          const viewAction = {
+            id: 'view',
+            label: '查看详情',
+            description: '查看完整工单信息',
+            icon: 'eye',
+            type: 'primary'
+          };
+          
+          // 回复按钮（所有状态都显示）
+          const replyAction = {
+            id: 'reply',
+            label: '回复',
+            description: '回复用户反馈',
+            icon: 'message',
+            type: 'primary'
+          };
+          
+          // 确保查看详情和回复按钮始终存在
+          const hasViewAction = existingDetailActions.some(a => a.id === 'view');
+          const hasReplyAction = existingDetailActions.some(a => a.id === 'reply');
+          
+          let updatedDetailActions = [...existingDetailActions];
+          if (!hasViewAction) {
+            updatedDetailActions.push(viewAction);
+          }
+          if (!hasReplyAction) {
+            updatedDetailActions.push(replyAction);
+          }
+          
           return {
             ...item,
             // 使用转换后的媒体文件列表
@@ -171,8 +206,8 @@ Page({
             // 使用 room 字段优先的位置显示文本
             locationDisplay: locationDisplay || '未填写位置',
             // 确保 actions 和 detail_actions 存在
-            actions: item.actions || [],
-            detailActions: item.detail_actions || item.actions || []
+            actions: existingActions,
+            detailActions: updatedDetailActions
           };
       });
 
@@ -218,13 +253,17 @@ Page({
   // 获取状态显示文本
   getStatusDisplay(status) {
     const statusMap = {
-      'submitted': '已提交',
+      'submitted': '待派单',
       'pending': '待审批',
       'assigned': '已派单',
       'processing': '处理中',
       'pending_review': '待审核',
       'completed': '已完成',
-      'rejected': '已驳回'
+      'rejected': '已驳回',
+      'waiting': '待接单',
+      'reviewing': '待验收',
+      'resolved': '已解决',
+      'closed': '已关闭'
     };
     return statusMap[status] || status;
   },
@@ -382,6 +421,15 @@ Page({
       const res = await managerApi.getApprovalDetail(feedbackId);
       console.log('工单详情:', res);
       
+      // 加载评论数据
+      let comments = [];
+      try {
+        comments = await feedbackApi.getFeedbackComments(feedbackId);
+        console.log('工单评论:', comments);
+      } catch (error) {
+        console.error('加载评论失败:', error);
+      }
+      
       // 更新当前问题的详情数据
       const feedbackList = this.data.feedbackList.map(item => {
         if (item.id === feedbackId) {
@@ -391,6 +439,8 @@ Page({
             ...item, 
             // 合并详情数据
             ...res,
+            // 添加评论数据
+            comments: comments,
             // 优先使用列表接口返回的 actions，如果没有则使用详情接口的
             actions: existingActions.length > 0 ? existingActions : (res.actions || res.availableActions || [])
           };
@@ -456,21 +506,64 @@ Page({
       case 'reassign':
         this.handleReassign(action);
         break;
+      case 'reply':
+        this.handleReply(action);
+        break;
       case 'view':
       case 'eye':
-        // 处理查看操作，加载并展开工单详情
-        this.loadFeedbackDetail(feedbackId);
-        // 展开卡片
-        const feedbackList = this.data.feedbackList.map(item => {
-          if (item.id === feedbackId) {
-            return { ...item, expanded: true };
+        // 处理查看操作，跳转到工单详情页面
+        wx.navigateTo({
+          url: `/pages/feedback-detail/feedback-detail?id=${feedbackId}`,
+          success: () => {
+            console.log('成功跳转到工单详情页面');
+          },
+          fail: (err) => {
+            console.error('跳转工单详情页面失败:', err);
+            wx.showToast({
+              title: '跳转失败',
+              icon: 'none'
+            });
           }
-          return { ...item, expanded: false };
         });
-        this.setData({ feedbackList });
         break;
       default:
         wx.showToast({ title: '未知操作', icon: 'none' });
+    }
+  },
+
+  // 处理回复操作
+  handleReply(action) {
+    this.setData({
+      showActionModal: true,
+      currentAction: action,
+      rejectReason: '',
+      modalTitle: action.label || '回复'
+    });
+  },
+
+  // 确认回复
+  async confirmReply() {
+    if (!this.data.rejectReason.trim()) {
+      wx.showToast({ title: '请输入回复内容', icon: 'none' });
+      return;
+    }
+
+    try {
+      wx.showLoading({ title: '发送中...' });
+      const response = await managerApi.approvalAction(
+        this.data.currentFeedbackId,
+        'reply',
+        { content: this.data.rejectReason }
+      );
+      console.log('回复操作响应:', response);
+      wx.hideLoading();
+      wx.showToast({ title: '回复成功', icon: 'success' });
+      this.closeActionModal();
+      this.loadApprovalList();
+    } catch (error) {
+      console.error('回复操作失败:', error);
+      wx.hideLoading();
+      wx.showToast({ title: '操作失败', icon: 'none' });
     }
   },
 
@@ -575,32 +668,40 @@ Page({
     this.setData({ rejectReason: e.detail.value });
   },
 
-  // 确认驳回
+  // 确认操作（驳回或回复）
   async confirmReject() {
+    const action = this.data.currentAction;
+    const actionId = action.id;
+    
     if (!this.data.rejectReason.trim()) {
-      wx.showToast({ title: '请输入驳回原因', icon: 'none' });
+      const placeholder = actionId === 'reply' ? '请输入回复内容' : '请输入驳回原因';
+      wx.showToast({ title: placeholder, icon: 'none' });
       return;
     }
 
     try {
       wx.showLoading({ title: '处理中...' });
-      console.log('驳回操作参数:', {
-        feedbackId: this.data.currentFeedbackId,
-        action: 'reject',
-        reason: this.data.rejectReason
-      });
-      const response = await managerApi.approvalAction(
-        this.data.currentFeedbackId, 
-        'reject', 
-        { reason: this.data.rejectReason }
-      );
-      console.log('驳回操作响应:', response);
-      wx.hideLoading();
-      wx.showToast({ title: '已驳回', icon: 'success' });
+      
+      if (actionId === 'reply') {
+        // 回复操作使用评论接口（管理员接口，不需要认证）
+        await feedbackApi.addComment(this.data.currentFeedbackId, this.data.rejectReason);
+        wx.hideLoading();
+        wx.showToast({ title: '回复成功', icon: 'success' });
+      } else {
+        // 驳回操作使用审批接口
+        await managerApi.approvalAction(
+          this.data.currentFeedbackId,
+          'reject',
+          { reason: this.data.rejectReason }
+        );
+        wx.hideLoading();
+        wx.showToast({ title: '已驳回', icon: 'success' });
+      }
+      
       this.closeActionModal();
       this.loadApprovalList();
     } catch (error) {
-      console.error('驳回操作失败:', error);
+      console.error('操作失败:', error);
       wx.hideLoading();
       wx.showToast({ title: '操作失败', icon: 'none' });
     }

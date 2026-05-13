@@ -121,7 +121,7 @@
 <script setup>
 import { ref, onMounted } from 'vue';
 import { Plus, Search, Edit, Delete } from '@element-plus/icons-vue';
-import { ElMessage } from 'element-plus';
+import { ElMessage, ElMessageBox } from 'element-plus';
 import { api } from '../utils/api';
 
 const loading = ref(false);
@@ -259,12 +259,24 @@ const saveEntrance = async () => {
 
 const deleteEntrance = async (row) => {
   try {
+    await ElMessageBox.confirm(
+      '确定删除此入口？',
+      '删除确认',
+      {
+        confirmButtonText: '确定',
+        cancelButtonText: '取消',
+        type: 'warning',
+        confirmButtonClass: 'el-button--danger'
+      }
+    );
     await api.manager.deleteEntrance(row.id);
     ElMessage.success('入口删除成功');
     loadEntrances();
   } catch (error) {
-    console.error('删除入口失败:', error);
-    ElMessage.error('删除入口失败');
+    if (error !== 'cancel') {
+      console.error('删除入口失败:', error);
+      ElMessage.error('删除入口失败');
+    }
   }
 };
 

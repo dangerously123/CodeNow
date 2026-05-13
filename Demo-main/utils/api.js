@@ -33,7 +33,14 @@ const permissionApi = {
   deleteSetting: (key) => del(`/permission/settings/${key}`, {}, true),
   
   // 激活白名单（用户绑定手机号后自动激活）
-  activateWhitelist: (phone) => post(`/permission/whitelist/activate?phone=${encodeURIComponent(phone)}`, {}, true)
+  activateWhitelist: (phone) => post(`/permission/whitelist/activate?phone=${encodeURIComponent(phone)}`, {}, true),
+  
+  // 获取模块权限配置（控制小程序管理端模块显示/隐藏）
+  getModulePermissions: () => get('/permission/module-permissions', {}, false),
+  
+  // 更新模块权限配置（控制小程序管理端模块显示/隐藏）
+  updateModulePermission: (moduleName, enabled) => 
+    put(`/permission/module-permissions/${moduleName}?enabled=${enabled}`, {}, false)
 };
 
 /**

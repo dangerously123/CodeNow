@@ -113,7 +113,8 @@
         "manage/venue-staff/index",
         "manage/venue-type/index",
         "manage/venue/index",
-        "manage/entrance/index"
+        "manage/entrance/index",
+        "manage/profile/index"
       ]
     },
     {

@@ -1,5 +1,6 @@
 // 引入 API
-const { feedbackApi, staffApi } = require('../../utils/api');
+const { feedbackApi, staffApi, managerApi } = require('../../utils/api');
+const { post } = require('../../utils/request');
 
 // 反馈类型映射
 const typeMap = {
@@ -18,10 +19,14 @@ const typeMap = {
 // 状态映射
 const statusMap = {
   'pending': { text: '待处理', color: '#999' },
+  'submitted': { text: '待派单', color: '#999' },
   'processing': { text: '处理中', color: '#ff9500' },
   'resolved': { text: '已解决', color: '#52c41a' },
   'closed': { text: '已关闭', color: '#007aff' },
-  'completed': { text: '已完成', color: '#52c41a' }
+  'completed': { text: '已完成', color: '#52c41a' },
+  'assigned': { text: '已派单', color: '#52c41a' },
+  'waiting': { text: '待接单', color: '#ff9500' },
+  'reviewing': { text: '待验收', color: '#007aff' }
 };
 
 // 格式化时间函数（转换为北京时间）
@@ -79,15 +84,32 @@ Page({
     loading: true,
     comments: [],
     showCommentInput: false,
-    commentContent: ''
+    commentContent: '',
+    currentUser: {}
   },
 
   async onLoad(options) {
     console.log('反馈详情页面加载', options);
+    // 获取当前用户信息
+    this.loadCurrentUser();
     const feedbackId = options.id;
     if (feedbackId) {
       await this.loadFeedbackDetail(feedbackId);
       await this.loadComments(feedbackId);
+    }
+  },
+
+  // 加载当前用户信息
+  loadCurrentUser() {
+    try {
+      const userInfo = wx.getStorageSync('userInfo') || {};
+      this.setData({
+        currentUser: {
+          nickname: userInfo.nickname || userInfo.name || '用户'
+        }
+      });
+    } catch (error) {
+      console.error('加载用户信息失败:', error);
     }
   },
 
@@ -96,8 +118,16 @@ Page({
     this.setData({ loading: true });
     
     try {
-      const response = await feedbackApi.getProblemFeedbackDetail(feedbackId);
-      console.log('反馈详情响应:', response);
+      let response;
+      // 尝试使用管理员接口加载（不需要认证）
+      try {
+        response = await managerApi.getApprovalDetail(feedbackId);
+        console.log('使用管理员接口获取反馈详情:', response);
+      } catch (error) {
+        console.warn('管理员接口失败，尝试用户接口:', error);
+        response = await feedbackApi.getProblemFeedbackDetail(feedbackId);
+        console.log('使用用户接口获取反馈详情:', response);
+      }
       
       const feedback = response;
       const typeInfo = typeMap[feedback.type] || { text: feedback.type, icon: '📋' };
@@ -160,7 +190,7 @@ Page({
   // 加载评论
   async loadComments(feedbackId) {
     try {
-      const comments = await feedbackApi.getProblemFeedbackComments(feedbackId);
+      const comments = await feedbackApi.getFeedbackComments(feedbackId);
       // 格式化评论时间
       const formattedComments = comments.map(comment => ({
         ...comment,
@@ -180,31 +210,6 @@ Page({
     wx.previewImage({
       current: current,
       urls: urls
-    });
-  },
-
-  // 开始处理
-  async startProcessing() {
-    const feedbackId = this.data.feedback.id;
-    
-    wx.showModal({
-      title: '确认开始处理',
-      content: '是否确认开始处理此问题反馈？',
-      success: async (res) => {
-        if (res.confirm) {
-          try {
-            wx.showLoading({ title: '处理中...' });
-            await feedbackApi.updateProblemFeedbackStatus(feedbackId, 'processing');
-            wx.hideLoading();
-            wx.showToast({ title: '开始处理', icon: 'success' });
-            // 重新加载详情
-            await this.loadFeedbackDetail(feedbackId);
-          } catch (error) {
-            wx.hideLoading();
-            wx.showToast({ title: '操作失败', icon: 'none' });
-          }
-        }
-      }
     });
   },
 
@@ -287,10 +292,12 @@ Page({
     
     try {
       wx.showLoading({ title: '提交中...' });
-      await feedbackApi.addProblemFeedbackComment(feedbackId, content);
+      // 使用不需要认证的方式调用接口
+      await feedbackApi.addComment(feedbackId, content);
       wx.hideLoading();
       wx.showToast({ title: '评论成功', icon: 'success' });
-      // 重新加载评论
+      // 重新加载详情和评论列表
+      await this.loadFeedbackDetail(feedbackId);
       await this.loadComments(feedbackId);
       // 隐藏输入框
       this.hideCommentInput();

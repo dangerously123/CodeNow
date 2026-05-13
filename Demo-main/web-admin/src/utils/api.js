@@ -79,7 +79,23 @@ export const api = {
         'Content-Type': undefined
       }
     }),
-    getAnnouncementDetail: (id) => request(`/announcements/admin/${id}`)
+    getAnnouncementDetail: (id) => request(`/announcements/admin/${id}`),
+    uploadImage: (file) => {
+      const formData = new FormData()
+      formData.append('file', file)
+      return fetch(`${BASE_URL}/upload/image`, {
+        method: 'POST',
+        body: formData,
+        headers: {
+          'Authorization': `Bearer ${getToken()}`
+        }
+      }).then(response => {
+        if (!response.ok) {
+          return response.json().then(err => Promise.reject(err))
+        }
+        return response.json()
+      })
+    }
   },
   
   auth: {

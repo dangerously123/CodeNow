@@ -1,12 +1,4 @@
 <view class="container">
-  <!-- 顶部导航 -->
-  <view class="header">
-    <view class="back-btn" bindtap="goBack">
-      <text class="back-icon">←</text>
-    </view>
-    <view class="header-title">反馈详情</view>
-  </view>
-
   <!-- 加载状态 -->
   <view wx:if="{{loading}}" class="loading-state">
     <view class="loading-spinner"></view>
@@ -38,10 +30,6 @@
               <text class="type-icon">{{feedback.typeIcon}}</text>
               <text>{{feedback.typeText}}</text>
             </view>
-          </view>
-          <view class="info-item">
-            <text class="info-label">优先级</text>
-            <text class="info-value" style="color: {{feedback.priorityColor}}">{{feedback.priorityText}}</text>
           </view>
         </view>
         <view class="info-row">
@@ -116,26 +104,32 @@
     </view>
 
     <!-- 处理信息 -->
-    <view class="section" wx:if="{{feedback.assigneeId || feedback.solution}}">
+    <view class="section" wx:if="{{feedback.assigneeId || feedback.solution || feedback.assignedAt || feedback.completedAt}}">
       <view class="section-header">
         <text class="section-title">处理信息</text>
       </view>
       <view class="section-content">
-        <view class="info-row" wx:if="{{feedback.assigneeId}}">
-          <text class="info-label">处理人员</text>
-          <text class="info-value">ID: {{feedback.assigneeId}}</text>
-        </view>
-        <view class="info-row" wx:if="{{feedback.assignedAt}}">
-          <text class="info-label">分配时间</text>
-          <text class="info-value">{{feedback.assignedAt}}</text>
+        <view class="info-row">
+          <view class="info-item" wx:if="{{feedback.assignedAt}}">
+            <text class="info-label">分配时间</text>
+            <text class="info-value">{{feedback.assignedAt}}</text>
+          </view>
+          <view class="info-item" wx:if="{{feedback.completedAt}}">
+            <text class="info-label">完成时间</text>
+            <text class="info-value">{{feedback.completedAt}}</text>
+          </view>
         </view>
         <view class="info-row" wx:if="{{feedback.solution}}">
-          <text class="info-label">解决方案</text>
-          <text class="info-value solution">{{feedback.solution}}</text>
+          <view class="info-item full-width">
+            <text class="info-label">解决方案</text>
+            <text class="info-value solution">{{feedback.solution}}</text>
+          </view>
         </view>
-        <view class="info-row" wx:if="{{feedback.completedAt}}">
-          <text class="info-label">完成时间</text>
-          <text class="info-value">{{feedback.completedAt}}</text>
+        <view class="info-row" wx:if="{{feedback.assigneeId}}">
+          <view class="info-item full-width">
+            <text class="info-label">处理人员</text>
+            <text class="info-value">ID: {{feedback.assigneeId}}</text>
+          </view>
         </view>
       </view>
     </view>
@@ -169,7 +163,7 @@
       <view class="section-content">
         <view class="comment-item" wx:for="{{comments}}" wx:key="index">
           <view class="comment-header">
-            <text class="comment-user">工作人员</text>
+            <text class="comment-user">{{item.user_nickname || item.username || currentUser.nickname || '用户'}}</text>
             <text class="comment-time">{{item.created_at}}</text>
           </view>
           <view class="comment-content">
@@ -199,7 +193,6 @@
 
     <!-- 处理按钮 -->
     <view class="action-buttons">
-      <button wx:if="{{feedback.status === 'pending' || feedback.status === 'processing'}}" class="action-btn primary" bindtap="startProcessing">开始处理</button>
       <button wx:if="{{feedback.status === 'processing'}}" class="action-btn success" bindtap="completeProcessing">完成处理</button>
       <button wx:if="{{feedback.status === 'resolved'}}" class="action-btn secondary" bindtap="closeFeedback">关闭反馈</button>
     </view>

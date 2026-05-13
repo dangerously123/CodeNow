@@ -119,18 +119,21 @@
     <el-dialog
       v-model="detailDialogVisible"
       title="工单详情"
-      width="520px"
+      width="600px"
       destroy-on-close
       :close-on-click-modal="false"
       class="detail-dialog"
     >
       <div v-loading="loadingDetail" class="dialog-content">
         <div class="detail-section">
-          <h4 class="section-title">基本信息</h4>
           <div class="info-grid">
             <div class="info-item">
               <label>工单编号</label>
               <span>{{ detailData.feedback_no || detailData.id || '-' }}</span>
+            </div>
+            <div class="info-item">
+              <label>状态</label>
+              <span>{{ getStatusText(detailData.status) || '-' }}</span>
             </div>
             <div class="info-item">
               <label>工单标题</label>
@@ -141,26 +144,6 @@
               <span>{{ getTypeText(detailData.type) || '-' }}</span>
             </div>
             <div class="info-item">
-              <label>详细位置</label>
-              <span>{{ detailData.location_display || detailData.location || detailData.building || '-' }}</span>
-            </div>
-            <div class="info-item full-width">
-              <label>问题描述</label>
-              <span class="text-content">{{ detailData.description || detailData.problem_description || '-' }}</span>
-            </div>
-            <div class="info-item">
-              <label>联系电话</label>
-              <span>{{ detailData.contact_phone || detailData.phone || '-' }}</span>
-            </div>
-            <div class="info-item">
-              <label>优先级</label>
-              <el-tag :type="getStatusType(detailData.priority)" size="small">{{ detailData.priority === 'high' ? '高' : detailData.priority === 'medium' ? '中' : detailData.priority === 'low' ? '低' : '-' }}</el-tag>
-            </div>
-            <div class="info-item">
-              <label>状态</label>
-              <el-tag :type="getStatusType(detailData.status)" size="small">{{ getStatusText(detailData.status) || '-' }}</el-tag>
-            </div>
-            <div class="info-item">
               <label>创建时间</label>
               <span>{{ formatDateTime(detailData.created_at) || '-' }}</span>
             </div>
@@ -168,23 +151,49 @@
         </div>
 
         <div class="detail-section">
-          <h4 class="section-title">处理流程</h4>
-          <div class="mini-timeline">
-            <div 
-              v-for="(item, index) in timelineList" 
+          <h4 class="section-title">报修信息</h4>
+          <div class="info-grid">
+            <div class="info-item">
+              <label>房号信息</label>
+              <span>{{ detailData.room_number || detailData.house_number || detailData.room || (detailData.building && detailData.unit && detailData.room ? `${detailData.building}-${detailData.unit}-${detailData.room}` : '-') }}</span>
+            </div>
+            <div class="info-item">
+              <label>联系电话</label>
+              <span>{{ detailData.contact_phone || detailData.phone || '-' }}</span>
+            </div>
+            <div class="info-item">
+              <label>预约时间</label>
+              <span>{{ formatDateTime(detailData.appointment_time) || formatDateTime(detailData.repair_time) || '-' }}</span>
+            </div>
+            <div class="info-item">
+              <label>入口信息</label>
+              <span>{{ detailData.entrance_info || detailData.entrance || '-' }}</span>
+            </div>
+            <div class="info-item">
+              <label>详细位置</label>
+              <span>{{ detailData.location_display || detailData.location || detailData.building || '-' }}</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="detail-section">
+          <h4 class="section-title">问题描述</h4>
+          <div class="description-content">
+            {{ detailData.description || detailData.problem_description || '-' }}
+          </div>
+        </div>
+
+        <div class="detail-section" v-if="getImages(detailData).length > 0">
+          <h4 class="section-title">上传图片</h4>
+          <div class="image-preview-list">
+            <img 
+              v-for="(img, index) in getImages(detailData)" 
               :key="index" 
-              class="timeline-item"
-            >
-              <div class="timeline-dot" :class="getStatusType(item.status)"></div>
-              <div class="timeline-body">
-                <div class="timeline-title">{{ item.title }}</div>
-                <div class="timeline-desc">{{ item.description }}</div>
-                <div class="timeline-meta">{{ item.timestamp }} <span v-if="item.operator">| {{ item.operator }}</span></div>
-              </div>
-            </div>
-            <div v-if="timelineList.length === 0" class="empty-timeline">
-              <el-empty description="暂无处理记录" :image-size="40" />
-            </div>
+              :src="img" 
+              :alt="`图片${index + 1}`"
+              class="preview-image"
+              @click="previewImage(img)"
+            />
           </div>
         </div>
       </div>
@@ -322,7 +331,6 @@ const loading = ref(false);
 const detailDialogVisible = ref(false);
 const loadingDetail = ref(false);
 const detailData = ref({});
-const timelineList = ref([]);
 
 // 过滤条件
 const filterForm = ref({
@@ -404,11 +412,113 @@ const handleCurrentChange = (current) => {
 };
 
 // 查看详情
-const viewDetail = (feedback) => {
-  detailData.value = feedback;
-  detailDialogVisible.value = true;
-  // 生成处理流程时间线
-  timelineList.value = generateTimeline(feedback);
+const viewDetail = async (feedback) => {
+  loadingDetail.value = true;
+  try {
+    // 调用详情接口获取完整数据（包含图片）
+    const response = await api.problemFeedbacks.getProblemFeedbackDetail(feedback.id);
+    console.log('详情接口返回数据:', response);
+    console.log('media_files字段:', response.media_files);
+    detailData.value = response;
+  } catch (error) {
+    console.error('获取详情失败:', error);
+    detailData.value = feedback;
+  } finally {
+    loadingDetail.value = false;
+    detailDialogVisible.value = true;
+  }
+};
+
+// 获取图片列表（兼容多种数据格式）
+const getImages = (data) => {
+  if (!data) return [];
+  
+  // 优先从 media_files 获取（后端返回的标准格式）
+  if (data.media_files && Array.isArray(data.media_files)) {
+    console.log('处理media_files:', data.media_files);
+    const images = data.media_files
+      .filter(item => item && item.file_url && item.file_url.trim())
+      .map(item => {
+        let fileUrl = item.file_url.trim();
+        console.log('原始fileUrl:', fileUrl);
+        // 如果URL包含localhost:8000，提取相对路径（用于开发环境代理）
+        if (fileUrl.includes('localhost:8000')) {
+          console.log('包含localhost:8000');
+          const match = fileUrl.match(/http:\/\/localhost:8000(\/.*)/);
+          if (match) {
+            return match[1];
+          }
+        }
+        // 如果URL包含完整域名，提取相对路径
+        if (fileUrl.startsWith('http://') || fileUrl.startsWith('https://')) {
+          console.log('是完整URL');
+          const urlObj = new URL(fileUrl);
+          const pathname = urlObj.pathname;
+          // 如果是临时域名(tmp)或本地域名，提取文件名并添加/uploads前缀
+          if (urlObj.hostname === 'tmp' || urlObj.hostname === 'localhost') {
+            const filename = pathname.split('/').pop();
+            if (filename) {
+              console.log('是临时域名，添加/uploads前缀');
+              return `/uploads/${filename}`;
+            }
+          }
+          return pathname;
+        }
+        // 如果URL是相对路径且不以/uploads开头，添加/uploads前缀
+        if (fileUrl) {
+          if (fileUrl.startsWith('/uploads')) {
+            console.log('已包含/uploads前缀');
+            return fileUrl;
+          } else if (fileUrl.startsWith('/')) {
+            console.log('以/开头，添加/uploads前缀');
+            return `/uploads${fileUrl}`;
+          } else {
+            console.log('不以/开头，添加/uploads/前缀');
+            return `/uploads/${fileUrl}`;
+          }
+        }
+        return '';
+      }).filter(Boolean);
+    
+    // 调试：打印实际的图片URL
+    console.log('最终图片URL列表:', images);
+    return images;
+  }
+  
+  // 兼容 images 字段（前端旧格式）
+  if (data.images && Array.isArray(data.images)) {
+    return data.images.filter(img => {
+      if (!img) return false;
+      // 过滤掉无效的占位符
+      return !img.startsWith('data:image') && !img.startsWith('blob:') && img.trim();
+    }).map(img => {
+      let trimmedImg = img.trim();
+      if (trimmedImg.includes('localhost:8000')) {
+        const match = trimmedImg.match(/http:\/\/localhost:8000(\/.*)/);
+        if (match) {
+          return match[1];
+        }
+      }
+      if (trimmedImg.startsWith('http://') || trimmedImg.startsWith('https://')) {
+        const urlObj = new URL(trimmedImg);
+        return urlObj.pathname;
+      }
+      return trimmedImg.startsWith('/') ? trimmedImg : `/${trimmedImg}`;
+    });
+  }
+  
+  return [];
+};
+
+// 预览图片
+const previewImage = (imgUrl) => {
+  if (imgUrl) {
+    const img = new Image();
+    img.src = imgUrl;
+    const previewWindow = window.open('', '_blank');
+    previewWindow.document.write(`<html><body style="margin:0;display:flex;justify-content:center;align-items:center;height:100vh;background:#000;"><img src="${imgUrl}" style="max-width:90%;max-height:90%;"/></body></html>`);
+    previewWindow.document.close();
+  }
 };
 
 // 生成处理流程时间线
@@ -563,7 +673,7 @@ onMounted(() => {
 
 .detail-dialog :deep(.el-dialog__body) {
   padding: 20px;
-  max-height: 65vh;
+  max-height: 70vh;
   overflow-y: auto;
 }
 
@@ -574,9 +684,10 @@ onMounted(() => {
 }
 
 .detail-dialog .detail-section {
-  background: #f8fafc;
-  border-radius: 10px;
-  padding: 18px;
+  background: #ffffff;
+  border-radius: 8px;
+  padding: 16px;
+  border: 1px solid #e2e8f0;
 }
 
 .detail-dialog .section-title {
@@ -600,24 +711,25 @@ onMounted(() => {
   gap: 6px;
 }
 
-.detail-dialog .info-item.full-width {
-  grid-column: span 2;
-}
-
 .detail-dialog .info-item label {
-  font-size: 14px;
+  font-size: 13px;
   color: #64748b;
 }
 
 .detail-dialog .info-item span {
-  font-size: 15px;
+  font-size: 14px;
   color: #1e293b;
+  font-weight: 500;
 }
 
-.detail-dialog .info-item .text-content {
+.detail-dialog .description-content {
   font-size: 15px;
   color: #475569;
-  line-height: 1.6;
+  line-height: 1.7;
+  padding: 12px;
+  background: #f8fafc;
+  border-radius: 6px;
+  border: 1px solid #e2e8f0;
 }
 
 .detail-dialog .mini-timeline {
@@ -693,5 +805,28 @@ onMounted(() => {
 .detail-dialog .detail-btn {
   padding: 8px 24px;
   font-size: 15px;
+}
+
+.detail-dialog .image-preview-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.detail-dialog .preview-image {
+  width: 120px;
+  height: 120px;
+  object-fit: cover;
+  border-radius: 8px;
+  cursor: pointer;
+  border: 2px solid #e2e8f0;
+  transition: all 0.3s ease;
+}
+
+.detail-dialog .preview-image:hover {
+  border-color: #667eea;
+  transform: scale(1.05);
+  box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
 }
 </style>

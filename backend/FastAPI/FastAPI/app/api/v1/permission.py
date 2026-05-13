@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException, status, File, UploadFile
+from fastapi import APIRouter, Depends, HTTPException, status, File, UploadFile, Query
 from starlette.responses import StreamingResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, insert, update, delete
@@ -412,3 +412,75 @@ async def delete_setting(
     await db.delete(setting)
     await db.commit()
     return BaseResponse(code=200, message="删除成功")
+
+
+# ========== 功能模块权限控制 ==========
+
+@router.get("/module-permissions", response_model=BaseResponse)
+async def get_module_permissions(
+    db: AsyncSession = Depends(get_db)
+):
+    """
+    获取功能模块权限配置（用于控制小程序管理端模块的显示/隐藏）
+    """
+    result = await db.execute(select(SystemSettings))
+    settings = result.scalars().all()
+    
+    # 默认配置
+    module_permissions = {
+        "function_management": True  # 功能管理模块是否显示
+    }
+    
+    # 从数据库加载配置
+    for setting in settings:
+        if setting.key == "module_function_management_enabled":
+            module_permissions["function_management"] = setting.value.lower() == "true"
+    
+    return BaseResponse(code=200, message="success", data=module_permissions)
+
+
+@router.put("/module-permissions/{module_name}", response_model=BaseResponse)
+async def update_module_permission(
+    module_name: str,
+    enabled: bool = Query(..., description="是否启用该模块"),
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_active_user)
+):
+    """
+    更新功能模块权限配置（控制小程序管理端模块的显示/隐藏）
+    - module_name: 模块名称（如 function_management）
+    - enabled: 是否启用显示
+    """
+    if current_user.role not in ["manager", "admin"]:
+        raise HTTPException(status_code=403, detail="无权操作")
+    
+    # 验证模块名称
+    valid_modules = ["function_management"]
+    if module_name not in valid_modules:
+        raise HTTPException(status_code=400, detail=f"无效的模块名称，可选值: {valid_modules}")
+    
+    # 更新或创建配置
+    setting_key = f"module_{module_name}_enabled"
+    result = await db.execute(select(SystemSettings).where(SystemSettings.key == setting_key))
+    setting = result.scalars().first()
+    
+    if setting:
+        setting.value = "true" if enabled else "false"
+    else:
+        new_setting = SystemSettings(
+            key=setting_key,
+            value="true" if enabled else "false",
+            description=f"{module_name}模块显示权限"
+        )
+        db.add(new_setting)
+    
+    await db.commit()
+    
+    return BaseResponse(
+        code=200, 
+        message="更新成功",
+        data={
+            "module_name": module_name,
+            "enabled": enabled
+        }
+    )

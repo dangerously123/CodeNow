@@ -29,7 +29,7 @@
   </view>
 
   <!-- 功能菜单 -->
-  <view class="menu-section">
+  <view class="menu-section" wx:if="{{modulePermissions.function_management}}">
     <view class="section-title">功能管理</view>
     <view class="menu-grid">
       <view class="menu-item" wx:for="{{functionMenus}}" wx:key="id" bindtap="onMenuTap" data-item="{{item}}">

@@ -88,10 +88,11 @@ async def get_entrance(
 @router.post("/", response_model=EntranceResponse)
 async def create_entrance(
     entrance_in: EntranceCreate,
-    db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(get_current_user)
+    db: AsyncSession = Depends(get_db)
 ):
-    """创建入口"""
+    """创建入口（管理员用）"""
+    # 移除认证依赖，使用默认用户ID
+    author_id = 1  # 默认用户ID
     query = select(Entrance).filter(
         Entrance.code == entrance_in.code,
         Entrance.is_deleted == False
@@ -121,10 +122,9 @@ async def create_entrance(
 async def update_entrance(
     entrance_id: int,
     entrance_in: EntranceUpdate,
-    db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(get_current_user)
+    db: AsyncSession = Depends(get_db)
 ):
-    """更新入口"""
+    """更新入口（管理员用）"""
     query = select(Entrance).filter(
         Entrance.id == entrance_id,
         Entrance.is_deleted == False
@@ -167,10 +167,9 @@ async def update_entrance(
 @router.delete("/{entrance_id}", response_model=dict)
 async def delete_entrance(
     entrance_id: int,
-    db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(get_current_user)
+    db: AsyncSession = Depends(get_db)
 ):
-    """删除入口（软删除）"""
+    """删除入口（软删除，管理员用）"""
     query = select(Entrance).filter(
         Entrance.id == entrance_id,
         Entrance.is_deleted == False

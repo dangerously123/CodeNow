@@ -1,0 +1,114 @@
+/* 编辑个人信息页面样式 */
+.container {
+  min-height: 100vh;
+  background-color: #f8f9fa;
+  padding-bottom: 40rpx;
+}
+
+.page-title {
+  font-size: 36rpx;
+  font-weight: 600;
+  color: #333;
+  padding: 32rpx;
+  text-align: center;
+}
+
+.form-section {
+  margin-top: 20rpx;
+  background-color: white;
+  border-radius: 16rpx;
+  padding: 0 32rpx;
+  box-shadow: 0 2rpx 8rpx rgba(0, 0, 0, 0.05);
+}
+
+.form-item {
+  display: flex;
+  align-items: center;
+  height: 120rpx;
+  border-bottom: 1rpx solid #f0f0f0;
+}
+
+.form-item:last-child {
+  border-bottom: none;
+}
+
+.form-label {
+  width: 140rpx;
+  font-size: 28rpx;
+  color: #333;
+}
+
+.form-input {
+  flex: 1;
+  position: relative;
+}
+
+.form-input input {
+  width: 100%;
+  font-size: 28rpx;
+  color: #333;
+  padding: 0;
+}
+
+.form-input input:disabled {
+  color: #999;
+}
+
+.phone-tip {
+  position: absolute;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 24rpx;
+  color: #999;
+}
+
+.avatar-upload {
+  display: flex;
+  align-items: center;
+  gap: 32rpx;
+}
+
+.avatar {
+  width: 120rpx;
+  height: 120rpx;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.upload-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8rpx;
+  padding: 16rpx;
+  background-color: #f0f0f0;
+  border-radius: 8rpx;
+  cursor: pointer;
+}
+
+.upload-icon {
+  font-size: 32rpx;
+}
+
+.upload-text {
+  font-size: 24rpx;
+  color: #666;
+}
+
+.save-section {
+  padding: 32rpx;
+}
+
+.save-section .save-btn {
+  width: 100%;
+  height: 88rpx;
+  background-color: #007AFF;
+  color: white;
+  font-size: 32rpx;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8rpx;
+}

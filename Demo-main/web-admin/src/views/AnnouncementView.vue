@@ -38,6 +38,14 @@
     >
       <el-table-column prop="title" label="标题" />
       <el-table-column prop="content" label="内容" show-overflow-tooltip />
+      <el-table-column prop="images" label="图片" width="120">
+        <template #default="{ row }">
+          <span v-if="row.images && row.images.length > 0" class="image-count">
+            {{ row.images.length }}张图片
+          </span>
+          <span v-else class="no-image">-</span>
+        </template>
+      </el-table-column>
       <el-table-column prop="status" label="状态" width="100">
         <template #default="{ row }">
           <el-tag :type="row.status === 'published' ? 'success' : 'warning'">
@@ -97,7 +105,7 @@
     <el-dialog
       v-model="dialogVisible"
       :title="isEdit ? '编辑公告' : '新增公告'"
-      width="500px"
+      width="600px"
       :close-on-click-modal="false"
     >
       <el-form :model="formData" label-width="80px">
@@ -115,6 +123,36 @@
               rows="6"
               class="custom-textarea"
             ></textarea>
+          </div>
+        </el-form-item>
+        <el-form-item label="图片">
+          <div class="image-upload">
+            <div class="image-list">
+              <div 
+                v-for="(image, index) in formData.images" 
+                :key="index" 
+                class="image-item"
+              >
+                <img :src="image" alt="图片" class="image-preview" @click="previewImage(image)" />
+                <span class="image-delete" @click="removeImage(index)">×</span>
+              </div>
+              <div 
+                class="image-upload-btn" 
+                @click="triggerFileInput"
+                v-if="formData.images.length < 9"
+              >
+                <el-icon class="upload-icon"><Plus /></el-icon>
+                <span>上传图片</span>
+              </div>
+            </div>
+            <input 
+              type="file" 
+              id="imageUpload" 
+              class="file-input" 
+              accept="image/*" 
+              multiple
+              @change="handleImageUpload"
+            />
           </div>
         </el-form-item>
         <el-form-item label="置顶">
@@ -136,12 +174,25 @@
     <el-dialog
       v-model="detailVisible"
       title="公告详情"
-      width="500px"
+      width="600px"
     >
       <div class="detail-content">
         <div class="detail-item">
           <label>标题</label>
           <span>{{ detailData.title }}</span>
+        </div>
+        <div class="detail-item" v-if="detailData.images && detailData.images.length > 0">
+          <label>图片</label>
+          <div class="detail-images">
+            <img 
+              v-for="(image, index) in detailData.images" 
+              :key="index" 
+              :src="image" 
+              alt="图片" 
+              class="detail-image"
+              @click="previewImage(image)"
+            />
+          </div>
         </div>
         <div class="detail-item">
           <label>内容</label>
@@ -166,13 +217,20 @@
         <el-button @click="detailVisible = false">关闭</el-button>
       </template>
     </el-dialog>
+
+    <el-image-viewer 
+      v-if="previewImageVisible" 
+      :url-list="previewImages" 
+      :on-close="previewImageVisible = false"
+      :initial-index="previewIndex"
+    />
   </div>
 </template>
 
 <script setup>
 import { ref, onMounted } from 'vue';
 import { Message, Plus, Search, View, Edit, Delete } from '@element-plus/icons-vue';
-import { ElMessage, ElMessageBox } from 'element-plus';
+import { ElMessage, ElMessageBox, ElImageViewer } from 'element-plus';
 import { api } from '../utils/api';
 
 const loading = ref(false);
@@ -190,11 +248,16 @@ const formData = ref({
   title: '',
   content: '',
   summary: '',
+  images: [],
   is_top: false,
   status: 'draft'
 });
 const detailData = ref({});
 const editId = ref(null);
+
+const previewImageVisible = ref(false);
+const previewImages = ref([]);
+const previewIndex = ref(0);
 
 const loadAnnouncements = async () => {
   loading.value = true;
@@ -242,6 +305,7 @@ const openAddDialog = () => {
     title: '',
     summary: '',
     content: '',
+    images: [],
     is_top: false,
     status: 'draft'
   };
@@ -255,10 +319,48 @@ const openEditDialog = (row) => {
     title: row.title,
     summary: row.summary || '',
     content: row.content,
+    images: row.images || [],
     is_top: row.is_top || false,
     status: row.status
   };
   dialogVisible.value = true;
+};
+
+const triggerFileInput = () => {
+  document.getElementById('imageUpload').click();
+};
+
+const handleImageUpload = async (event) => {
+  const files = event.target.files;
+  if (!files || files.length === 0) return;
+
+  const uploadPromises = Array.from(files).map(async (file) => {
+    try {
+      const result = await api.announcements.uploadImage(file);
+      if (result.success && result.data?.url) {
+        return result.data.url;
+      }
+    } catch (error) {
+      console.error('上传图片失败:', error);
+      ElMessage.error('图片上传失败');
+    }
+    return null;
+  });
+
+  const uploadedUrls = (await Promise.all(uploadPromises)).filter(url => url);
+  formData.value.images = [...formData.value.images, ...uploadedUrls];
+  event.target.value = '';
+};
+
+const removeImage = (index) => {
+  formData.value.images.splice(index, 1);
+};
+
+const previewImage = (imageUrl) => {
+  const images = formData.value.images.length > 0 ? formData.value.images : (detailData.value.images || []);
+  previewImages.value = images;
+  previewIndex.value = images.indexOf(imageUrl);
+  previewImageVisible.value = true;
 };
 
 const viewDetail = (row) => {
@@ -468,5 +570,107 @@ onMounted(() => {
 
 .custom-textarea::placeholder {
   color: #c0c4cc;
+}
+
+.image-count {
+  color: #409eff;
+  font-size: 12px;
+}
+
+.no-image {
+  color: #999;
+  font-size: 12px;
+}
+
+.image-upload {
+  margin-top: 8px;
+}
+
+.image-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.image-item {
+  position: relative;
+  width: 100px;
+  height: 100px;
+}
+
+.image-preview {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.image-delete {
+  position: absolute;
+  top: -8px;
+  right: -8px;
+  width: 24px;
+  height: 24px;
+  background-color: #f56c6c;
+  color: white;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  font-size: 16px;
+  z-index: 10;
+}
+
+.image-upload-btn {
+  width: 100px;
+  height: 100px;
+  border: 2px dashed #d9d9d9;
+  border-radius: 4px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: border-color 0.2s ease;
+}
+
+.image-upload-btn:hover {
+  border-color: #409eff;
+}
+
+.image-upload-btn .upload-icon {
+  font-size: 24px;
+  color: #999;
+  margin-bottom: 4px;
+}
+
+.image-upload-btn span {
+  font-size: 12px;
+  color: #999;
+}
+
+.file-input {
+  display: none;
+}
+
+.detail-images {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 8px;
+}
+
+.detail-image {
+  width: 120px;
+  height: 120px;
+  object-fit: cover;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.el-image-viewer {
+  z-index: 9999;
 }
 </style>

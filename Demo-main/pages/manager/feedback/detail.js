@@ -13,9 +13,14 @@ const typeMap = {
 // 状态映射
 const statusMap = {
   'pending': { text: '待处理', color: '#999' },
+  'submitted': { text: '待派单', color: '#999' },
   'processing': { text: '处理中', color: '#ff9500' },
   'resolved': { text: '已解决', color: '#52c41a' },
-  'closed': { text: '已关闭', color: '#007aff' }
+  'closed': { text: '已关闭', color: '#007aff' },
+  'completed': { text: '已完成', color: '#52c41a' },
+  'assigned': { text: '已派单', color: '#52c41a' },
+  'waiting': { text: '待接单', color: '#ff9500' },
+  'reviewing': { text: '待验收', color: '#007aff' }
 };
 
 // 优先级映射

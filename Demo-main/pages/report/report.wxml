@@ -1,20 +1,27 @@
 <view class="container">
   <view class="form-section">
-    <view wx:if="{{!isEditMode}}">
-      <view class="form-item">
-        <view class="form-label">事件分类</view>
-        <view class="category-buttons">
-          <view wx:for="{{categoryList}}" wx:key="{{item.value}}" class="category-btn {{eventCategory === item.value ? 'active' : ''}}" bindtap="selectCategory" data-category="{{item.value}}">
-            <view class="category-icon">{{item.icon}}</view>
-            <view class="category-text">{{item.label}}</view>
+    <view class="form-item">
+      <view class="form-label">媒体上传 <text class="upload-count" wx:if="{{uploadedFiles.length > 0}}">({{uploadedFiles.length}}/9)</text></view>
+      <view class="media-uploader-wrapper">
+        <view class="media-uploader" bindtap="chooseMedia">
+          <view class="uploader-content">
+            <view class="uploader-icon">📷</view>
+            <view class="uploader-text">拍摄/相册</view>
           </view>
         </view>
       </view>
-      
-      <view class="form-item">
-        <view class="form-label">上报时间</view>
-        <view class="form-input readonly">
-          <text>{{eventTime}}</text>
+      <view class="uploaded-list" wx:if="{{uploadedFiles.length > 0}}">
+        <view class="uploaded-item" wx:for="{{uploadedFiles}}" wx:key="index">
+          <image wx:if="{{item.type === 'image'}}" src="{{item.url}}" mode="aspectFill"></image>
+          <view wx:elif="{{item.type === 'voice'}}" class="voice-item">
+            <text class="voice-icon">🎵</text>
+            <text class="voice-duration">{{item.duration / 1000}}s</text>
+            <view class="voice-play" bindtap="playVoice" data-index="{{index}}">▶</view>
+          </view>
+          <view wx:else class="video-placeholder">
+            <text>🎬 视频</text>
+          </view>
+          <view class="uploaded-delete" bindtap="deleteFile" data-index="{{index}}">×</view>
         </view>
       </view>
     </view>
@@ -44,33 +51,17 @@
       </view>
     </view>
     
-    <view class="form-item">
-      <view class="form-label">媒体上传 <text class="upload-count" wx:if="{{uploadedFiles.length > 0}}">({{uploadedFiles.length}}/9)</text></view>
-      <view class="media-uploader-wrapper">
-        <view class="media-uploader" bindtap="chooseMedia">
-          <view class="uploader-content">
-            <view class="uploader-icon">📷</view>
-            <view class="uploader-text">拍摄/相册</view>
-          </view>
-        </view>
-      </view>
-      <view class="uploaded-list" wx:if="{{uploadedFiles.length > 0}}">
-        <view class="uploaded-item" wx:for="{{uploadedFiles}}" wx:key="index">
-          <image wx:if="{{item.type === 'image'}}" src="{{item.url}}" mode="aspectFill"></image>
-          <view wx:elif="{{item.type === 'voice'}}" class="voice-item">
-            <text class="voice-icon">🎵</text>
-            <text class="voice-duration">{{item.duration / 1000}}s</text>
-            <view class="voice-play" bindtap="playVoice" data-index="{{index}}">▶</view>
-          </view>
-          <view wx:else class="video-placeholder">
-            <text>🎬 视频</text>
-          </view>
-          <view class="uploaded-delete" bindtap="deleteFile" data-index="{{index}}">×</view>
-        </view>
-      </view>
-    </view>
-    
     <view wx:if="{{!isEditMode}}">
+      <view class="form-item">
+        <view class="form-label">事件分类</view>
+        <view class="category-buttons">
+          <view wx:for="{{categoryList}}" wx:key="{{item.value}}" class="category-btn {{eventCategory === item.value ? 'active' : ''}}" bindtap="selectCategory" data-category="{{item.value}}">
+            <view class="category-icon">{{item.icon}}</view>
+            <view class="category-text">{{item.label}}</view>
+          </view>
+        </view>
+      </view>
+      
       <view class="form-item">
         <view class="form-label">联系信息</view>
         <view class="form-input">

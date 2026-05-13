@@ -43,8 +43,7 @@ Page({
     const day = today.getDate().toString().padStart(2, '0');
     const todayString = `${year}-${month}-${day}`;
     
-    // 从本地存储恢复之前的选择
-    const savedTimeSlots = wx.getStorageSync('selectedTimeSlots') || [];
+    // 从本地存储恢复服务类型和日期选择
     const savedService = wx.getStorageSync('selectedService') || 'pingpong';
     let savedDate = wx.getStorageSync('selectedDate');
     
@@ -59,16 +58,19 @@ Page({
       savedDate = todayString;
     }
     
+    // 清除之前选择的时间段（重新打开页面时清除）
+    wx.removeStorageSync('selectedTimeSlots');
+    
     this.setData({
       selectedDate: savedDate,
       selectedService: savedService,
-      selectedTimeSlots: savedTimeSlots
+      selectedTimeSlots: []  // 重新打开页面时清空时间段选择
     });
     
     // 加载场馆配置信息
     this.loadVenueConfigs();
     
-    console.log('页面加载，已选择的时间段:', savedTimeSlots);
+    console.log('页面加载，时间段已清空');
   },
 
   onShow() {
