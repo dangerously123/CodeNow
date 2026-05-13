@@ -103,10 +103,35 @@ async def update_venue_info(
 
 @router.get("/list")
 async def get_venue_list(
-    db: AsyncSession = Depends(get_db)
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user)
 ):
-    """获取所有场馆列表（无需认证）"""
+    """获取场馆列表（根据用户角色进行数据隔离）"""
+    from app.models.user import UserRole
+    from app.models.venue_staff import VenueStaff as VenueStaffRelation
+    
     query = select(Venue).where(Venue.is_active == True)
+    
+    # 管理员、经理、主任可以查看所有场馆
+    if current_user.role in [UserRole.admin, UserRole.manager, UserRole.director]:
+        pass  # 不限制
+    # 场馆工作人员只能查看自己授权的场馆
+    elif current_user.role == UserRole.staff_venue:
+        # 查询该工作人员授权的场馆ID列表
+        venue_staff_query = select(VenueStaffRelation.venue_id).where(
+            VenueStaffRelation.staff_id == current_user.id
+        )
+        venue_staff_result = await db.execute(venue_staff_query)
+        authorized_venue_ids = [row[0] for row in venue_staff_result.all()]
+        
+        if authorized_venue_ids:
+            query = query.filter(Venue.id.in_(authorized_venue_ids))
+        else:
+            return []
+    # 其他角色只能查看公开场馆信息
+    else:
+        pass  # 不限制，允许其他用户查看场馆基本信息
+    
     result = await db.execute(query)
     venues = result.scalars().all()
     

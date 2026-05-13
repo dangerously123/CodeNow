@@ -374,10 +374,35 @@ async def get_staff_venue_reservations(
 ):
     """获取工作人员授权场馆的预约列表"""
     from datetime import datetime
-    from sqlalchemy import select, or_
+    from sqlalchemy import select, or_, and_
     from app.models.reservation import Reservation
+    from app.models.venue_staff import VenueStaff as VenueStaffRelation
+    from app.models.venue import Venue
     
-    # 解析服务类型列表
+    # 查询该工作人员授权的场馆ID列表
+    venue_staff_query = select(VenueStaffRelation.venue_id).where(
+        VenueStaffRelation.staff_id == current_user.id
+    )
+    venue_staff_result = await db.execute(venue_staff_query)
+    authorized_venue_ids = [row[0] for row in venue_staff_result.all()]
+    
+    # 如果工作人员没有授权任何场馆，返回空列表
+    if not authorized_venue_ids:
+        return []
+    
+    # 查询授权场馆对应的服务类型
+    venue_query = select(Venue.venue_type).where(
+        Venue.id.in_(authorized_venue_ids),
+        Venue.is_active == True
+    )
+    venue_result = await db.execute(venue_query)
+    authorized_service_types = [row[0] for row in venue_result.all()]
+    
+    # 如果没有授权的服务类型，返回空列表
+    if not authorized_service_types:
+        return []
+    
+    # 解析服务类型列表（用户传入的过滤条件）
     type_list = []
     if service_types:
         type_list = [t.strip() for t in service_types.split(',') if t.strip()]
@@ -385,9 +410,15 @@ async def get_staff_venue_reservations(
     # 构建查询
     query = select(Reservation)
     
-    # 按服务类型过滤
+    # 关键：只返回工作人员授权场馆的预约
+    query = query.filter(Reservation.service_type.in_(authorized_service_types))
+    
+    # 按服务类型过滤（用户传入的条件）
     if type_list:
-        query = query.filter(or_(*[Reservation.service_type == t for t in type_list]))
+        # 只允许过滤用户已授权的服务类型
+        filtered_types = [t for t in type_list if t in authorized_service_types]
+        if filtered_types:
+            query = query.filter(or_(*[Reservation.service_type == t for t in filtered_types]))
     
     # 按状态过滤
     if status:
