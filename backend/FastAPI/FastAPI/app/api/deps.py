@@ -50,8 +50,8 @@ async def get_current_user(
     if user is None:
         raise credentials_exception
     
-    # 检查用户是否活跃
-    if not user.is_active:
+    # 检查用户是否活跃（管理员和主任角色不受此限制）
+    if not user.is_active and user.role not in ['admin', 'manager', 'director']:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Inactive user"
@@ -76,10 +76,12 @@ async def get_current_active_user(
     current_user: User = Depends(get_current_user)
 ) -> User:
     """获取当前活跃用户"""
-    if not current_user.is_active:
+    # 管理员和主任角色不受is_active限制
+    if not current_user.is_active and current_user.role not in ['admin', 'manager', 'director']:
         raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Inactive user"
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Inactive user",
+            headers={"WWW-Authenticate": "Bearer"},
         )
     return current_user
 

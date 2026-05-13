@@ -5,6 +5,8 @@ const isSoundEnabled = ref(true);
 const isVoiceEnabled = ref(true);
 const isNotificationEnabled = ref(true);
 const isWebSocketConnected = ref(false);
+const isAudioUnlocked = ref(false);
+const isFirstLoad = ref(true);
 let audioContext = null;
 let webSocket = null;
 let reconnectAttempts = 0;
@@ -18,15 +20,46 @@ const getAudioContext = () => {
  }
  return audioContext;
 };
-const playNotificationSound = async () => {
- if (!isSoundEnabled.value) {
- console.log('提示音已禁用');
- return;
- }
+const unlockAudio = async () => {
+ if (isAudioUnlocked.value)
+ return true;
  try {
  const ctx = getAudioContext();
  if (ctx.state === 'suspended') {
  await ctx.resume();
+ }
+ isAudioUnlocked.value = true;
+ console.log('音频已解锁');
+ return true;
+ }
+ catch (error) {
+ console.error('音频解锁失败:', error);
+ return false;
+ }
+};
+const playNotificationSound = async () => {
+ console.log('playNotificationSound 被调用, isSoundEnabled:', isSoundEnabled.value);
+ if (!isSoundEnabled.value) {
+ console.log('提示音已禁用');
+ return;
+ }
+ 
+ // 如果音频尚未解锁，尝试自动解锁
+ if (!isAudioUnlocked.value) {
+ console.log('音频尚未解锁，尝试自动解锁...');
+ const unlocked = await unlockAudio();
+ if (!unlocked) {
+ console.log('自动解锁失败，请先点击页面任意位置');
+ return;
+ }
+ }
+ 
+ try {
+ const ctx = getAudioContext();
+ console.log('音频上下文状态:', ctx.state);
+ if (ctx.state === 'suspended') {
+ await ctx.resume();
+ console.log('音频上下文已恢复');
  }
  const oscillator = ctx.createOscillator();
  const gainNode = ctx.createGain();
@@ -45,24 +78,17 @@ const playNotificationSound = async () => {
  }
 };
 const initializeAudioContext = () => {
- const tryInitialize = () => {
+ const tryInitialize = async () => {
  try {
  if (!audioContext) {
  audioContext = new (window.AudioContext || window.webkitAudioContext)();
  console.log('音频上下文已初始化');
  }
- if (audioContext.state === 'suspended') {
- audioContext.resume().then(() => {
- console.log('音频上下文已恢复');
- }).catch(err => {
- console.log('无法自动恢复音频上下文，需要用户交互');
- });
- }
+ await unlockAudio();
  } catch (error) {
  console.log('音频上下文初始化失败:', error);
  }
  };
- tryInitialize();
  document.addEventListener('click', tryInitialize, { once: true });
  document.addEventListener('keydown', tryInitialize, { once: true });
 };
@@ -122,11 +148,22 @@ const speakNotification = (title, content) => {
  const message = `您有一条新的${title}，请及时处理。${content}`;
  speak(message);
 };
-const playSuccessSound = () => {
+const playSuccessSound = async () => {
  if (!isSoundEnabled.value)
  return;
+ if (!isAudioUnlocked.value) {
+ console.log('音频尚未解锁，尝试自动解锁...');
+ const unlocked = await unlockAudio();
+ if (!unlocked) {
+ console.log('自动解锁失败，请先点击页面任意位置');
+ return;
+ }
+ }
  try {
  const ctx = getAudioContext();
+ if (ctx.state === 'suspended') {
+ await ctx.resume();
+ }
  const oscillator = ctx.createOscillator();
  const gainNode = ctx.createGain();
  oscillator.connect(gainNode);
@@ -138,16 +175,28 @@ const playSuccessSound = () => {
  gainNode.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.4);
  oscillator.start(ctx.currentTime);
  oscillator.stop(ctx.currentTime + 0.4);
+ console.log('成功提示音播放成功');
  }
  catch (error) {
  console.error('播放成功提示音失败:', error);
  }
 };
-const playErrorSound = () => {
+const playErrorSound = async () => {
  if (!isSoundEnabled.value)
  return;
+ if (!isAudioUnlocked.value) {
+ console.log('音频尚未解锁，尝试自动解锁...');
+ const unlocked = await unlockAudio();
+ if (!unlocked) {
+ console.log('自动解锁失败，请先点击页面任意位置');
+ return;
+ }
+ }
  try {
  const ctx = getAudioContext();
+ if (ctx.state === 'suspended') {
+ await ctx.resume();
+ }
  const oscillator = ctx.createOscillator();
  const gainNode = ctx.createGain();
  oscillator.connect(gainNode);
@@ -159,6 +208,7 @@ const playErrorSound = () => {
  gainNode.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.4);
  oscillator.start(ctx.currentTime);
  oscillator.stop(ctx.currentTime + 0.4);
+ console.log('错误提示音播放成功');
  }
  catch (error) {
  console.error('播放错误提示音失败:', error);
@@ -249,8 +299,7 @@ const connectWebSocket = (userId = null) => {
  const data = JSON.parse(event.data);
  if (data.type === 'notification') {
  console.log('处理通知消息:', data.payload);
- addNotification(data.payload);
- playNotificationSound();
+ addNotification({ ...data.payload, fromWebSocket: true });
  } else if (data.type === 'new_order') {
  console.log('处理新工单消息:', data);
  const notification = {
@@ -261,10 +310,10 @@ const connectWebSocket = (userId = null) => {
  status: 'unread',
  createdAt: new Date().toISOString(),
  businessType: 'work_order',
- businessId: data.order_id
+ businessId: data.order_id,
+ fromWebSocket: true
  };
  addNotification(notification);
- playNotificationSound();
  } else if (data.type === 'new_assignment') {
  console.log('处理工单分配消息:', data);
  const notification = {
@@ -275,16 +324,16 @@ const connectWebSocket = (userId = null) => {
  status: 'unread',
  createdAt: new Date().toISOString(),
  businessType: 'work_order',
- businessId: data.order_id
+ businessId: data.order_id,
+ fromWebSocket: true
  };
  addNotification(notification);
- playNotificationSound();
  } else if (data.type === 'status_change') {
  console.log('处理状态变更消息:', data);
- 
+
  const businessType = data.business_type || 'work_order';
  const completedStatuses = ['completed', '已完成', 'closed', '已关闭', 'resolved', '已解决'];
- 
+
  if (completedStatuses.includes(data.new_status)) {
  console.log(`业务 ${businessType} ${data.order_id} 已完成，自动移除相关通知`);
  removeNotificationsByBusiness(businessType, data.order_id);
@@ -298,10 +347,10 @@ const connectWebSocket = (userId = null) => {
  status: 'unread',
  createdAt: new Date().toISOString(),
  businessType: businessType,
- businessId: data.order_id
+ businessId: data.order_id,
+ fromWebSocket: true
  };
  addNotification(notification);
- playNotificationSound();
  }
  } else if (data.type === 'order_created') {
  console.log('处理餐厅订单消息:', data);
@@ -313,10 +362,10 @@ const connectWebSocket = (userId = null) => {
  status: 'unread',
  createdAt: new Date().toISOString(),
  businessType: 'restaurant_order',
- businessId: data.order_id
+ businessId: data.order_id,
+ fromWebSocket: true
  };
  addNotification(notification);
- playNotificationSound();
  } else if (data.type === 'reservation_created') {
  console.log('处理预约消息:', data);
  const notification = {
@@ -327,10 +376,10 @@ const connectWebSocket = (userId = null) => {
  status: 'unread',
  createdAt: new Date().toISOString(),
  businessType: 'reservation',
- businessId: data.reservation_id
+ businessId: data.reservation_id,
+ fromWebSocket: true
  };
  addNotification(notification);
- playNotificationSound();
  } else if (data.type === 'heartbeat') {
  console.log('收到心跳包');
  } else if (data.type === 'new_feedback') {
@@ -343,10 +392,10 @@ const connectWebSocket = (userId = null) => {
  status: 'unread',
  createdAt: new Date().toISOString(),
  businessType: 'problem_feedback',
- businessId: data.feedback_id
+ businessId: data.feedback_id,
+ fromWebSocket: true
  };
  addNotification(notification);
- playNotificationSound();
  showSystemNotification(data.title || '新物业维修工单', data.message);
  } else if (data.type === 'announcement_update') {
  console.log('处理公告更新消息:', data);
@@ -401,15 +450,27 @@ const addNotification = (notification) => {
  status: notification.status || 'unread',
  createdAt: notification.created_at || new Date().toISOString(),
  businessType: notification.business_type,
- businessId: notification.business_id
+ businessId: notification.business_id,
+ fromWebSocket: notification.fromWebSocket || false
  };
  notifications.value.unshift(newNotification);
  if (newNotification.status === 'unread') {
  unreadCount.value++;
  showSystemNotification(newNotification.title, newNotification.content);
+ 
+ console.log('addNotification - 新通知:', newNotification.title, 'fromWebSocket:', newNotification.fromWebSocket, 'isFirstLoad:', isFirstLoad.value);
+ 
+ // WebSocket消息和手动添加的通知始终播放提示音
+ // 只有首次加载的通知不播放
+ if (!isFirstLoad.value || newNotification.fromWebSocket) {
+ console.log('addNotification - 即将播放提示音');
+ playNotificationSound();
  speakNotification(newNotification.title, newNotification.content);
  startTitleFlash();
  setTimeout(() => stopTitleFlash(), 10000);
+ } else {
+ console.log('addNotification - 不播放提示音（首次加载或非WebSocket消息）');
+ }
  }
  if (notifications.value.length > 50) {
  notifications.value = notifications.value.slice(0, 50);
@@ -525,18 +586,42 @@ const fetchNotifications = async () => {
  });
  if (response.ok) {
  const data = await response.json();
- notifications.value = data.map(n => ({
+ 
+ // 获取当前已有的通知ID
+ const existingIds = new Set(notifications.value.map(n => n.id));
+ 
+ // 统计新增的未读通知数量
+ let newUnreadCount = 0;
+ 
+ // 使用 addNotification 添加通知（这样会触发提示音）
+ data.forEach(n => {
+ if (!existingIds.has(n.id)) {
+ const notification = {
  id: n.id,
  title: n.title,
  content: n.content,
  type: n.type,
  status: n.status,
- createdAt: n.created_at,
- businessType: n.business_type,
- businessId: n.business_id
- }));
+ created_at: n.created_at,
+ business_type: n.business_type,
+ business_id: n.business_id
+ };
+ if (n.status === 'unread') {
+ newUnreadCount++;
+ }
+ addNotification(notification);
+ }
+ });
+ 
+ // 更新未读计数
  unreadCount.value = notifications.value.filter(n => n.status === 'unread').length;
- console.log('已加载', notifications.value.length, '条通知');
+ console.log('已加载', notifications.value.length, '条通知，新增', newUnreadCount, '条未读通知');
+ 
+ // 首次加载完成后，后续新通知才播放提示音
+ if (isFirstLoad.value) {
+ isFirstLoad.value = false;
+ console.log('首次加载完成，后续新通知将播放提示音');
+ }
  } else {
  console.error('获取通知失败:', response.status);
  }
@@ -553,6 +638,7 @@ export const notificationManager = {
  isVoiceEnabled,
  isNotificationEnabled,
  isWebSocketConnected,
+ isAudioUnlocked,
  addNotification,
  markAsRead,
  markAllAsRead,
@@ -561,6 +647,7 @@ export const notificationManager = {
  clearAll,
  setSoundEnabled,
  setVoiceEnabled,
+ unlockAudio,
  playNotificationSound,
  playSuccessSound,
  playErrorSound,
@@ -575,7 +662,8 @@ export const notificationManager = {
  initializeAudioContext,
  initializeSpeechSynthesis,
  fetchNotifications,
- testNotification: (title = '测试通知', content = '这是一条测试通知') => {
+ testNotification: async (title = '测试通知', content = '这是一条测试通知') => {
+ await unlockAudio();
  const notification = {
  id: Date.now(),
  title,
@@ -587,6 +675,7 @@ export const notificationManager = {
  businessId: Date.now()
  };
  addNotification(notification);
+ playNotificationSound();
  }
 };
 export const notificationTypes = {

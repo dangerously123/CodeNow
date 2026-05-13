@@ -342,12 +342,11 @@ async def update_order_status(
     # 广播状态变更通知
     await connection_manager.broadcast(
         {
-            "type": "status_update",
+            "type": "status_change",
             "order_id": order.id,
-            "status": order.status.value,
+            "new_status": order.status.value,
             "message": f"工单状态已更新为: {order.status.value}"
-        },
-        order_id
+        }
     )
     
     return WorkOrderResponse.model_validate(order)
@@ -522,8 +521,7 @@ async def add_comment(
             "sender_id": current_user.id,
             "sender_name": current_user.username,
             "content": comment.content
-        },
-        order_id
+        }
     )
     
     return CommentResponse.model_validate(comment)

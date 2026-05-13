@@ -13,6 +13,7 @@ class UserRole(str, enum.Enum):
     admin = "admin"            # 系统管理员
     reception = "reception"    # 总台/前台接待
     kitchen = "kitchen"        # 后厨人员
+    director = "director"      # 主任/科长
     
     @classmethod
     def _missing_(cls, value):
