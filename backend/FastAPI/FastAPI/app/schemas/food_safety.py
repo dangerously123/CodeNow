@@ -9,18 +9,16 @@ class ReportItem(BaseModel):
 
 
 class FoodSafetyReportCreate(BaseModel):
-    title: str = Field(..., description="报告标题")
-    report_date: datetime = Field(..., description="检测日期")
-    status: str = Field("合格", description="检测状态")
-    items: Optional[List[ReportItem]] = Field(None, description="检测项目列表")
+    operator: Optional[str] = Field(None, description="操作人")
+    operation_time: Optional[datetime] = Field(None, description="操作时间")
+    image: Optional[str] = Field(None, description="图片URL")
 
 
 class FoodSafetyReportResponse(BaseModel):
     id: int
-    title: str
-    report_date: datetime
-    status: str
-    items: Optional[List[Dict[str, str]]] = None
+    operator: Optional[str] = None
+    operation_time: Optional[datetime] = None
+    image: Optional[str] = None
     created_at: datetime
     updated_at: Optional[datetime] = None
     
@@ -28,20 +26,16 @@ class FoodSafetyReportResponse(BaseModel):
 
 
 class FoodSampleRecordCreate(BaseModel):
-    food_name: str = Field(..., description="食品名称")
-    sample_time: datetime = Field(..., description="留样时间")
-    storage_location: str = Field(..., description="存放位置")
-    expiry_time: datetime = Field(..., description="有效期至")
-    operator: str = Field(..., description="操作人")
+    operator: Optional[str] = Field(None, description="操作人")
+    operation_time: Optional[datetime] = Field(None, description="操作时间")
+    image: Optional[str] = Field(None, description="图片URL")
 
 
 class FoodSampleRecordResponse(BaseModel):
     id: int
-    food_name: str
-    sample_time: datetime
-    storage_location: str
-    expiry_time: datetime
-    operator: str
+    operator: Optional[str] = None
+    operation_time: Optional[datetime] = None
+    image: Optional[str] = None
     created_at: datetime
     updated_at: Optional[datetime] = None
     
@@ -49,24 +43,16 @@ class FoodSampleRecordResponse(BaseModel):
 
 
 class FoodTraceRecordCreate(BaseModel):
-    food_name: str = Field(..., description="食材名称")
-    origin: str = Field(..., description="产地")
-    supplier: str = Field(..., description="供应商")
-    batch: str = Field(..., description="批次号")
-    arrival_date: datetime = Field(..., description="到货日期")
-    certificate: Optional[str] = Field("已上传", description="证书状态")
-    certificate_url: Optional[str] = Field(None, description="证书文件URL")
+    operator: Optional[str] = Field(None, description="操作人")
+    operation_time: Optional[datetime] = Field(None, description="操作时间")
+    image: Optional[str] = Field(None, description="图片URL")
 
 
 class FoodTraceRecordResponse(BaseModel):
     id: int
-    food_name: str
-    origin: str
-    supplier: str
-    batch: str
-    arrival_date: datetime
-    certificate: Optional[str]
-    certificate_url: Optional[str]
+    operator: Optional[str] = None
+    operation_time: Optional[datetime] = None
+    image: Optional[str] = None
     created_at: datetime
     updated_at: Optional[datetime] = None
     

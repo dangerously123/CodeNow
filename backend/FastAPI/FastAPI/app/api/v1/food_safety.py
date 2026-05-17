@@ -67,7 +67,7 @@ async def delete_food_safety_report(
 @router.get("/samples", response_model=List[FoodSampleRecordResponse])
 async def get_sample_records(db: AsyncSession = Depends(get_db)):
     """获取所有留样记录"""
-    records = await food_safety_service.get_all_sample_records(db)
+    records = await food_safety_service.get_all_samples(db)
     return records
 
 
@@ -109,7 +109,7 @@ async def delete_sample_record(
 @router.get("/traces", response_model=List[FoodTraceRecordResponse])
 async def get_trace_records(db: AsyncSession = Depends(get_db)):
     """获取所有食材溯源记录"""
-    records = await food_safety_service.get_all_trace_records(db)
+    records = await food_safety_service.get_all_traces(db)
     return records
 
 

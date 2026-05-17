@@ -184,7 +184,7 @@
 
 .info-row {
   display: flex;
-  justify-content: space-between;
+  flex-direction: column;
   padding: 12rpx 0;
   border-bottom: 1rpx solid #eee;
 }
@@ -202,4 +202,5 @@
   font-size: 26rpx;
   color: #333;
   font-weight: 500;
+  margin-top: 6rpx;
 }

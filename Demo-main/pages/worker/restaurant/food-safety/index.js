@@ -18,26 +18,19 @@ Page({
     editId: null,
     formData: {
       report: {
-        title: '',
-        report_date: '',
-        status: '合格',
-        items: []
+        operator: '',
+        operation_time: '',
+        image: ''
       },
       sample: {
-        food_name: '',
-        sample_time: '',
-        storage_location: '',
-        expiry_time: '',
-        operator: ''
+        operator: '',
+        operation_time: '',
+        image: ''
       },
       trace: {
-        food_name: '',
-        origin: '',
-        supplier: '',
-        batch: '',
-        arrival_date: '',
-        certificate: '已上传',
-        certificate_url: ''
+        operator: '',
+        operation_time: '',
+        image: ''
       }
     }
   },
@@ -58,17 +51,22 @@ Page({
       
       this.setData({
         reports: reports.map(r => ({
-          ...r,
-          report_date: this.formatDate(r.report_date)
+          id: r.id,
+          operator: r.operator || '',
+          operation_time: this.formatDateTime(r.operation_time),
+          image: r.image || ''
         })),
         samples: samples.map(s => ({
-          ...s,
-          sample_time: this.formatDateTime(s.sample_time),
-          expiry_time: this.formatDateTime(s.expiry_time)
+          id: s.id,
+          operator: s.operator || '',
+          operation_time: this.formatDateTime(s.operation_time),
+          image: s.image || ''
         })),
         traces: traces.map(t => ({
-          ...t,
-          arrival_date: this.formatDate(t.arrival_date)
+          id: t.id,
+          operator: t.operator || '',
+          operation_time: this.formatDateTime(t.operation_time),
+          image: t.image || ''
         }))
       });
     } catch (error) {
@@ -140,26 +138,19 @@ Page({
     this.setData({
       formData: {
         report: {
-          title: '',
-          report_date: '',
-          status: '合格',
-          items: []
+          operator: '',
+          operation_time: '',
+          image: ''
         },
         sample: {
-          food_name: '',
-          sample_time: '',
-          storage_location: '',
-          expiry_time: '',
-          operator: ''
+          operator: '',
+          operation_time: '',
+          image: ''
         },
         trace: {
-          food_name: '',
-          origin: '',
-          supplier: '',
-          batch: '',
-          arrival_date: '',
-          certificate: '已上传',
-          certificate_url: ''
+          operator: '',
+          operation_time: '',
+          image: ''
         }
       }
     });
@@ -176,32 +167,11 @@ Page({
     }
     
     if (data) {
-      if (type === 'report') {
-        this.setData({
-          'formData.report.title': data.title || '',
-          'formData.report.report_date': data.report_date || '',
-          'formData.report.status': data.status || '合格',
-          'formData.report.items': data.items ? [...data.items] : []
-        });
-      } else if (type === 'sample') {
-        this.setData({
-          'formData.sample.food_name': data.food_name || '',
-          'formData.sample.sample_time': data.sample_time || '',
-          'formData.sample.storage_location': data.storage_location || '',
-          'formData.sample.expiry_time': data.expiry_time || '',
-          'formData.sample.operator': data.operator || ''
-        });
-      } else if (type === 'trace') {
-        this.setData({
-          'formData.trace.food_name': data.food_name || '',
-          'formData.trace.origin': data.origin || '',
-          'formData.trace.supplier': data.supplier || '',
-          'formData.trace.batch': data.batch || '',
-          'formData.trace.arrival_date': data.arrival_date || '',
-          'formData.trace.certificate': data.certificate || '已上传',
-          'formData.trace.certificate_url': data.certificate_url || ''
-        });
-      }
+      this.setData({
+        [`formData.${type}.operator`]: data.operator || '',
+        [`formData.${type}.operation_time`]: data.operation_time || '',
+        [`formData.${type}.image`]: data.image || ''
+      });
     }
   },
 
@@ -209,55 +179,8 @@ Page({
     const { field, type } = e.currentTarget.dataset;
     const value = e.detail.value;
     
-    if (type === 'report') {
-      this.setData({
-        [`formData.report.${field}`]: value
-      });
-    } else if (type === 'sample') {
-      this.setData({
-        [`formData.sample.${field}`]: value
-      });
-    } else if (type === 'trace') {
-      this.setData({
-        [`formData.trace.${field}`]: value
-      });
-    }
-  },
-
-  handleStatusChange(e) {
-    const { type } = e.currentTarget.dataset;
-    const value = e.detail.value;
-    
-    if (type === 'report') {
-      this.setData({
-        'formData.report.status': value
-      });
-    }
-  },
-
-  addReportItem() {
-    const items = [...this.data.formData.report.items];
-    items.push({ name: '', result: '' });
     this.setData({
-      'formData.report.items': items
-    });
-  },
-
-  removeReportItem(e) {
-    const index = e.currentTarget.dataset.index;
-    const items = this.data.formData.report.items.filter((_, i) => i !== index);
-    this.setData({
-      'formData.report.items': items
-    });
-  },
-
-  updateReportItem(e) {
-    const { index, field } = e.currentTarget.dataset;
-    const value = e.detail.value;
-    const items = [...this.data.formData.report.items];
-    items[index][field] = value;
-    this.setData({
-      'formData.report.items': items
+      [`formData.${type}.${field}`]: value
     });
   },
 

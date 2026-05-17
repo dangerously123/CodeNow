@@ -19,11 +19,13 @@
       </view>
       <view class="list">
         <view wx:for="{{reports}}" wx:key="id" class="list-item">
-          <view class="item-header">
-            <text class="item-title">{{item.title}}</text>
-            <view class="item-status {{item.status === '合格' ? 'pass' : 'fail'}}">{{item.status}}</view>
+          <view class="item-info">
+            <text class="info-row">操作人：{{item.operator}}</text>
+            <text class="info-row">操作时间：{{item.operation_time}}</text>
           </view>
-          <text class="item-date">检测日期：{{item.report_date}}</text>
+          <view wx:if="{{item.image}}" class="item-image">
+            <image src="{{item.image}}" mode="aspectFill" class="record-image" />
+          </view>
           <view class="item-actions">
             <view class="action-btn edit" bindtap="openEditModal" data-type="report" data-id="{{item.id}}">编辑</view>
             <view class="action-btn delete" bindtap="deleteItem" data-type="report" data-id="{{item.id}}">删除</view>
@@ -43,14 +45,12 @@
       </view>
       <view class="list">
         <view wx:for="{{samples}}" wx:key="id" class="list-item">
-          <view class="item-header">
-            <text class="item-title">{{item.food_name}}</text>
-          </view>
           <view class="item-info">
-            <text class="info-row">留样时间：{{item.sample_time}}</text>
-            <text class="info-row">存放位置：{{item.storage_location}}</text>
-            <text class="info-row">有效期至：{{item.expiry_time}}</text>
             <text class="info-row">操作人：{{item.operator}}</text>
+            <text class="info-row">操作时间：{{item.operation_time}}</text>
+          </view>
+          <view wx:if="{{item.image}}" class="item-image">
+            <image src="{{item.image}}" mode="aspectFill" class="record-image" />
           </view>
           <view class="item-actions">
             <view class="action-btn edit" bindtap="openEditModal" data-type="sample" data-id="{{item.id}}">编辑</view>
@@ -71,15 +71,12 @@
       </view>
       <view class="list">
         <view wx:for="{{traces}}" wx:key="id" class="list-item">
-          <view class="item-header">
-            <text class="item-title">{{item.food_name}}</text>
-            <view class="cert-badge">{{item.certificate}}</view>
-          </view>
           <view class="item-info">
-            <text class="info-row">产地：{{item.origin}}</text>
-            <text class="info-row">供应商：{{item.supplier}}</text>
-            <text class="info-row">批次号：{{item.batch}}</text>
-            <text class="info-row">到货日期：{{item.arrival_date}}</text>
+            <text class="info-row">操作人：{{item.operator}}</text>
+            <text class="info-row">操作时间：{{item.operation_time}}</text>
+          </view>
+          <view wx:if="{{item.image}}" class="item-image">
+            <image src="{{item.image}}" mode="aspectFill" class="record-image" />
           </view>
           <view class="item-actions">
             <view class="action-btn edit" bindtap="openEditModal" data-type="trace" data-id="{{item.id}}">编辑</view>
@@ -103,91 +100,26 @@
         <view class="modal-close" bindtap="closeModal">×</view>
       </view>
       <scroll-view class="modal-body" scroll-y>
-        <view wx:if="{{modalType === 'report'}}">
-          <view class="form-item">
-            <text class="form-label">报告标题</text>
-            <input class="form-input" placeholder="请输入报告标题" value="{{formData.report.title}}" bindinput="handleInput" data-field="title" data-type="report" />
-          </view>
-          <view class="form-item">
-            <text class="form-label">检测日期</text>
-            <picker mode="date" value="{{formData.report.report_date}}" bindchange="handleInput" data-field="report_date" data-type="report">
-              <view class="form-picker">{{formData.report.report_date || '请选择日期'}}</view>
-            </picker>
-          </view>
-          <view class="form-item">
-            <text class="form-label">检测状态</text>
-            <picker mode="selector" range="{{['合格', '不合格']}}" bindchange="handleStatusChange" data-type="report">
-              <view class="form-picker">{{formData.report.status}}</view>
-            </picker>
-          </view>
-          <view class="form-item">
-            <text class="form-label">检测项目</text>
-            <view wx:for="{{formData.report.items}}" wx:key="index" class="item-row">
-              <input class="form-input small" placeholder="项目名称" value="{{item.name}}" bindinput="updateReportItem" data-index="{{index}}" data-field="name" />
-              <picker mode="selector" range="{{['合格', '不合格']}}" bindchange="updateReportItem" data-index="{{index}}" data-field="result">
-                <view class="form-picker small">{{item.result || '选择结果'}}</view>
-              </picker>
-              <view class="remove-btn" bindtap="removeReportItem" data-index="{{index}}">删除</view>
-            </view>
-            <view class="add-item-btn" bindtap="addReportItem">+ 添加项目</view>
-          </view>
-        </view>
-
-        <view wx:if="{{modalType === 'sample'}}">
-          <view class="form-item">
-            <text class="form-label">食品名称</text>
-            <input class="form-input" placeholder="请输入食品名称" value="{{formData.sample.food_name}}" bindinput="handleInput" data-field="food_name" data-type="sample" />
-          </view>
-          <view class="form-item">
-            <text class="form-label">留样时间</text>
-            <picker mode="date" value="{{formData.sample.sample_time}}" bindchange="handleInput" data-field="sample_time" data-type="sample">
-              <view class="form-picker">{{formData.sample.sample_time || '请选择日期'}}</view>
-            </picker>
-          </view>
-          <view class="form-item">
-            <text class="form-label">存放位置</text>
-            <input class="form-input" placeholder="请输入存放位置" value="{{formData.sample.storage_location}}" bindinput="handleInput" data-field="storage_location" data-type="sample" />
-          </view>
-          <view class="form-item">
-            <text class="form-label">有效期至</text>
-            <picker mode="date" value="{{formData.sample.expiry_time}}" bindchange="handleInput" data-field="expiry_time" data-type="sample">
-              <view class="form-picker">{{formData.sample.expiry_time || '请选择日期'}}</view>
-            </picker>
-          </view>
+        <view wx:if="{{modalType === 'report' || modalType === 'sample' || modalType === 'trace'}}">
           <view class="form-item">
             <text class="form-label">操作人</text>
-            <input class="form-input" placeholder="请输入操作人" value="{{formData.sample.operator}}" bindinput="handleInput" data-field="operator" data-type="sample" />
-          </view>
-        </view>
-
-        <view wx:if="{{modalType === 'trace'}}">
-          <view class="form-item">
-            <text class="form-label">食材名称</text>
-            <input class="form-input" placeholder="请输入食材名称" value="{{formData.trace.food_name}}" bindinput="handleInput" data-field="food_name" data-type="trace" />
+            <input class="form-input" placeholder="请输入操作人" value="{{formData[modalType].operator}}" bindinput="handleInput" data-field="operator" data-type="{{modalType}}" />
           </view>
           <view class="form-item">
-            <text class="form-label">产地</text>
-            <input class="form-input" placeholder="请输入产地" value="{{formData.trace.origin}}" bindinput="handleInput" data-field="origin" data-type="trace" />
-          </view>
-          <view class="form-item">
-            <text class="form-label">供应商</text>
-            <input class="form-input" placeholder="请输入供应商" value="{{formData.trace.supplier}}" bindinput="handleInput" data-field="supplier" data-type="trace" />
-          </view>
-          <view class="form-item">
-            <text class="form-label">批次号</text>
-            <input class="form-input" placeholder="请输入批次号" value="{{formData.trace.batch}}" bindinput="handleInput" data-field="batch" data-type="trace" />
-          </view>
-          <view class="form-item">
-            <text class="form-label">到货日期</text>
-            <picker mode="date" value="{{formData.trace.arrival_date}}" bindchange="handleInput" data-field="arrival_date" data-type="trace">
-              <view class="form-picker">{{formData.trace.arrival_date || '请选择日期'}}</view>
+            <text class="form-label">操作时间</text>
+            <picker mode="date" value="{{formData[modalType].operation_time}}" bindchange="handleInput" data-field="operation_time" data-type="{{modalType}}">
+              <view class="form-picker">{{formData[modalType].operation_time || '请选择时间'}}</view>
             </picker>
           </view>
           <view class="form-item">
-            <text class="form-label">证书状态</text>
-            <picker mode="selector" range="{{['已上传', '未上传']}}" bindchange="handleInput" data-field="certificate" data-type="trace">
-              <view class="form-picker">{{formData.trace.certificate}}</view>
-            </picker>
+            <text class="form-label">图片上传</text>
+            <view class="upload-area">
+              <image wx:if="{{formData[modalType].image}}" src="{{formData[modalType].image}}" mode="aspectFill" class="preview-image" />
+              <view wx:else class="upload-placeholder">
+                <text class="upload-icon">📷</text>
+                <text class="upload-text">点击上传图片</text>
+              </view>
+            </view>
           </view>
         </view>
       </scroll-view>
