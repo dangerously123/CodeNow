@@ -35,6 +35,9 @@ build/
 *.db
 *.sqlite3
 
+# Uploads
+uploads/
+
 # OS files
 Thumbs.db
 .DS_Store

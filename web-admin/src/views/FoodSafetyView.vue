@@ -24,22 +24,23 @@
         <el-empty description="暂无检测报告" />
       </div>
       <el-table v-else :data="reportList" border>
-        <el-table-column prop="id" label="ID" width="60" />
-        <el-table-column prop="report_name" label="报告名称" />
-        <el-table-column label="检测日期">
+        <el-table-column prop="operator" label="操作人" />
+        <el-table-column label="操作时间">
           <template #default="scope">
-            {{ formatDate(scope.row.test_date) }}
+            {{ formatDateTime(scope.row.operation_time) }}
           </template>
         </el-table-column>
-        <el-table-column prop="status" label="状态">
+        <el-table-column prop="image" label="图片">
           <template #default="scope">
-            <el-tag :type="scope.row.status === '合格' ? 'success' : 'danger'">
-              {{ scope.row.status }}
-            </el-tag>
+            <el-image 
+              v-if="scope.row.image" 
+              :src="scope.row.image" 
+              :preview-src-list="[scope.row.image]"
+              style="width: 60px; height: 60px; object-fit: cover; cursor: pointer;"
+            />
+            <span v-else>-</span>
           </template>
         </el-table-column>
-        <el-table-column prop="test_items" label="检测项目" />
-        <el-table-column prop="remark" label="备注" />
         <el-table-column label="操作" width="180">
           <template #default="scope">
             <el-button size="small" @click="openReportModal(scope.row)">编辑</el-button>
@@ -67,20 +68,23 @@
         <el-empty description="暂无留样记录" />
       </div>
       <el-table v-else :data="sampleList" border>
-        <el-table-column prop="id" label="ID" width="60" />
-        <el-table-column prop="dish_name" label="菜品名称" />
-        <el-table-column label="留样时间">
-          <template #default="scope">
-            {{ formatDateTime(scope.row.sample_time) }}
-          </template>
-        </el-table-column>
-        <el-table-column prop="storage_location" label="存放位置" />
-        <el-table-column label="有效期至">
-          <template #default="scope">
-            {{ formatDateTime(scope.row.expire_time) }}
-          </template>
-        </el-table-column>
         <el-table-column prop="operator" label="操作人" />
+        <el-table-column label="操作时间">
+          <template #default="scope">
+            {{ formatDateTime(scope.row.operation_time) }}
+          </template>
+        </el-table-column>
+        <el-table-column prop="image" label="图片">
+          <template #default="scope">
+            <el-image 
+              v-if="scope.row.image" 
+              :src="scope.row.image" 
+              :preview-src-list="[scope.row.image]"
+              style="width: 60px; height: 60px; object-fit: cover; cursor: pointer;"
+            />
+            <span v-else>-</span>
+          </template>
+        </el-table-column>
         <el-table-column label="操作" width="180">
           <template #default="scope">
             <el-button size="small" @click="openSampleModal(scope.row)">编辑</el-button>
@@ -108,14 +112,21 @@
         <el-empty description="暂无食材溯源记录" />
       </div>
       <el-table v-else :data="traceList" border>
-        <el-table-column prop="id" label="ID" width="60" />
-        <el-table-column prop="food_name" label="食材名称" />
-        <el-table-column prop="origin" label="产地" />
-        <el-table-column prop="supplier" label="供应商" />
-        <el-table-column prop="batch_number" label="批次号" />
-        <el-table-column label="到货日期">
+        <el-table-column prop="operator" label="操作人" />
+        <el-table-column label="操作时间">
           <template #default="scope">
-            {{ formatDate(scope.row.arrival_date) }}
+            {{ formatDateTime(scope.row.operation_time) }}
+          </template>
+        </el-table-column>
+        <el-table-column prop="image" label="图片">
+          <template #default="scope">
+            <el-image 
+              v-if="scope.row.image" 
+              :src="scope.row.image" 
+              :preview-src-list="[scope.row.image]"
+              style="width: 60px; height: 60px; object-fit: cover; cursor: pointer;"
+            />
+            <span v-else>-</span>
           </template>
         </el-table-column>
         <el-table-column label="操作" width="180">
@@ -134,23 +145,27 @@
       width="500px"
     >
       <el-form :model="reportForm" :rules="reportRules" ref="reportFormRef">
-        <el-form-item label="报告名称" prop="report_name">
-          <el-input v-model="reportForm.report_name" />
+        <el-form-item label="操作人" prop="operator">
+          <el-input v-model="reportForm.operator" />
         </el-form-item>
-        <el-form-item label="检测日期" prop="test_date">
-          <el-date-picker v-model="reportForm.test_date" type="date" />
+        <el-form-item label="操作时间" prop="operation_time">
+          <el-date-picker v-model="reportForm.operation_time" type="datetime" />
         </el-form-item>
-        <el-form-item label="检测项目" prop="test_items">
-          <el-input v-model="reportForm.test_items" />
-        </el-form-item>
-        <el-form-item label="检测结果" prop="status">
-          <el-select v-model="reportForm.status">
-            <el-option label="合格" value="合格" />
-            <el-option label="不合格" value="不合格" />
-          </el-select>
-        </el-form-item>
-        <el-form-item label="备注">
-          <el-input v-model="reportForm.remark" type="textarea" :rows="3" />
+        <el-form-item label="图片上传">
+          <el-upload
+            class="upload-demo"
+            :action="uploadUrl"
+            :file-list="reportImageList"
+            :on-success="handleReportImageSuccess"
+            :on-remove="handleReportImageRemove"
+            :before-upload="beforeUpload"
+            accept="image/*"
+            :limit="1"
+            list-type="picture-card"
+            :on-preview="previewImage"
+          >
+            <el-icon class="el-icon-plus avatar-uploader-icon" />
+          </el-upload>
         </el-form-item>
       </el-form>
       <template #footer>
@@ -166,23 +181,27 @@
       width="500px"
     >
       <el-form :model="sampleForm" :rules="sampleRules" ref="sampleFormRef">
-        <el-form-item label="菜品名称" prop="dish_name">
-          <el-input v-model="sampleForm.dish_name" />
-        </el-form-item>
-        <el-form-item label="留样时间" prop="sample_time">
-          <el-date-picker v-model="sampleForm.sample_time" type="datetime" />
-        </el-form-item>
-        <el-form-item label="存放位置" prop="storage_location">
-          <el-input v-model="sampleForm.storage_location" />
-        </el-form-item>
-        <el-form-item label="有效期至" prop="expire_time">
-          <el-date-picker v-model="sampleForm.expire_time" type="datetime" />
-        </el-form-item>
         <el-form-item label="操作人" prop="operator">
           <el-input v-model="sampleForm.operator" />
         </el-form-item>
-        <el-form-item label="备注">
-          <el-input v-model="sampleForm.remark" type="textarea" :rows="3" />
+        <el-form-item label="操作时间" prop="operation_time">
+          <el-date-picker v-model="sampleForm.operation_time" type="datetime" />
+        </el-form-item>
+        <el-form-item label="图片上传">
+          <el-upload
+            class="upload-demo"
+            :action="uploadUrl"
+            :file-list="sampleImageList"
+            :on-success="handleSampleImageSuccess"
+            :on-remove="handleSampleImageRemove"
+            :before-upload="beforeUpload"
+            accept="image/*"
+            :limit="1"
+            list-type="picture-card"
+            :on-preview="previewImage"
+          >
+            <el-icon class="el-icon-plus avatar-uploader-icon" />
+          </el-upload>
         </el-form-item>
       </el-form>
       <template #footer>
@@ -198,29 +217,43 @@
       width="500px"
     >
       <el-form :model="traceForm" :rules="traceRules" ref="traceFormRef">
-        <el-form-item label="食材名称" prop="food_name">
-          <el-input v-model="traceForm.food_name" />
+        <el-form-item label="操作人" prop="operator">
+          <el-input v-model="traceForm.operator" />
         </el-form-item>
-        <el-form-item label="产地" prop="origin">
-          <el-input v-model="traceForm.origin" />
+        <el-form-item label="操作时间" prop="operation_time">
+          <el-date-picker v-model="traceForm.operation_time" type="datetime" />
         </el-form-item>
-        <el-form-item label="供应商" prop="supplier">
-          <el-input v-model="traceForm.supplier" />
-        </el-form-item>
-        <el-form-item label="批次号" prop="batch_number">
-          <el-input v-model="traceForm.batch_number" />
-        </el-form-item>
-        <el-form-item label="到货日期" prop="arrival_date">
-          <el-date-picker v-model="traceForm.arrival_date" type="date" />
-        </el-form-item>
-        <el-form-item label="备注">
-          <el-input v-model="traceForm.remark" type="textarea" :rows="3" />
+        <el-form-item label="图片上传">
+          <el-upload
+            class="upload-demo"
+            :action="uploadUrl"
+            :file-list="traceImageList"
+            :on-success="handleTraceImageSuccess"
+            :on-remove="handleTraceImageRemove"
+            :before-upload="beforeUpload"
+            accept="image/*"
+            :limit="1"
+            list-type="picture-card"
+            :on-preview="previewImage"
+          >
+            <el-icon class="el-icon-plus avatar-uploader-icon" />
+          </el-upload>
         </el-form-item>
       </el-form>
       <template #footer>
         <el-button @click="showTraceModal = false">取消</el-button>
         <el-button type="primary" @click="saveTrace">保存</el-button>
       </template>
+    </el-dialog>
+    
+    <!-- 图片预览弹窗 -->
+    <el-dialog 
+      title="图片预览" 
+      v-model="showImagePreview"
+      width="800px"
+      :close-on-click-modal="true"
+    >
+      <img :src="previewImageUrl" style="width: 100%;" />
     </el-dialog>
     
     <!-- Excel导入弹窗 -->
@@ -348,58 +381,51 @@ const showReportModal = ref(false)
 const reportFormRef = ref(null)
 const reportForm = reactive({
   id: null,
-  report_name: '',
-  test_date: '',
-  test_items: '',
-  status: '合格',
-  remark: ''
+  operator: '',
+  operation_time: '',
+  image: ''
 })
 const reportRules = {
-  report_name: [{ required: true, message: '请输入报告名称', trigger: 'blur' }],
-  test_date: [{ required: true, message: '请选择检测日期', trigger: 'change' }],
-  test_items: [{ required: true, message: '请输入检测项目', trigger: 'blur' }],
-  status: [{ required: true, message: '请选择检测结果', trigger: 'change' }]
+  operator: [{ required: true, message: '请输入操作人', trigger: 'blur' }],
+  operation_time: [{ required: true, message: '请选择操作时间', trigger: 'change' }]
 }
+const reportImageList = ref([])
+const reportImagePreviewList = ref([])
 
 const sampleList = ref([])
 const showSampleModal = ref(false)
 const sampleFormRef = ref(null)
 const sampleForm = reactive({
   id: null,
-  dish_name: '',
-  sample_time: '',
-  storage_location: '',
-  expire_time: '',
   operator: '',
-  remark: ''
+  operation_time: '',
+  image: ''
 })
 const sampleRules = {
-  dish_name: [{ required: true, message: '请输入菜品名称', trigger: 'blur' }],
-  sample_time: [{ required: true, message: '请选择留样时间', trigger: 'change' }],
-  storage_location: [{ required: true, message: '请输入存放位置', trigger: 'blur' }],
-  expire_time: [{ required: true, message: '请选择有效期至', trigger: 'change' }],
-  operator: [{ required: true, message: '请输入操作人', trigger: 'blur' }]
+  operator: [{ required: true, message: '请输入操作人', trigger: 'blur' }],
+  operation_time: [{ required: true, message: '请选择操作时间', trigger: 'change' }]
 }
+const sampleImageList = ref([])
+const sampleImagePreviewList = ref([])
 
 const traceList = ref([])
 const showTraceModal = ref(false)
 const traceFormRef = ref(null)
 const traceForm = reactive({
   id: null,
-  food_name: '',
-  origin: '',
-  supplier: '',
-  batch_number: '',
-  arrival_date: '',
-  remark: ''
+  operator: '',
+  operation_time: '',
+  image: ''
 })
 const traceRules = {
-  food_name: [{ required: true, message: '请输入食材名称', trigger: 'blur' }],
-  origin: [{ required: true, message: '请输入产地', trigger: 'blur' }],
-  supplier: [{ required: true, message: '请输入供应商', trigger: 'blur' }],
-  batch_number: [{ required: true, message: '请输入批次号', trigger: 'blur' }],
-  arrival_date: [{ required: true, message: '请选择到货日期', trigger: 'change' }]
+  operator: [{ required: true, message: '请输入操作人', trigger: 'blur' }],
+  operation_time: [{ required: true, message: '请选择操作时间', trigger: 'change' }]
 }
+const traceImageList = ref([])
+const traceImagePreviewList = ref([])
+
+const showImagePreview = ref(false)
+const previewImageUrl = ref('')
 
 const loadReports = async () => {
   loading.value = true
@@ -410,17 +436,10 @@ const loadReports = async () => {
     if (response && Array.isArray(response)) {
       data = response.map(item => ({
         id: item.id,
-        report_name: item.title || item.report_name || '未命名报告',
-        test_date: item.report_date || item.test_date || '',
-        status: item.status || '合格',
-        test_items: item.items ? item.items.map(i => i.name).join(', ') : (item.test_items || ''),
-        remark: item.remark || ''
+        operator: item.operator || '',
+        operation_time: item.operation_time || item.created_at || '',
+        image: item.image || ''
       }))
-    }
-    if (reportKeyword.value) {
-      data = data.filter(item => 
-        item.report_name && item.report_name.includes(reportKeyword.value)
-      )
     }
     reportList.value = data
   } catch (error) {
@@ -441,18 +460,10 @@ const loadSamples = async () => {
     if (response && Array.isArray(response)) {
       data = response.map(item => ({
         id: item.id,
-        dish_name: item.food_name || item.dish_name || '未命名',
-        sample_time: item.sample_time || '',
-        storage_location: item.storage_location || '',
-        expire_time: item.expiry_time || item.expire_time || '',
         operator: item.operator || '',
-        remark: item.remark || ''
+        operation_time: item.operation_time || item.created_at || '',
+        image: item.image || ''
       }))
-    }
-    if (sampleKeyword.value) {
-      data = data.filter(item => 
-        item.dish_name && item.dish_name.includes(sampleKeyword.value)
-      )
     }
     sampleList.value = data
   } catch (error) {
@@ -473,18 +484,10 @@ const loadTraces = async () => {
     if (response && Array.isArray(response)) {
       data = response.map(item => ({
         id: item.id,
-        food_name: item.food_name || '',
-        origin: item.origin || '',
-        supplier: item.supplier || '',
-        batch_number: item.batch || item.batch_number || '',
-        arrival_date: item.arrival_date || '',
-        remark: item.remark || ''
+        operator: item.operator || '',
+        operation_time: item.operation_time || item.created_at || '',
+        image: item.image || ''
       }))
-    }
-    if (traceKeyword.value) {
-      data = data.filter(item => 
-        item.food_name && item.food_name.includes(traceKeyword.value)
-      )
     }
     traceList.value = data
   } catch (error) {
@@ -501,12 +504,13 @@ const openReportModal = (report = null) => {
   if (report) {
     Object.assign(reportForm, {
       id: report.id,
-      report_name: report.report_name,
-      test_date: report.test_date ? new Date(report.test_date) : '',
-      test_items: report.test_items,
-      status: report.status,
-      remark: report.remark || ''
+      operator: report.operator || '',
+      operation_time: report.operation_time ? new Date(report.operation_time) : '',
+      image: report.image || ''
     })
+    if (report.image) {
+      reportImageList.value = [{ url: report.image }]
+    }
   }
   showReportModal.value = true
 }
@@ -518,11 +522,9 @@ const saveReport = async () => {
     await reportFormRef.value.validate()
     
     const data = {
-      report_name: reportForm.report_name,
-      test_date: reportForm.test_date instanceof Date ? reportForm.test_date.toISOString() : reportForm.test_date,
-      test_items: reportForm.test_items,
-      status: reportForm.status,
-      remark: reportForm.remark
+      operator: reportForm.operator,
+      operation_time: reportForm.operation_time instanceof Date ? reportForm.operation_time.toISOString() : reportForm.operation_time,
+      image: reportForm.image
     }
     
     if (reportForm.id) {
@@ -557,13 +559,13 @@ const openSampleModal = (sample = null) => {
   if (sample) {
     Object.assign(sampleForm, {
       id: sample.id,
-      dish_name: sample.dish_name,
-      sample_time: sample.sample_time ? new Date(sample.sample_time) : '',
-      storage_location: sample.storage_location,
-      expire_time: sample.expire_time ? new Date(sample.expire_time) : '',
-      operator: sample.operator,
-      remark: sample.remark || ''
+      operator: sample.operator || '',
+      operation_time: sample.operation_time ? new Date(sample.operation_time) : '',
+      image: sample.image || ''
     })
+    if (sample.image) {
+      sampleImageList.value = [{ url: sample.image }]
+    }
   }
   showSampleModal.value = true
 }
@@ -575,12 +577,9 @@ const saveSample = async () => {
     await sampleFormRef.value.validate()
     
     const data = {
-      dish_name: sampleForm.dish_name,
-      sample_time: sampleForm.sample_time instanceof Date ? sampleForm.sample_time.toISOString() : sampleForm.sample_time,
-      storage_location: sampleForm.storage_location,
-      expire_time: sampleForm.expire_time instanceof Date ? sampleForm.expire_time.toISOString() : sampleForm.expire_time,
       operator: sampleForm.operator,
-      remark: sampleForm.remark
+      operation_time: sampleForm.operation_time instanceof Date ? sampleForm.operation_time.toISOString() : sampleForm.operation_time,
+      image: sampleForm.image
     }
     
     if (sampleForm.id) {
@@ -615,13 +614,13 @@ const openTraceModal = (trace = null) => {
   if (trace) {
     Object.assign(traceForm, {
       id: trace.id,
-      food_name: trace.food_name,
-      origin: trace.origin,
-      supplier: trace.supplier,
-      batch_number: trace.batch_number,
-      arrival_date: trace.arrival_date ? new Date(trace.arrival_date) : '',
-      remark: trace.remark || ''
+      operator: trace.operator || '',
+      operation_time: trace.operation_time ? new Date(trace.operation_time) : '',
+      image: trace.image || ''
     })
+    if (trace.image) {
+      traceImageList.value = [{ url: trace.image }]
+    }
   }
   showTraceModal.value = true
 }
@@ -633,12 +632,9 @@ const saveTrace = async () => {
     await traceFormRef.value.validate()
     
     const data = {
-      food_name: traceForm.food_name,
-      origin: traceForm.origin,
-      supplier: traceForm.supplier,
-      batch_number: traceForm.batch_number,
-      arrival_date: traceForm.arrival_date instanceof Date ? traceForm.arrival_date.toISOString() : traceForm.arrival_date,
-      remark: traceForm.remark
+      operator: traceForm.operator,
+      operation_time: traceForm.operation_time instanceof Date ? traceForm.operation_time.toISOString() : traceForm.operation_time,
+      image: traceForm.image
     }
     
     if (traceForm.id) {
@@ -670,31 +666,26 @@ const deleteTrace = async (id) => {
 
 const resetReportForm = () => {
   reportForm.id = null
-  reportForm.report_name = ''
-  reportForm.test_date = ''
-  reportForm.test_items = ''
-  reportForm.status = '合格'
-  reportForm.remark = ''
+  reportForm.operator = ''
+  reportForm.operation_time = ''
+  reportForm.image = ''
+  reportImageList.value = []
 }
 
 const resetSampleForm = () => {
   sampleForm.id = null
-  sampleForm.dish_name = ''
-  sampleForm.sample_time = ''
-  sampleForm.storage_location = ''
-  sampleForm.expire_time = ''
   sampleForm.operator = ''
-  sampleForm.remark = ''
+  sampleForm.operation_time = ''
+  sampleForm.image = ''
+  sampleImageList.value = []
 }
 
 const resetTraceForm = () => {
   traceForm.id = null
-  traceForm.food_name = ''
-  traceForm.origin = ''
-  traceForm.supplier = ''
-  traceForm.batch_number = ''
-  traceForm.arrival_date = ''
-  traceForm.remark = ''
+  traceForm.operator = ''
+  traceForm.operation_time = ''
+  traceForm.image = ''
+  traceImageList.value = []
 }
 
 onMounted(() => {
@@ -713,6 +704,75 @@ const loadCurrentModuleData = () => {
   } else if (currentModule.value === 'trace') {
     loadTraces()
   }
+}
+
+const uploadUrl = ref('http://localhost:8000/api/v1/upload/image')
+
+const handleReportImageSuccess = (response) => {
+  const url = response && response.data && response.data.url
+  if (url) {
+    reportForm.image = url
+    reportImageList.value = [{ url: url }]
+    reportImagePreviewList.value = [url]
+  }
+}
+
+const handleReportImageRemove = () => {
+  reportForm.image = ''
+  reportImageList.value = []
+  reportImagePreviewList.value = []
+}
+
+const handleSampleImageSuccess = (response) => {
+  const url = response && response.data && response.data.url
+  if (url) {
+    sampleForm.image = url
+    sampleImageList.value = [{ url: url }]
+    sampleImagePreviewList.value = [url]
+  }
+}
+
+const handleSampleImageRemove = () => {
+  sampleForm.image = ''
+  sampleImageList.value = []
+  sampleImagePreviewList.value = []
+}
+
+const handleTraceImageSuccess = (response) => {
+  const url = response && response.data && response.data.url
+  if (url) {
+    traceForm.image = url
+    traceImageList.value = [{ url: url }]
+    traceImagePreviewList.value = [url]
+  }
+}
+
+const handleTraceImageRemove = () => {
+  traceForm.image = ''
+  traceImageList.value = []
+  traceImagePreviewList.value = []
+}
+
+const previewImage = (file) => {
+  const url = file.url || file.response?.data?.url || ''
+  if (url) {
+    previewImageUrl.value = url
+    showImagePreview.value = true
+  }
+}
+
+const beforeUpload = (file) => {
+  const isImage = file.type.startsWith('image/')
+  if (!isImage) {
+    ElMessage.error('只能上传图片文件')
+    return false
+  }
+  const isLt2M = file.size / 1024 / 1024 < 2
+  if (!isLt2M) {
+    ElMessage.error('图片大小不能超过 2MB')
+    return false
+  }
+  return true
 }
 
 const showImportModal = ref(false)

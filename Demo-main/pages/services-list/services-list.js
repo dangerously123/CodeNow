@@ -5,9 +5,7 @@ Page({
   data: {
     services: [
       { id: 'reservation', name: '预约服务', desc: '预约各类便民服务', icon: '📅', bgColor: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)' },
-      { id: 'restaurant', name: '外卖送餐', desc: '美味餐食送到家', icon: '🍽️', bgColor: 'linear-gradient(135deg, #f093fb 0%, #f5576c 100%)' },
-      { id: 'maintenance', name: '物业维修', desc: '水电气设备维修', icon: '🔧', bgColor: 'linear-gradient(135deg, #4facfe 0%, #00f2fe 100%)' },
-      { id: 'food_safety', name: '放心食安', desc: '食品安全保障', icon: '✅', bgColor: 'linear-gradient(135deg, #43e97b 0%, #38f9d7 100%)' }
+      { id: 'maintenance', name: '物业维修', desc: '水电气设备维修', icon: '🔧', bgColor: 'linear-gradient(135deg, #4facfe 0%, #00f2fe 100%)' }
     ]
   },
 
