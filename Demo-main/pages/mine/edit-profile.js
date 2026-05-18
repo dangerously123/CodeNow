@@ -85,15 +85,16 @@ Page({
   uploadAvatar(filePath) {
     wx.showLoading({ title: '上传中...' });
     
+    const { API_URL } = require('../../env.js');
+
     wx.uploadFile({
-      url: 'http://localhost:8000/api/v1/upload/image',
+      url: `${API_URL}/upload/image`,
       filePath: filePath,
       name: 'file',
       header: {
         'Authorization': `Bearer ${wx.getStorageSync('token')}`
       },
       success: (res) => {
-        wx.hideLoading();
         console.log('头像上传结果:', res.data);
         try {
           const result = JSON.parse(res.data);
@@ -121,12 +122,14 @@ Page({
         }
       },
       fail: (err) => {
-        wx.hideLoading();
         console.error('头像上传失败:', err);
         wx.showToast({
           title: '上传失败',
           icon: 'none'
         });
+      },
+      complete: () => {
+        wx.hideLoading();
       }
     });
   },

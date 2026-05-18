@@ -151,7 +151,7 @@ Page({
       console.log('评论:', comments);
       
       // 转换媒体文件URL为完整URL
-      const BASE_URL = 'http://localhost:8000';
+      const { BASE_URL } = require('../../env.js');
       const media_files = detail.media_files?.map(file => ({
         ...file,
         file_url: file.file_url.startsWith('/') ? BASE_URL + file.file_url : file.file_url,

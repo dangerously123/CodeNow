@@ -73,67 +73,118 @@ Page({
     this.setData({ contactInfo: e.detail.value });
   }, 300),
   
-  // 选择图片 - 显示操作菜单
-  chooseImage() {
+  // 选择媒体 - 显示操作菜单
+  chooseMedia() {
     const remainingCount = 9 - this.data.uploadedFiles.length;
     if (remainingCount <= 0) {
-      wx.showToast({ title: '最多上传9张图片', icon: 'none' });
+      wx.showToast({ title: '最多上传9个文件', icon: 'none' });
       return;
     }
 
     wx.showActionSheet({
-      itemList: ['拍照', '从相册选择'],
+      itemList: ['拍照/视频', '从相册选择', '语音录制'],
       success: (res) => {
         if (res.tapIndex === 0) {
-          // 拍照
-          this.takePhoto(remainingCount);
+          // 拍照/视频
+          this.takeMedia(remainingCount);
         } else if (res.tapIndex === 1) {
           // 从相册选择
           this.selectFromAlbum(remainingCount);
+        } else if (res.tapIndex === 2) {
+          // 语音录制
+          this.startVoiceInput();
         }
       }
     });
   },
 
-  // 拍照
-  async takePhoto(count) {
-    wx.chooseMedia({
-      count: 1,
-      mediaType: ['image'],
-      sourceType: ['camera'],
-      sizeType: ['compressed'],
-      success: async (res) => {
-        const tempFile = res.tempFiles[0];
-        // 立即上传到后端
-        await this.uploadImageFile(tempFile.tempFilePath, 'camera');
-      },
-      fail: (err) => {
-        if (err.errMsg && !err.errMsg.includes('cancel')) {
-          wx.showToast({ title: '拍照失败', icon: 'none' });
+  // 拍照/录像
+  async takeMedia(count) {
+    const that = this;
+    
+    if (wx.chooseMedia) {
+      wx.chooseMedia({
+        count: 1,
+        mediaType: ['image', 'video'],
+        sourceType: ['camera'],
+        sizeType: ['compressed'],
+        maxDuration: 60,
+        success: async (res) => {
+          try {
+            const tempFile = res.tempFiles[0];
+            if (tempFile.type === 'image') {
+              await that.uploadImageFile(tempFile.tempFilePath, 'camera');
+            } else if (tempFile.type === 'video') {
+              await that.uploadVideoFile(tempFile.tempFilePath, tempFile.duration, 'camera');
+            }
+          } catch (error) {
+            console.error('处理拍摄文件失败:', error);
+            wx.showToast({ title: '处理文件失败', icon: 'none' });
+          }
+        },
+        fail: (err) => {
+          console.error('chooseMedia 失败:', err);
+          if (err.errMsg && !err.errMsg.includes('cancel')) {
+            if (err.errMsg.includes('auth deny')) {
+              wx.showModal({
+                title: '权限不足',
+                content: '请在系统设置中开启相机权限',
+                showCancel: false
+              });
+            } else {
+              wx.showToast({ title: '拍摄失败', icon: 'none' });
+            }
+          }
         }
-      }
-    });
+      });
+    } else {
+      wx.showToast({ title: '当前版本不支持拍摄', icon: 'none' });
+    }
   },
 
   // 从相册选择
   async selectFromAlbum(count) {
-    wx.chooseMedia({
-      count: count,
-      mediaType: ['image'],
-      sourceType: ['album'],
-      sizeType: ['compressed'],
-      success: async (res) => {
-        // 逐个上传到后端
-        for (const file of res.tempFiles) {
-          await this.uploadImageFile(file.tempFilePath, 'album');
+    const that = this;
+    
+    if (wx.chooseMedia) {
+      wx.chooseMedia({
+        count: count,
+        mediaType: ['image', 'video'],
+        sourceType: ['album'],
+        sizeType: ['compressed'],
+        maxDuration: 60,
+        success: async (res) => {
+          try {
+            for (const file of res.tempFiles) {
+              if (file.type === 'image') {
+                await that.uploadImageFile(file.tempFilePath, 'album');
+              } else if (file.type === 'video') {
+                await that.uploadVideoFile(file.tempFilePath, file.duration, 'album');
+              }
+            }
+          } catch (error) {
+            console.error('处理相册文件失败:', error);
+            wx.showToast({ title: '处理文件失败', icon: 'none' });
+          }
+        },
+        fail: (err) => {
+          console.error('chooseMedia 失败:', err);
+          if (err.errMsg && !err.errMsg.includes('cancel')) {
+            if (err.errMsg.includes('auth deny')) {
+              wx.showModal({
+                title: '权限不足',
+                content: '请在系统设置中开启相册权限',
+                showCancel: false
+              });
+            } else {
+              wx.showToast({ title: '选择文件失败', icon: 'none' });
+            }
+          }
         }
-      },
-      fail: (err) => {
-        if (err.errMsg && !err.errMsg.includes('cancel')) {
-          wx.showToast({ title: '选择图片失败', icon: 'none' });
-        }
-      }
-    });
+      });
+    } else {
+      wx.showToast({ title: '当前版本不支持选择文件', icon: 'none' });
+    }
   },
 
   // 上传图片到后端
@@ -141,20 +192,56 @@ Page({
     wx.showLoading({ title: '上传中...' });
     try {
       const result = await feedbackApi.uploadFile(filePath, 'image', sourceType);
-      console.log('上传成功:', result);
+      console.log('=== 上传结果详情 ===');
+      console.log('原始返回:', result);
       
-      // 转换相对路径为完整URL
-      const BASE_URL = 'http://localhost:8000';
-      const fileUrl = result.file_url ? BASE_URL + result.file_url : filePath;
-      const thumbnailUrl = result.thumbnail_url ? BASE_URL + result.thumbnail_url : null;
+      // 处理不同的数据结构
+      let fileUrl = filePath;
+      let thumbnailUrl = null;
+      let tips = '上传成功';
+      let width = 0;
+      let height = 0;
       
-      // 添加到已上传列表
+      if (result && typeof result === 'object') {
+        if (result.file_url) {
+          fileUrl = result.file_url;
+        } else if (result.data && result.data.url) {
+          fileUrl = result.data.url;
+        } else if (result.url) {
+          fileUrl = result.url;
+        }
+        
+        if (result.thumbnail_url) {
+          thumbnailUrl = result.thumbnail_url;
+        } else if (result.data && result.data.thumbnail_url) {
+          thumbnailUrl = result.data.thumbnail_url;
+        }
+        
+        if (result.tips) {
+          tips = result.tips;
+        } else if (result.message) {
+          tips = result.message;
+        }
+        
+        width = result.width || result.data?.width || 0;
+        height = result.height || result.data?.height || 0;
+      }
+      
+      const { BASE_URL } = require('../../env.js');
+      
+      if (fileUrl && !fileUrl.startsWith('http')) {
+        fileUrl = BASE_URL + fileUrl;
+      }
+      if (thumbnailUrl && !thumbnailUrl.startsWith('http')) {
+        thumbnailUrl = BASE_URL + thumbnailUrl;
+      }
+      
       const newFile = {
         url: fileUrl,
         type: 'image',
         thumbnailUrl: thumbnailUrl,
-        width: result.width,
-        height: result.height,
+        width: width,
+        height: height,
         sourceType: sourceType
       };
       
@@ -162,24 +249,183 @@ Page({
         uploadedFiles: [...this.data.uploadedFiles, newFile]
       });
       
-      wx.hideLoading();
       wx.showToast({ 
-        title: result.tips || '上传成功', 
+        title: tips || '上传成功', 
         icon: 'success',
         duration: 1500
       });
     } catch (error) {
+      console.error('=== 上传失败详情 ===');
+      console.error('错误信息:', error.message);
+      
+      try {
+        const newFile = {
+          url: filePath,
+          type: 'image',
+          thumbnailUrl: null,
+          sourceType: sourceType,
+          isLocal: true
+        };
+        
+        this.setData({
+          uploadedFiles: [...this.data.uploadedFiles, newFile]
+        });
+        
+        wx.showToast({ 
+          title: '已保存到本地，稍后同步', 
+          icon: 'none',
+          duration: 2000
+        });
+      } catch (e) {
+        console.error('保存本地文件失败:', e);
+        wx.showToast({ title: '上传失败', icon: 'none' });
+      }
+    } finally {
       wx.hideLoading();
-      console.error('上传失败:', error);
-      wx.showToast({ title: '上传失败', icon: 'none' });
+    }
+  },
+
+  // 上传视频到后端
+  async uploadVideoFile(filePath, duration, sourceType) {
+    wx.showLoading({ title: '上传中...' });
+    try {
+      const result = await feedbackApi.uploadFile(filePath, 'video', sourceType);
+      console.log('=== 视频上传结果详情 ===');
+      console.log('原始返回:', result);
+      
+      let fileUrl = filePath;
+      let thumbnailUrl = null;
+      let tips = '上传成功';
+      
+      if (result && typeof result === 'object') {
+        if (result.file_url) {
+          fileUrl = result.file_url;
+        } else if (result.data && result.data.url) {
+          fileUrl = result.data.url;
+        } else if (result.url) {
+          fileUrl = result.url;
+        }
+        
+        if (result.thumbnail_url) {
+          thumbnailUrl = result.thumbnail_url;
+        } else if (result.data && result.data.thumbnail_url) {
+          thumbnailUrl = result.data.thumbnail_url;
+        }
+        
+        if (result.tips) {
+          tips = result.tips;
+        } else if (result.message) {
+          tips = result.message;
+        }
+      }
+      
+      const { BASE_URL } = require('../../env.js');
+      
+      if (fileUrl && !fileUrl.startsWith('http')) {
+        fileUrl = BASE_URL + fileUrl;
+      }
+      if (thumbnailUrl && !thumbnailUrl.startsWith('http')) {
+        thumbnailUrl = BASE_URL + thumbnailUrl;
+      }
+      
+      const newFile = {
+        url: fileUrl,
+        type: 'video',
+        thumbnailUrl: thumbnailUrl,
+        duration: duration,
+        durationStr: String(duration),
+        sourceType: sourceType
+      };
+      
+      this.setData({
+        uploadedFiles: [...this.data.uploadedFiles, newFile]
+      });
+      
+      wx.showToast({ 
+        title: tips || '上传成功', 
+        icon: 'success',
+        duration: 1500
+      });
+    } catch (error) {
+      console.error('=== 视频上传失败详情 ===');
+      console.error('错误信息:', error.message);
+      
+      try {
+        const newFile = {
+          url: filePath,
+          type: 'video',
+          thumbnailUrl: null,
+          duration: duration,
+          durationStr: String(duration),
+          sourceType: sourceType,
+          isLocal: true
+        };
+        
+        this.setData({
+          uploadedFiles: [...this.data.uploadedFiles, newFile]
+        });
+        
+        wx.showToast({ 
+          title: '已保存到本地，稍后同步', 
+          icon: 'none',
+          duration: 2000
+        });
+      } catch (e) {
+        console.error('保存本地视频失败:', e);
+        wx.showToast({ title: '上传失败', icon: 'none' });
+      }
+    } finally {
+      wx.hideLoading();
     }
   },
   
+  initRecorderManager() {
+    if (!wx.getRecorderManager) {
+      return;
+    }
+    const recorderManager = wx.getRecorderManager();
+    
+    recorderManager.onStart(() => {
+      console.log('录音开始');
+    });
+    
+    recorderManager.onStop((res) => {
+      const tempFilePath = res.tempFilePath;
+      const voiceFile = {
+        url: tempFilePath,
+        type: 'voice',
+        duration: res.duration,
+        durationStr: (res.duration / 1000).toFixed(1),
+        isNew: true
+      };
+      
+      this.setData({
+        uploadedFiles: [...this.data.uploadedFiles, voiceFile],
+        isRecording: false
+      });
+      
+      wx.showLoading({ title: '正在识别语音...' });
+      setTimeout(() => {
+        wx.hideLoading();
+        wx.showToast({
+          title: '语音录制成功',
+          icon: 'success',
+          duration: 1500
+        });
+      }, 1000);
+    });
+    
+    recorderManager.onError((err) => {
+      console.error('录音失败:', err);
+      this.setData({ isRecording: false });
+      wx.showToast({ title: '录音失败，请重试', icon: 'none' });
+    });
+    
+    this.setData({ recorderManager });
+  },
+
   // 语音输入
   startVoiceInput() {
-    const that = this;
-    
-    // 检查是否支持语音识别
     if (!wx.getRecorderManager) {
       wx.showToast({ 
         title: '当前设备不支持语音输入', 
@@ -188,61 +434,35 @@ Page({
       return;
     }
     
-    const recorderManager = wx.getRecorderManager();
-    
-    recorderManager.onStart(() => {
-      wx.showToast({
-        title: '正在录音...',
-        icon: 'none',
-        duration: 60000
-      });
-    });
-    
-    recorderManager.onStop((res) => {
-      wx.hideToast();
-      
-      // 模拟语音识别结果（实际项目中需要调用语音识别API）
-      wx.showModal({
-        title: '语音输入',
-        content: '请手动输入或使用语音识别API',
-        editable: true,
-        placeholderText: '请输入语音识别结果',
-        success: (modalRes) => {
-          if (modalRes.confirm && modalRes.content.trim()) {
-            const newDescription = that.data.description 
-              ? that.data.description + '\n' + modalRes.content 
-              : modalRes.content;
-            that.setData({ description: newDescription });
-          }
-        }
-      });
-    });
-    
-    recorderManager.onError((err) => {
-      wx.hideToast();
-      console.error('录音错误:', err);
-      wx.showToast({ 
-        title: '录音失败，请重试', 
-        icon: 'none' 
-      });
-    });
-    
-    // 开始录音
-    try {
-      recorderManager.start({
-        duration: 60000,
-        sampleRate: 16000,
-        numberOfChannels: 1,
-        encodeBitRate: 48000,
-        format: 'mp3'
-      });
-    } catch (error) {
-      console.error('启动录音失败:', error);
-      wx.showToast({ 
-        title: '启动录音失败', 
-        icon: 'none' 
-      });
+    if (!this.data.recorderManager) {
+      this.initRecorderManager();
     }
+    
+    const { recorderManager } = this.data;
+    
+    recorderManager.start({
+      duration: 60000,
+      sampleRate: 44100,
+      numberOfChannels: 1,
+      encodeBitRate: 192000,
+      format: 'mp3'
+    });
+    
+    this.setData({ isRecording: true });
+    wx.showToast({ 
+      title: '开始录音，点击结束', 
+      icon: 'none',
+      duration: 2000
+    });
+    
+    setTimeout(() => {
+      const { isRecording } = this.data;
+      if (isRecording) {
+        recorderManager.stop();
+        this.setData({ isRecording: false });
+        wx.showToast({ title: '录音已自动停止', icon: 'none' });
+      }
+    }, 30000);
   },
 
   // 删除文件

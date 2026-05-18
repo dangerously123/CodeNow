@@ -135,7 +135,7 @@ Page({
         const statusStyle = item.statusStyle || item.status_style || {};
         
         // 转换媒体文件URL为完整URL
-        const BASE_URL = 'http://localhost:8000';
+        const { BASE_URL } = require('../../../env.js');
         const media_files = item.media_files?.map(file => ({
           ...file,
           file_url: file.file_url.startsWith('/') ? BASE_URL + file.file_url : file.file_url,
@@ -550,12 +550,7 @@ Page({
 
     try {
       wx.showLoading({ title: '发送中...' });
-      const response = await managerApi.approvalAction(
-        this.data.currentFeedbackId,
-        'reply',
-        { content: this.data.rejectReason }
-      );
-      console.log('回复操作响应:', response);
+      await feedbackApi.addComment(this.data.currentFeedbackId, this.data.rejectReason);
       wx.hideLoading();
       wx.showToast({ title: '回复成功', icon: 'success' });
       this.closeActionModal();
@@ -683,8 +678,12 @@ Page({
       wx.showLoading({ title: '处理中...' });
       
       if (actionId === 'reply') {
-        // 回复操作使用评论接口（管理员接口，不需要认证）
-        await feedbackApi.addComment(this.data.currentFeedbackId, this.data.rejectReason);
+        // 回复操作：更新工单状态为处理中并添加回复内容
+        await feedbackApi.updateStatus(
+          this.data.currentFeedbackId,
+          'processing',
+          this.data.rejectReason
+        );
         wx.hideLoading();
         wx.showToast({ title: '回复成功', icon: 'success' });
       } else {

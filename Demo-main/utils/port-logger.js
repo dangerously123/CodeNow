@@ -1,4 +1,5 @@
 const PortAuth = require('./port-auth');
+const { API_URL } = require('../env.js');
 
 const PortLogger = {
   LOG_STORAGE_KEY: 'port_switch_logs',
@@ -81,7 +82,7 @@ const PortLogger = {
       }
 
       const response = await wx.request({
-        url: 'http://localhost:8000/api/v1/port-switch/log',
+        url: `${API_URL}/port-switch/log`,
         method: 'POST',
         header: {
           'Content-Type': 'application/json',

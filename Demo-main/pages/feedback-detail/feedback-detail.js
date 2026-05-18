@@ -135,12 +135,24 @@ Page({
       const priorityInfo = priorityMap[feedback.priority] || { text: feedback.priority, color: '#999' };
       
       // 转换媒体文件URL为完整URL
-      const BASE_URL = 'http://localhost:8000';
-      const mediaFiles = feedback.media_files?.map(file => ({
-        ...file,
-        file_url: file.file_url.startsWith('/') ? BASE_URL + file.file_url : file.file_url,
-        thumbnail_url: file.thumbnail_url?.startsWith('/') ? BASE_URL + file.thumbnail_url : file.thumbnail_url
-      })) || [];
+      const { BASE_URL } = require('../../env.js');
+      const mediaFiles = feedback.media_files?.map(file => {
+        const duration = file.duration;
+        let durationStr = '';
+        if (duration) {
+          if (file.media_type === 'voice') {
+            durationStr = (duration / 1000).toFixed(1);
+          } else {
+            durationStr = String(duration);
+          }
+        }
+        return {
+          ...file,
+          file_url: file.file_url.startsWith('/') ? BASE_URL + file.file_url : file.file_url,
+          thumbnail_url: file.thumbnail_url?.startsWith('/') ? BASE_URL + file.thumbnail_url : file.thumbnail_url,
+          durationStr: durationStr
+        };
+      }) || [];
       
       const formattedFeedback = {
         id: feedback.id,
@@ -205,11 +217,45 @@ Page({
   // 预览图片
   previewImage(e) {
     const current = e.currentTarget.dataset.url;
-    const urls = this.data.feedback.mediaFiles.map(item => item.file_url);
+    const imageUrls = this.data.feedback.mediaFiles
+      .filter(item => item.media_type === 'image' || !item.media_type)
+      .map(item => item.file_url);
     
     wx.previewImage({
       current: current,
-      urls: urls
+      urls: imageUrls
+    });
+  },
+
+  // 预览视频
+  previewVideo(e) {
+    const videoUrl = e.currentTarget.dataset.url;
+    wx.playVideo({
+      src: videoUrl,
+      showCenterPlayBtn: true,
+      controls: true
+    });
+  },
+
+  // 播放语音
+  playVoice(e) {
+    const voiceUrl = e.currentTarget.dataset.url;
+    wx.showToast({ title: '播放中...', icon: 'none', duration: 2000 });
+    
+    // 创建音频播放器
+    const audio = wx.createInnerAudioContext();
+    audio.src = voiceUrl;
+    audio.autoplay = true;
+    
+    audio.onEnded(() => {
+      audio.destroy();
+      wx.showToast({ title: '播放完成', icon: 'success' });
+    });
+    
+    audio.onError((err) => {
+      console.error('播放失败:', err);
+      audio.destroy();
+      wx.showToast({ title: '播放失败', icon: 'none' });
     });
   },
 

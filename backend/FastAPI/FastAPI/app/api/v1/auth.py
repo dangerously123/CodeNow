@@ -257,23 +257,123 @@ async def get_profile(
     )
 
 
+import httpx
+from datetime import datetime
+
 @router.post("/wechat/login")
 async def wechat_login(
     code: str,
     db: AsyncSession = Depends(get_db)
 ):
-    """微信登录（旧版）"""
-    # 这里可以实现微信登录逻辑
-    # 暂时返回模拟数据
-    return {
-        "access_token": "mock_token",
-        "user": {
-            "id": 1,
-            "nickname": "微信用户",
-            "role": "resident",
-            "avatar_url": "https://example.com/avatar.jpg"
+    """微信登录 - 支持登录即注册"""
+    from sqlalchemy import select
+    
+    try:
+        # 1. 使用 code 换取微信 openid
+        wechat_api_url = f"https://api.weixin.qq.com/sns/jscode2session"
+        params = {
+            "appid": settings.WECHAT_APPID,
+            "secret": settings.WECHAT_SECRET,
+            "js_code": code,
+            "grant_type": "authorization_code"
         }
-    }
+        
+        async with httpx.AsyncClient() as client:
+            response = await client.get(wechat_api_url, params=params)
+            result = response.json()
+        
+        print(f"微信API响应: {result}")
+        
+        if "errcode" in result and result["errcode"] != 0:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=f"微信登录失败: {result.get('errmsg', '未知错误')}"
+            )
+        
+        openid = result.get("openid")
+        unionid = result.get("unionid")
+        
+        if not openid:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="获取微信OpenID失败"
+            )
+        
+        # 2. 查询数据库中是否存在该用户
+        query = select(User).where(User.openid == openid)
+        result = await db.execute(query)
+        user = result.scalar_one_or_none()
+        
+        # 3. 如果用户不存在，自动创建新用户（登录即注册）
+        if not user:
+            print(f"用户不存在，自动创建新用户: openid={openid}")
+            
+            # 生成唯一用户名
+            username = f"wx_{openid[:16]}"
+            
+            # 创建新用户
+            user = User(
+                openid=openid,
+                unionid=unionid,
+                username=username,
+                nickname="微信用户",
+                role=UserRole.resident,
+                status=UserStatus.active,
+                is_active=True,
+                is_first_login=True,
+                binding_completed=False
+            )
+            db.add(user)
+            await db.commit()
+            await db.refresh(user)
+            print(f"新用户创建成功: id={user.id}")
+        else:
+            print(f"用户已存在: id={user.id}, openid={openid}")
+            # 更新最后登录时间
+            user.last_login_at = datetime.now()
+            await db.commit()
+        
+        # 4. 创建访问令牌
+        access_token_expires = timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)
+        access_token = create_access_token(
+            data={"sub": str(user.id), "role": user.role},
+            expires_delta=access_token_expires
+        )
+        
+        # 5. 根据角色确定跳转URL
+        redirect_url = get_port_url(user.role)
+        
+        return TokenResponse(
+            access_token=access_token,
+            token_type="bearer",
+            user=UserResponse(
+                id=user.id,
+                nickname=user.nickname,
+                username=user.username,
+                phone=user.phone,
+                email=user.email,
+                role=user.role,
+                status=user.status,
+                is_active=user.is_active,
+                binding_completed=user.binding_completed,
+                avatar_url=user.avatar_url,
+                created_at=user.created_at,
+                updated_at=user.updated_at
+            ),
+            redirect_url=redirect_url
+        )
+        
+    except httpx.HTTPError as e:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"连接微信服务器失败: {str(e)}"
+        )
+    except Exception as e:
+        print(f"微信登录异常: {str(e)}")
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"登录处理失败: {str(e)}"
+        )
 
 
 @router.post("/wechat/one-click-login")

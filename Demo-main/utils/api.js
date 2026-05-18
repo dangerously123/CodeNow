@@ -58,11 +58,8 @@ const homeApi = {
  * 认证相关接口
  */
 const authApi = {
-  // 微信登录（旧版）
-  wechatLogin: (code) => post('/auth/wechat/login', { code }, false),
-  
-  // 微信一键登录（新版）
-  wechatOneClickLogin: (data) => post('/auth/wechat/one-click-login', data, false),
+  // 微信登录（code作为查询参数）
+  wechatLogin: (code, userInfo) => post(`/auth/wechat/login?code=${code}`, userInfo || {}, false),
   
   // 绑定用户信息
   bindUserInfo: (data) => post('/auth/bind', data),

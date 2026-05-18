@@ -6,33 +6,6 @@
   padding: 60rpx 40rpx;
 }
 
-/* 登录/注册切换标签 */
-.auth-tabs {
-  display: flex;
-  width: 100%;
-  margin-bottom: 30rpx;
-  background-color: #fff;
-  border-radius: 8rpx;
-  overflow: hidden;
-}
-
-.tab-item {
-  flex: 1;
-  height: 80rpx;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 28rpx;
-  color: #666;
-  transition: all 0.3s;
-}
-
-.tab-item.active {
-  background-color: #1890ff;
-  color: #fff;
-  font-weight: bold;
-}
-
 .login-header {
   display: flex;
   flex-direction: column;
@@ -61,35 +34,25 @@
 .login-content {
   flex: 1;
   width: 100%;
-}
-
-.login-btn {
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 24rpx;
-  border-radius: 8rpx;
-  margin-bottom: 30rpx;
-  font-size: 30rpx;
-  font-weight: bold;
-  cursor: pointer;
-  color: #fff;
 }
 
-.account-login-btn {
-  background-color: #1890ff;
-  margin-top: 40rpx;
-}
-
-.phone-login-btn {
-  background-color: #1890ff;
-  margin-top: 40rpx;
+.wechat-login-wrapper {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-bottom: 40rpx;
 }
 
 .divider {
+  width: 100%;
   display: flex;
   align-items: center;
-  margin-bottom: 30rpx;
+  margin-bottom: 40rpx;
 }
 
 .divider-line {
@@ -104,33 +67,41 @@
   color: #999;
 }
 
-.phone-login {
+.phone-login-wrapper {
   width: 100%;
+  display: flex;
+  flex-direction: column;
+  background-color: #fff;
+  border-radius: 20rpx;
+  padding: 40rpx;
+  box-shadow: 0 4rpx 16rpx rgba(0, 0, 0, 0.08);
+  margin-bottom: 40rpx;
 }
 
-.input-group {
+.form-item {
   margin-bottom: 30rpx;
 }
 
-.input-label {
+.form-label {
   font-size: 26rpx;
-  color: #333;
-  margin-bottom: 10rpx;
+  color: #666;
+  margin-bottom: 16rpx;
 }
 
-.input-field {
+.form-input {
   width: 100%;
-  padding: 20rpx;
-  border: 1rpx solid #ddd;
-  border-radius: 8rpx;
+  height: 88rpx;
+  padding: 0 24rpx;
+  background-color: #f8f8f8;
+  border-radius: 12rpx;
   font-size: 28rpx;
-  background-color: #fff;
+  color: #333;
+  box-sizing: border-box;
 }
 
-.verification-code {
+.code-input-wrapper {
   display: flex;
-  align-items: center;
-  gap: 15rpx;
+  gap: 20rpx;
 }
 
 .code-input {
@@ -138,84 +109,183 @@
 }
 
 .get-code-btn {
-  padding: 20rpx 30rpx;
+  width: 200rpx;
+  height: 88rpx;
   background-color: #007aff;
+  border-radius: 12rpx;
+  font-size: 26rpx;
   color: #fff;
-  border-radius: 8rpx;
-  font-size: 24rpx;
-  cursor: pointer;
-  white-space: nowrap;
-}
-
-.phone-login-btn {
-  background-color: #007aff;
-  color: #fff;
-  margin-top: 40rpx;
-}
-
-/* 注册按钮样式 */
-.register-btn {
-  background-color: #52c41a;
-  color: #fff;
-  margin-top: 40rpx;
-}
-
-/* 协议复选框 */
-.agreement-checkbox {
-  display: flex;
-  align-items: center;
-  margin-bottom: 30rpx;
-}
-
-.checkbox {
-  width: 36rpx;
-  height: 36rpx;
-  border: 2rpx solid #ddd;
-  border-radius: 8rpx;
-  margin-right: 15rpx;
   display: flex;
   align-items: center;
   justify-content: center;
+  border: none;
 }
 
-.checkbox.checked {
-  background-color: #1890ff;
-  border-color: #1890ff;
+.get-code-btn:active {
+  opacity: 0.8;
 }
 
-.checkbox.checked::after {
-  content: "✓";
-  color: #fff;
-  font-size: 24rpx;
+.get-code-btn[disabled] {
+  background-color: #ccc;
+}
+
+.phone-login-btn {
+  width: 100%;
+  height: 88rpx;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  border-radius: 12rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 20rpx;
+  border: none;
+}
+
+.phone-login-btn:active {
+  opacity: 0.9;
+}
+
+.phone-login-btn[disabled] {
+  background: #ccc;
+}
+
+.phone-login-text {
+  font-size: 30rpx;
   font-weight: bold;
+  color: #fff;
 }
 
-.agreement-text {
-  flex: 1;
-  font-size: 20rpx;
-  color: #666;
-  line-height: 1.4;
+.wechat-login-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  padding: 30rpx;
+  background: linear-gradient(135deg, #07c160 0%, #10b981 100%);
+  border-radius: 40rpx;
+  margin-bottom: 40rpx;
+  box-shadow: 0 8rpx 24rpx rgba(7, 193, 96, 0.3);
+  border: none;
 }
 
-.login-footer {
-  margin-top: 60rpx;
-  text-align: center;
+.wechat-login-btn.active {
+  transform: scale(0.98);
+  opacity: 0.9;
 }
 
-.agreement {
-  font-size: 20rpx;
+.wechat-icon {
+  font-size: 48rpx;
+  margin-right: 20rpx;
+}
+
+.wechat-text {
+  font-size: 32rpx;
+  font-weight: bold;
+  color: #fff;
+}
+
+.login-tip {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  font-size: 22rpx;
   color: #999;
+  line-height: 1.6;
 }
 
 .agreement-link {
   color: #007aff;
+  margin: 0 4rpx;
 }
 
-/* 倒计时样式 */
-.get-code-btn:disabled {
-  background-color: #ccc;
+.phone-auth-wrapper {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 40rpx;
+  background-color: #fff;
+  border-radius: 20rpx;
+  box-shadow: 0 4rpx 16rpx rgba(0, 0, 0, 0.1);
 }
 
-.countdown {
+.auth-success {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-bottom: 40rpx;
+}
+
+.success-icon {
+  width: 80rpx;
+  height: 80rpx;
+  background-color: #07c160;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   color: #fff;
+  font-size: 40rpx;
+  margin-bottom: 20rpx;
+}
+
+.success-text {
+  font-size: 28rpx;
+  color: #333;
+  font-weight: bold;
+}
+
+.user-info {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-bottom: 40rpx;
+}
+
+.avatar {
+  width: 120rpx;
+  height: 120rpx;
+  border-radius: 50%;
+  margin-bottom: 20rpx;
+  border: 4rpx solid #f0f0f0;
+}
+
+.nickname {
+  font-size: 28rpx;
+  color: #666;
+}
+
+.phone-auth-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  padding: 30rpx;
+  background: linear-gradient(135deg, #007aff 0%, #0056b3 100%);
+  border-radius: 40rpx;
+  margin-bottom: 30rpx;
+  box-shadow: 0 8rpx 24rpx rgba(0, 122, 255, 0.3);
+  border: none;
+}
+
+.phone-auth-btn.active {
+  transform: scale(0.98);
+  opacity: 0.9;
+}
+
+.phone-icon {
+  font-size: 40rpx;
+  margin-right: 20rpx;
+}
+
+.phone-text {
+  font-size: 30rpx;
+  font-weight: bold;
+  color: #fff;
+}
+
+.phone-tip {
+  font-size: 22rpx;
+  color: #999;
+  text-align: center;
 }

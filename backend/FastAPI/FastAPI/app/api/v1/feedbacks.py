@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException, status, Query, UploadFile, File, Form
+from fastapi import APIRouter, Depends, HTTPException, status, Query, UploadFile, File, Form, Request
 from sqlalchemy.ext.asyncio import AsyncSession
 from typing import List, Optional, Dict, Any
 import os
@@ -641,6 +641,7 @@ async def add_review(
 
 @router.post("/upload", response_model=UploadResponse)
 async def upload_file(
+    request: Request,
     file: UploadFile = File(..., description="上传的文件（图片或视频）"),
     source_type: Optional[str] = Form(None, description="图片来源: camera-拍照, album-相册"),
     current_user: User = Depends(get_current_active_user)
@@ -730,7 +731,6 @@ async def upload_file(
             thumb_path = os.path.join(upload_dir, thumb_filename)
             with open(thumb_path, "wb") as thumb_f:
                 thumb_f.write(thumb_output.getvalue())
-            thumbnail_url = f"/uploads/{today}/{thumb_filename}"
             
         except Exception as e:
             # 压缩失败，使用原图
@@ -740,8 +740,20 @@ async def upload_file(
     with open(file_path, "wb") as f:
         f.write(content)
     
-    # 返回文件URL
-    file_url = f"/uploads/{today}/{new_filename}"
+    # 获取基础URL
+    scheme = request.url.scheme
+    host = request.url.hostname
+    port = request.url.port
+    
+    if port and port not in (80, 443):
+        base_url = f"{scheme}://{host}:{port}"
+    else:
+        base_url = f"{scheme}://{host}"
+    
+    # 返回文件URL（使用完整的HTTP URL）
+    file_url = f"{base_url}/uploads/{today}/{new_filename}"
+    if thumbnail_url:
+        thumbnail_url = f"{base_url}/uploads/{today}/{thumb_filename}"
     
     # 根据来源类型返回提示
     tips = None

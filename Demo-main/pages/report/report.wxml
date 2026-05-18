@@ -18,6 +18,15 @@
             <text class="voice-duration">{{item.duration / 1000}}s</text>
             <view class="voice-play" bindtap="playVoice" data-index="{{index}}">▶</view>
           </view>
+          <video 
+            wx:elif="{{item.type === 'video'}}" 
+            src="{{item.url}}" 
+            class="video-item"
+            mode="aspectFill"
+            controls
+            binderror="onVideoError"
+            data-index="{{index}}"
+          ></video>
           <view wx:else class="video-placeholder">
             <text>🎬 视频</text>
           </view>

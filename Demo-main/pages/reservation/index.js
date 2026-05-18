@@ -734,7 +734,8 @@ Page({
       const token = wx.getStorageSync('access_token');
       
       // 构建URL参数
-      let fullUrl = `http://localhost:8000/api/v1${url}`;
+      const { API_URL } = require('../../env.js');
+      let fullUrl = `${API_URL}${url}`;
       if (data && method.toLowerCase() === 'get') {
         const params = [];
         Object.keys(data).forEach(key => {

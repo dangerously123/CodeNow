@@ -103,10 +103,16 @@
           </view>
           <view class="uploaded-card" wx:for="{{uploadedFiles}}" wx:key="index">
             <image wx:if="{{item.type === 'image'}}" src="{{item.url}}" class="uploaded-image" mode="aspectFill"></image>
-            <view wx:else class="video-placeholder">
-              <text>🎬 视频</text>
+            <view wx:elif="{{item.type === 'video'}}" class="video-preview" bindtap="previewVideo" data-url="{{item.url}}">
+              <image src="{{item.thumbnailUrl || item.url}}" class="video-thumbnail" mode="aspectFill" />
+              <text class="video-play-icon">▶️</text>
+              <text class="video-duration">{{item.durationStr || '00:00'}}</text>
             </view>
-            <view class="image-overlay">
+            <view wx:elif="{{item.type === 'voice'}}" class="voice-preview">
+              <text class="voice-icon">🎵</text>
+              <text class="voice-duration">{{item.durationStr || '0s'}}</text>
+            </view>
+            <view class="media-overlay">
               <view class="delete-btn" data-index="{{index}}" bindtap="deleteFile">
                 <text class="delete-icon">✕</text>
               </view>

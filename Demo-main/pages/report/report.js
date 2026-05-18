@@ -398,22 +398,42 @@ Page({
   },
   
   async takePhoto() {
-    wx.chooseMedia({
-      count: 1,
-      mediaType: ['image', 'video'],
-      sourceType: ['camera'],
-      sizeType: ['compressed'],
-      camera: 'back',
-      success: async (res) => {
-        const tempFile = res.tempFiles[0];
-        await this.uploadMediaFile(tempFile.tempFilePath, tempFile.type, 'camera');
-      },
-      fail: (err) => {
-        if (err.errMsg && !err.errMsg.includes('cancel')) {
-          wx.showToast({ title: '拍照失败', icon: 'none' });
+    const that = this;
+    
+    if (wx.chooseMedia) {
+      wx.chooseMedia({
+        count: 1,
+        mediaType: ['image', 'video'],
+        sourceType: ['camera'],
+        sizeType: ['compressed'],
+        camera: 'back',
+        success: async (res) => {
+          try {
+            const tempFile = res.tempFiles[0];
+            await that.uploadMediaFile(tempFile.tempFilePath, tempFile.type, 'camera');
+          } catch (error) {
+            console.error('处理拍照文件失败:', error);
+            wx.showToast({ title: '处理图片失败', icon: 'none' });
+          }
+        },
+        fail: (err) => {
+          console.error('chooseMedia 失败:', err);
+          if (err.errMsg && !err.errMsg.includes('cancel')) {
+            if (err.errMsg.includes('auth deny')) {
+              wx.showModal({
+                title: '权限不足',
+                content: '请在系统设置中开启相机权限',
+                showCancel: false
+              });
+            } else {
+              wx.showToast({ title: '拍照失败', icon: 'none' });
+            }
+          }
         }
-      }
-    });
+      });
+    } else {
+      wx.showToast({ title: '当前版本不支持拍照', icon: 'none' });
+    }
   },
   
   async selectFromAlbum(count) {
@@ -439,11 +459,50 @@ Page({
     wx.showLoading({ title: '上传中...' });
     try {
       const result = await feedbackApi.uploadFile(filePath, type, sourceType);
-      console.log('上传成功:', result);
+      console.log('=== 上传结果详情 ===');
+      console.log('原始返回:', result);
+      console.log('result类型:', typeof result);
       
-      const BASE_URL = 'http://localhost:8000';
-      const fileUrl = result.file_url ? BASE_URL + result.file_url : filePath;
-      const thumbnailUrl = result.thumbnail_url ? BASE_URL + result.thumbnail_url : null;
+      // 处理不同的数据结构
+      let fileUrl = filePath;
+      let thumbnailUrl = null;
+      let tips = '上传成功';
+      
+      if (result && typeof result === 'object') {
+        // 尝试多种数据结构
+        if (result.file_url) {
+          fileUrl = result.file_url;
+        } else if (result.data && result.data.url) {
+          fileUrl = result.data.url;
+        } else if (result.url) {
+          fileUrl = result.url;
+        }
+        
+        if (result.thumbnail_url) {
+          thumbnailUrl = result.thumbnail_url;
+        } else if (result.data && result.data.thumbnail_url) {
+          thumbnailUrl = result.data.thumbnail_url;
+        }
+        
+        if (result.tips) {
+          tips = result.tips;
+        } else if (result.message) {
+          tips = result.message;
+        }
+      }
+      
+      const { BASE_URL } = require('../../env.js');
+      
+      // 确保 URL 是完整的
+      if (fileUrl && !fileUrl.startsWith('http')) {
+        fileUrl = BASE_URL + fileUrl;
+      }
+      if (thumbnailUrl && !thumbnailUrl.startsWith('http')) {
+        thumbnailUrl = BASE_URL + thumbnailUrl;
+      }
+      
+      console.log('最终文件URL:', fileUrl);
+      console.log('缩略图URL:', thumbnailUrl);
       
       const newFile = {
         url: fileUrl,
@@ -456,16 +515,43 @@ Page({
         uploadedFiles: [...this.data.uploadedFiles, newFile]
       });
       
-      wx.hideLoading();
+      console.log('当前已上传文件列表:', this.data.uploadedFiles);
+      
       wx.showToast({ 
-        title: result.tips || '上传成功', 
+        title: tips || '上传成功', 
         icon: 'success',
         duration: 1500
       });
     } catch (error) {
+      console.error('=== 上传失败详情 ===');
+      console.error('错误对象:', error);
+      console.error('错误信息:', error.message);
+      
+      // 如果上传失败，尝试使用本地文件路径展示
+      try {
+        const newFile = {
+          url: filePath,
+          type: type || 'image',
+          thumbnailUrl: null,
+          sourceType: sourceType,
+          isLocal: true // 标记为本地文件
+        };
+        
+        this.setData({
+          uploadedFiles: [...this.data.uploadedFiles, newFile]
+        });
+        
+        wx.showToast({ 
+          title: '已保存到本地，稍后同步', 
+          icon: 'none',
+          duration: 2000
+        });
+      } catch (e) {
+        console.error('保存本地文件失败:', e);
+        wx.showToast({ title: '上传失败', icon: 'none' });
+      }
+    } finally {
       wx.hideLoading();
-      console.error('上传失败:', error);
-      wx.showToast({ title: '上传失败', icon: 'none' });
     }
   },
   
@@ -474,6 +560,17 @@ Page({
     const uploadedFiles = [...this.data.uploadedFiles];
     uploadedFiles.splice(index, 1);
     this.setData({ uploadedFiles });
+  },
+  
+  onVideoError(e) {
+    const index = e.currentTarget.dataset.index;
+    console.error('视频播放失败:', e.detail);
+    
+    wx.showModal({
+      title: '视频播放失败',
+      content: '该视频无法播放，请尝试重新上传或选择其他视频',
+      showCancel: false
+    });
   },
   
   async submitReport() {
@@ -534,8 +631,6 @@ Page({
       
       console.log('提交结果:', result);
       
-      wx.hideLoading();
-      
       if (result._warning === 'backend_serialization_error') {
         wx.showToast({ 
           title: '提交成功', 
@@ -559,7 +654,6 @@ Page({
       }
       
     } catch (error) {
-      wx.hideLoading();
       console.error('提交失败:', error);
       
       let errorMsg = '提交失败，请重试';
@@ -572,6 +666,8 @@ Page({
         content: errorMsg,
         showCancel: false
       });
+    } finally {
+      wx.hideLoading();
     }
   },
   

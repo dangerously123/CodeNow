@@ -166,8 +166,9 @@ Page({
         wx.showLoading({ title: '上传中...' });
         
         // 调用上传图片API
+        const { API_URL } = require('../../../../../env.js');
         wx.uploadFile({
-          url: 'http://localhost:8000/api/v1/upload/image', // 上传图片的API地址
+          url: `${API_URL}/upload/image`, // 上传图片的API地址
           filePath: tempFilePaths[0],
           name: 'file',
           success: (uploadRes) => {

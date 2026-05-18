@@ -99,39 +99,53 @@
       </view>
     </view>
 
-    <!-- 图片上传卡片 -->
+    <!-- 媒体上传卡片 -->
     <view class="card">
       <view class="card-header">
         <text class="card-icon">📷</text>
-        <text class="card-title">上传图片</text>
-        <text class="card-optional">选填</text>
+        <text class="card-title">媒体上传</text>
+        <text class="card-optional">({{uploadedFiles.length}}/9)</text>
       </view>
       <view class="card-body">
         <view class="upload-grid">
           <view 
             class="upload-card" 
             wx:if="{{uploadedFiles.length < 9}}"
-            bindtap="chooseImage"
+            bindtap="chooseMedia"
           >
             <view class="upload-icon-wrapper">
-              <text class="upload-icon">+</text>
+              <text class="upload-icon">📷</text>
             </view>
-            <text class="upload-label">添加图片</text>
+            <text class="upload-label">拍摄/相册</text>
           </view>
           <view 
             wx:for="{{uploadedFiles}}" 
             wx:key="{{index}}"
             class="uploaded-card"
           >
-            <image src="{{item.url}}" class="uploaded-image" mode="aspectFill" />
-            <view class="image-overlay">
+            <image 
+              wx:if="{{item.type === 'image'}}" 
+              src="{{item.url}}" 
+              class="uploaded-image" 
+              mode="aspectFill" 
+            />
+            <view wx:elif="{{item.type === 'voice'}}" class="voice-preview">
+              <text class="voice-icon">🎵</text>
+              <text class="voice-duration">{{item.durationStr}}s</text>
+            </view>
+            <view wx:elif="{{item.type === 'video'}}" class="video-preview">
+              <image src="{{item.thumbnailUrl || item.url}}" class="video-thumbnail" mode="aspectFill" />
+              <text class="video-play-icon">▶️</text>
+              <text class="video-duration">{{item.duration}}s</text>
+            </view>
+            <view class="media-overlay">
               <view class="delete-btn" data-index="{{index}}" bindtap="deleteFile">
                 <text class="delete-icon">✕</text>
               </view>
             </view>
           </view>
         </view>
-        <view class="upload-tip">最多上传9张图片</view>
+        <view class="upload-tip">支持上传图片、视频和录音，最多9个文件</view>
       </view>
     </view>
   </view>

@@ -1,5 +1,5 @@
 // 请求工具封装
-const BASE_URL = 'http://localhost:8000/api/v1';
+const { API_URL, BASE_URL } = require('../env.js');
 
 /**
  * 通用请求方法
@@ -26,13 +26,13 @@ const request = (options) => {
     }
     
     // 调试日志
-    console.log('请求URL:', BASE_URL + options.url);
+    console.log('请求URL:', API_URL + options.url);
     console.log('请求头:', header);
     console.log('Token存在:', !!token);
     console.log('Token长度:', token ? token.length : 0);
     
     wx.request({
-      url: BASE_URL + options.url,
+      url: API_URL + options.url,
       method: options.method || 'GET',
       data: options.data || {},
       header: header,
@@ -173,8 +173,16 @@ const uploadFile = (filePath, fileType = 'image', sourceType = 'album') => {
   return new Promise((resolve, reject) => {
     const token = wx.getStorageSync('access_token');
     
+    // 根据文件类型选择正确的上传接口
+    let uploadPath = '/upload/image';
+    if (fileType === 'voice') {
+      uploadPath = '/upload/voice';
+    } else if (fileType === 'video') {
+      uploadPath = '/upload/video';
+    }
+    
     wx.uploadFile({
-      url: `${BASE_URL}/upload/image`,
+      url: `${API_URL}${uploadPath}`,
       filePath: filePath,
       name: 'file',
       formData: {
@@ -192,6 +200,13 @@ const uploadFile = (filePath, fileType = 'image', sourceType = 'album') => {
         }
       },
       fail: (err) => {
+        if (err.errMsg && err.errMsg.includes('url not in domain list')) {
+          wx.showToast({
+            title: '请在小程序后台配置 uploadFile 合法域名',
+            icon: 'none',
+            duration: 3000
+          });
+        }
         reject(err);
       }
     });
