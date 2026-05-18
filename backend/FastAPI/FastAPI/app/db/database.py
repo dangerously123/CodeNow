@@ -41,8 +41,6 @@ async def get_db():
     session = AsyncSessionLocal()
     try:
         yield session
-        # 成功执行时自动提交事务
-        await session.commit()
     except Exception as e:
         # 发生异常时自动回滚事务
         await session.rollback()

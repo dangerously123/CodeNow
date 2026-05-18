@@ -258,6 +258,7 @@ async def get_profile(
 
 
 import httpx
+import asyncio
 from datetime import datetime
 
 @router.post("/wechat/login")
@@ -278,9 +279,22 @@ async def wechat_login(
             "grant_type": "authorization_code"
         }
         
-        async with httpx.AsyncClient() as client:
-            response = await client.get(wechat_api_url, params=params)
-            result = response.json()
+        result = None
+        max_retries = 3
+        retry_delay = 2
+        
+        for attempt in range(max_retries):
+            try:
+                async with httpx.AsyncClient(timeout=httpx.Timeout(30.0)) as client:
+                    response = await client.get(wechat_api_url, params=params)
+                    response.raise_for_status()
+                    result = response.json()
+                    break
+            except httpx.HTTPError as e:
+                if attempt < max_retries - 1:
+                    await asyncio.sleep(retry_delay * (2 ** attempt))
+                else:
+                    raise
         
         print(f"微信API响应: {result}")
         
@@ -332,6 +346,7 @@ async def wechat_login(
             # 更新最后登录时间
             user.last_login_at = datetime.now()
             await db.commit()
+            await db.refresh(user)
         
         # 4. 创建访问令牌
         access_token_expires = timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)

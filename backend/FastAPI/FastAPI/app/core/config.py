@@ -33,7 +33,7 @@ class Settings(BaseSettings):
     UPLOAD_DIR: str = "./uploads"
     MAX_FILE_SIZE: int = 10 * 1024 * 1024  # 10MB
     ALLOWED_IMAGE_TYPES: list = ["image/jpeg", "image/png", "image/gif", "image/webp"]
-    ALLOWED_VIDEO_TYPES: list = ["video/mp4", "video/quicktime"]
+    ALLOWED_VIDEO_TYPES: list = ["video/mp4", "video/quicktime", "video/webm", "video/mpeg", "video/ogg", "video/x-msvideo", "video/x-flv"]
 
     class Config:
         env_file = ".env"
