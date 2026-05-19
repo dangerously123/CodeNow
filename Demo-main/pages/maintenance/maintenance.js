@@ -48,7 +48,13 @@ Page({
     hours: [],
     minutes: [],
     selectedHour: '09',
-    selectedMinute: '00'
+    selectedMinute: '00',
+    
+    // 语音相关字段
+    isRecording: false,
+    recorderManager: null,
+    recordingFile: null,
+    audioManager: null
   },
   
   async onLoad(options) {
@@ -58,6 +64,8 @@ Page({
     await this.getUserInfo();
     this.initRepairTime();
     await this.loadEntranceOptions();
+    this.initRecorderManager();
+    this.initAudioManager();
   },
   
   async loadEntranceOptions() {
@@ -488,11 +496,17 @@ Page({
       console.log('原始返回:', result);
       
       // 处理不同的数据结构
-      let fileUrl = filePath;
+      let fileUrl = null;
       let thumbnailUrl = null;
       let tips = '上传成功';
       
+      // 检查上传是否成功
       if (result && typeof result === 'object') {
+        // 检查是否有错误
+        if (result.success === false || result.error || result.code === 500) {
+          throw new Error(result.message || '上传失败');
+        }
+        
         if (result.file_url) {
           fileUrl = result.file_url;
         } else if (result.data && result.data.url) {
@@ -505,6 +519,8 @@ Page({
           thumbnailUrl = result.thumbnail_url;
         } else if (result.data && result.data.thumbnail_url) {
           thumbnailUrl = result.data.thumbnail_url;
+        } else if (result.data && result.data.thumbnail) {
+          thumbnailUrl = result.data.thumbnail;
         }
         
         if (result.tips) {
@@ -514,22 +530,39 @@ Page({
         }
       }
       
+      // 检查文件URL是否有效（必须是http/https开头）
+      if (!fileUrl || !fileUrl.startsWith('http')) {
+        throw new Error('上传失败：未获取到有效的文件URL');
+      }
+      
       const { BASE_URL } = require('../../env.js');
       
-      if (fileUrl && !fileUrl.startsWith('http')) {
+      // 确保 URL 是完整的
+      if (!fileUrl.startsWith('http')) {
         fileUrl = BASE_URL + fileUrl;
       }
       if (thumbnailUrl && !thumbnailUrl.startsWith('http')) {
         thumbnailUrl = BASE_URL + thumbnailUrl;
       }
       
-      const durationStr = type === 'video' ? String(result.duration || 0) : (type === 'voice' ? ((result.duration || 0) / 1000).toFixed(1) : '');
+      console.log('最终文件URL:', fileUrl);
+      console.log('缩略图URL:', thumbnailUrl);
+      
+      let fileType = type || 'image';
+      if (result.type) {
+        fileType = result.type;
+      } else if (result.data && result.data.type) {
+        fileType = result.data.type;
+      }
+      
+      const durationStr = fileType === 'video' ? String(result.duration || 0) : (fileType === 'voice' ? ((result.duration || 0) / 1000).toFixed(1) : '');
       
       const newFile = {
         url: fileUrl,
-        type: type || 'image',
+        type: fileType,
         thumbnailUrl: thumbnailUrl,
         sourceType: sourceType,
+        filePath: filePath,
         duration: result.duration || 0,
         durationStr: durationStr
       };
@@ -554,6 +587,7 @@ Page({
           type: type || 'image',
           thumbnailUrl: null,
           sourceType: sourceType,
+          filePath: filePath,
           isLocal: true,
           duration: 0,
           durationStr: durationStr
@@ -591,6 +625,7 @@ Page({
       const tempFilePath = res.tempFilePath;
       const voiceFile = {
         url: tempFilePath,
+        filePath: tempFilePath,
         type: 'voice',
         duration: res.duration,
         durationStr: (res.duration / 1000).toFixed(1),
@@ -622,19 +657,48 @@ Page({
     this.setData({ recorderManager });
   },
 
-  startVoiceInput() {
-    if (!wx.getRecorderManager) {
-      wx.showToast({ 
-        title: '当前设备不支持语音输入', 
-        icon: 'none' 
+  initAudioManager() {
+    const audioManager = wx.createInnerAudioContext();
+    audioManager.onError((err) => {
+      console.error('音频播放失败:', err);
+      wx.showToast({ title: '音频播放失败', icon: 'none' });
+    });
+    this.setData({ audioManager });
+  },
+  
+  toggleVoiceRecord() {
+    const { isRecording, recorderManager } = this.data;
+    
+    if (isRecording) {
+      recorderManager.stop();
+      this.setData({ isRecording: false });
+      wx.showToast({ title: '录音已结束', icon: 'none' });
+    } else {
+      wx.getSetting({ 
+        success: (res) => {
+          if (!res.authSetting['scope.record']) {
+            wx.authorize({ 
+              scope: 'scope.record',
+              success: () => {
+                this.startRecording();
+              },
+              fail: () => {
+                wx.showModal({
+                  title: '录音权限',
+                  content: '需要录音权限才能使用语音输入功能',
+                  showCancel: false
+                });
+              }
+            });
+          } else {
+            this.startRecording();
+          }
+        }
       });
-      return;
     }
-    
-    if (!this.data.recorderManager) {
-      this.initRecorderManager();
-    }
-    
+  },
+  
+  startRecording() {
     const { recorderManager } = this.data;
     
     recorderManager.start({
@@ -659,7 +723,19 @@ Page({
         this.setData({ isRecording: false });
         wx.showToast({ title: '录音已自动停止', icon: 'none' });
       }
-    }, 30000);
+    }, 60000);
+  },
+  
+  playVoice(e) {
+    const index = e.currentTarget.dataset.index;
+    const file = this.data.uploadedFiles[index];
+    
+    if (file.type === 'voice') {
+      const { audioManager } = this.data;
+      audioManager.stop();
+      audioManager.src = file.url;
+      audioManager.play();
+    }
   },
 
   deleteFile(e) {
@@ -667,6 +743,17 @@ Page({
     const uploadedFiles = [...this.data.uploadedFiles];
     uploadedFiles.splice(index, 1);
     this.setData({ uploadedFiles });
+  },
+
+  onVideoError(e) {
+    const index = e.currentTarget.dataset.index;
+    console.error('视频播放失败:', e.detail);
+    
+    wx.showModal({
+      title: '视频播放失败',
+      content: '该视频无法播放，请尝试重新上传或选择其他视频',
+      showCancel: false
+    });
   },
 
   previewVideo(e) {

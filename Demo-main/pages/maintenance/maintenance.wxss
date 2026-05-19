@@ -262,7 +262,7 @@
   background: transparent;
 }
 
-.textarea-footer {
+.textarea-actions {
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -277,20 +277,87 @@
 .voice-btn {
   display: flex;
   align-items: center;
-  gap: 8rpx;
-  padding: 12rpx 20rpx;
+  justify-content: center;
+  padding: 16rpx 24rpx;
   background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
   border-radius: 24rpx;
-  transition: all 0.3s ease;
+  transition: all 0.2s ease;
+  color: #fff;
 }
 
-.voice-btn:active {
-  transform: scale(0.95);
-  opacity: 0.8;
+.voice-btn.recording {
+  background-color: #ff4d4f;
+  color: #fff;
+  animation: pulse 1.5s infinite;
+}
+
+@keyframes pulse {
+  0% { box-shadow: 0 0 0 0 rgba(255, 77, 79, 0.7); }
+  70% { box-shadow: 0 0 0 10rpx rgba(255, 77, 79, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(255, 77, 79, 0); }
 }
 
 .voice-icon {
-  font-size: 28rpx;
+  font-size: 32rpx;
+  margin-right: 8rpx;
+}
+
+.voice-text {
+  font-size: 24rpx;
+  font-weight: 500;
+}
+
+.recording-indicator {
+  display: flex;
+  align-items: center;
+  margin-top: 12rpx;
+  padding: 12rpx;
+  background: #fff3f3;
+  border: 1rpx solid #ffccc7;
+  border-radius: 8rpx;
+}
+
+.recording-dots {
+  display: flex;
+  align-items: center;
+  margin-right: 12rpx;
+}
+
+.recording-dots .dot {
+  width: 8rpx;
+  height: 8rpx;
+  border-radius: 50%;
+  background-color: #ff4d4f;
+  margin-right: 6rpx;
+  animation: bounce 1.5s infinite ease-in-out;
+}
+
+.recording-dots .dot:nth-child(2) { animation-delay: 0.2s; }
+.recording-dots .dot:nth-child(3) { animation-delay: 0.4s; }
+
+@keyframes bounce {
+  0%, 80%, 100% { transform: scale(0.6); }
+  40% { transform: scale(1); }
+}
+
+.recording-text {
+  font-size: 24rpx;
+  color: #ff4d4f;
+  font-weight: 500;
+}
+
+.voice-hint {
+  margin-top: 8rpx;
+  padding: 8rpx 12rpx;
+  background: #f0f8ff;
+  border: 1rpx solid #d0e8ff;
+  border-radius: 8rpx;
+}
+
+.hint-text {
+  font-size: 20rpx;
+  color: #1890ff;
+  line-height: 28rpx;
 }
 
 .voice-text {
@@ -360,6 +427,12 @@
   object-fit: cover;
 }
 
+.video-item {
+  width: 100%;
+  height: 100%;
+  border-radius: 16rpx;
+}
+
 .video-preview {
   width: 100%;
   height: 100%;
@@ -411,6 +484,14 @@
 .voice-duration {
   font-size: 20rpx;
   color: rgba(255, 255, 255, 0.8);
+}
+
+.voice-play-icon {
+  position: absolute;
+  bottom: 8rpx;
+  right: 8rpx;
+  font-size: 24rpx;
+  color: rgba(255, 255, 255, 0.9);
 }
 
 .media-overlay {
@@ -543,6 +624,7 @@
   font-size: 32rpx;
   font-weight: bold;
   box-shadow: 0 4rpx 20rpx rgba(102, 126, 234, 0.4);
+  z-index: 100;
 }
 
 .home-btn {
@@ -557,6 +639,7 @@
   align-items: center;
   justify-content: center;
   box-shadow: 0 4rpx 16rpx rgba(0,0,0,0.1);
+  z-index: 99;
 }
 
 .home-icon {

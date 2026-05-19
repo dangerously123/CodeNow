@@ -101,10 +101,44 @@
           <text class="value">{{item.completed_at}}</text>
         </view>
         
-        <!-- 图片预览 -->
-        <view class="image-list" wx:if="{{item.media_files && item.media_files.length > 0}}">
-          <view class="image-item" wx:for="{{item.media_files}}" wx:for-item="media" wx:key="index" bindtap="previewImage" data-url="{{media.file_url}}" data-feedback-id="{{item.id}}">
-            <image src="{{media.file_url}}" mode="aspectFill" />
+        <!-- 媒体文件预览 -->
+        <view class="media-list" wx:if="{{item.media_files && item.media_files.length > 0}}">
+          <view class="media-wrapper" wx:for="{{item.media_files}}" wx:for-item="media" wx:key="index">
+            <image 
+              wx:if="{{media.media_type === 'image' || !media.media_type}}"
+              class="media-item" 
+              src="{{media.file_url}}" 
+              mode="aspectFill"
+              bindtap="previewImage"
+              data-url="{{media.file_url}}"
+              data-feedback-id="{{item.id}}"
+            ></image>
+            <view 
+              wx:elif="{{media.media_type === 'video'}}"
+              class="media-video-container"
+              bindtap="playVideo"
+              data-url="{{media.file_url}}"
+            >
+              <image 
+                class="media-item" 
+                src="{{media.thumbnail_url || media.file_url}}" 
+                mode="aspectFill"
+                bindtap="playVideo"
+                data-url="{{media.file_url}}"
+              ></image>
+              <view class="video-play-btn">
+                <text class="video-play-icon">▶️</text>
+              </view>
+            </view>
+            <view 
+              wx:elif="{{media.media_type === 'voice'}}"
+              class="media-voice-container"
+              bindtap="playVoice"
+              data-url="{{media.file_url}}"
+            >
+              <text class="voice-play-icon">🎵</text>
+              <text class="voice-text">{{media.duration ? media.duration / 1000 + 's' : '语音'}}</text>
+            </view>
           </view>
         </view>
 

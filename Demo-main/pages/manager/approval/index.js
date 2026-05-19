@@ -470,13 +470,52 @@ Page({
     const currentUrl = e.currentTarget.dataset.url;
     const feedbackId = e.currentTarget.dataset.feedbackId;
     const feedback = this.data.feedbackList.find(item => item.id === feedbackId);
-    const urls = feedback && feedback.media_files 
-      ? feedback.media_files.map(m => m.file_url) 
-      : [currentUrl];
+    
+    const mediaFiles = feedback && feedback.media_files || [];
+    const imageUrls = mediaFiles
+      .filter(m => m.media_type === 'image' || !m.media_type)
+      .map(m => m.file_url);
     
     wx.previewImage({
       current: currentUrl,
-      urls: urls
+      urls: imageUrls.length > 0 ? imageUrls : [currentUrl]
+    });
+  },
+
+  // 播放视频
+  playVideo(e) {
+    const url = e.currentTarget.dataset.url;
+    console.log('播放视频:', url);
+    
+    if (!url) {
+      wx.showToast({ title: '视频URL为空', icon: 'none' });
+      return;
+    }
+    
+    // 直接跳转到视频播放页面
+    wx.navigateTo({
+      url: `/pages/video-player/video-player?url=${encodeURIComponent(url)}`
+    });
+  },
+
+  // 播放语音
+  playVoice(e) {
+    const url = e.currentTarget.dataset.url;
+    const innerAudioContext = wx.createInnerAudioContext();
+    innerAudioContext.src = url;
+    innerAudioContext.play();
+    
+    innerAudioContext.onEnded(() => {
+      innerAudioContext.destroy();
+    });
+    
+    innerAudioContext.onError((res) => {
+      console.log('播放失败', res);
+      wx.showToast({
+        title: '播放失败，请重试',
+        icon: 'none'
+      });
+      innerAudioContext.destroy();
     });
   },
 

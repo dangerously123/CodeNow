@@ -59,7 +59,8 @@
       "root": "pages/ticket-detail",
       "name": "ticket-detail",
       "pages": [
-        "ticket-detail"
+        "ticket-detail",
+        "video-player/video-player"
       ]
     },
     {

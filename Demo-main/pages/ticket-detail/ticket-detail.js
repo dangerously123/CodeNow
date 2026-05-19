@@ -238,6 +238,36 @@ Page({
     }
   },
 
+  // 播放视频
+  playVideo(e) {
+    const url = e.currentTarget.dataset.url;
+    console.log('播放视频:', url);
+    
+    if (!url) {
+      wx.showToast({ title: '视频URL为空', icon: 'none' });
+      return;
+    }
+    
+    // 直接跳转到视频播放页面
+    wx.navigateTo({
+      url: `/pages/video-player/video-player?url=${encodeURIComponent(url)}`
+    });
+  },
+
+  // 预览图片
+  previewImage(e) {
+    const url = e.currentTarget.dataset.url;
+    const media_files = this.data.ticketDetail?.media_files || [];
+    const imageUrls = media_files
+      .filter(item => item.media_type === 'image' || !item.media_type)
+      .map(item => item.file_url);
+    
+    wx.previewImage({
+      current: url,
+      urls: imageUrls
+    });
+  },
+
   // 播放语音
   playVoice(e) {
     const url = e.currentTarget.dataset.url;

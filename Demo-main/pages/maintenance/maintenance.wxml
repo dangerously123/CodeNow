@@ -80,13 +80,24 @@
       <view class="form-textarea-wrapper">
         <view class="form-textarea">
           <textarea placeholder="请详细描述需要维修的问题..." bindinput="bindDescriptionInput" maxlength="200"></textarea>
-        </view>
-        <view class="textarea-footer">
-          <view class="word-count">{{description.length}}/200</view>
-          <view class="voice-btn" bindtap="startVoiceInput">
-            <view class="voice-icon">🎤</view>
-            <view class="voice-text">语音输入</view>
+          <view class="textarea-actions">
+            <view class="word-count">{{description.length}}/200</view>
+            <view class="voice-btn {{isRecording ? 'recording' : ''}}" bindtap="toggleVoiceRecord">
+              <text class="voice-icon">{{isRecording ? '⏹️' : '🎤'}}</text>
+              <text class="voice-text">{{isRecording ? '点击结束' : '语音输入'}}</text>
+            </view>
           </view>
+        </view>
+        <view wx:if="{{isRecording}}" class="recording-indicator">
+          <view class="recording-dots">
+            <view class="dot"></view>
+            <view class="dot"></view>
+            <view class="dot"></view>
+          </view>
+          <text class="recording-text">正在录音...</text>
+        </view>
+        <view wx:if="{{!isRecording}}" class="voice-hint">
+          <text class="hint-text">🎤 点击语音输入按钮，说出您的内容</text>
         </view>
       </view>
     </view>
@@ -99,18 +110,15 @@
             <view class="upload-icon-wrapper">
               <text class="upload-icon">📷</text>
             </view>
-            <text class="upload-label">添加图片</text>
+            <text class="upload-label">添加图片/视频</text>
           </view>
           <view class="uploaded-card" wx:for="{{uploadedFiles}}" wx:key="index">
-            <image wx:if="{{item.type === 'image'}}" src="{{item.url}}" class="uploaded-image" mode="aspectFill"></image>
-            <view wx:elif="{{item.type === 'video'}}" class="video-preview" bindtap="previewVideo" data-url="{{item.url}}">
-              <image src="{{item.thumbnailUrl || item.url}}" class="video-thumbnail" mode="aspectFill" />
-              <text class="video-play-icon">▶️</text>
-              <text class="video-duration">{{item.durationStr || '00:00'}}</text>
-            </view>
-            <view wx:elif="{{item.type === 'voice'}}" class="voice-preview">
+            <image wx:if="{{item.type === 'image'}}" src="{{item.filePath || item.url}}" class="uploaded-image" mode="aspectFill"></image>
+            <video wx:elif="{{item.type === 'video'}}" src="{{item.filePath || item.url}}" class="video-item" mode="aspectFill" controls poster="{{item.thumbnailUrl}}" binderror="onVideoError" data-index="{{index}}"></video>
+            <view wx:elif="{{item.type === 'voice'}}" class="voice-preview" bindtap="playVoice" data-index="{{index}}">
               <text class="voice-icon">🎵</text>
               <text class="voice-duration">{{item.durationStr || '0s'}}</text>
+              <text class="voice-play-icon">▶</text>
             </view>
             <view class="media-overlay">
               <view class="delete-btn" data-index="{{index}}" bindtap="deleteFile">

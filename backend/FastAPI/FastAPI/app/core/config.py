@@ -31,7 +31,7 @@ class Settings(BaseSettings):
 
     # 文件上传配置
     UPLOAD_DIR: str = "./uploads"
-    MAX_FILE_SIZE: int = 10 * 1024 * 1024  # 10MB
+    MAX_FILE_SIZE: int = 100 * 1024 * 1024  # 100MB
     ALLOWED_IMAGE_TYPES: list = ["image/jpeg", "image/png", "image/gif", "image/webp"]
     ALLOWED_VIDEO_TYPES: list = ["video/mp4", "video/quicktime", "video/webm", "video/mpeg", "video/ogg", "video/x-msvideo", "video/x-flv"]
 

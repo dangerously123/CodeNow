@@ -464,12 +464,19 @@ Page({
       console.log('result类型:', typeof result);
       
       // 处理不同的数据结构
-      let fileUrl = filePath;
+      let fileUrl = null;
       let thumbnailUrl = null;
+      let fileType = type || 'image';
       let tips = '上传成功';
       
+      // 检查上传是否成功
       if (result && typeof result === 'object') {
-        // 尝试多种数据结构
+        // 检查是否有错误
+        if (result.success === false || result.error || result.code === 500) {
+          throw new Error(result.message || '上传失败');
+        }
+        
+        // 尝试多种数据结构获取文件URL
         if (result.file_url) {
           fileUrl = result.file_url;
         } else if (result.data && result.data.url) {
@@ -478,10 +485,20 @@ Page({
           fileUrl = result.url;
         }
         
+        // 获取缩略图URL（仅视频）
         if (result.thumbnail_url) {
           thumbnailUrl = result.thumbnail_url;
         } else if (result.data && result.data.thumbnail_url) {
           thumbnailUrl = result.data.thumbnail_url;
+        } else if (result.data && result.data.thumbnail) {
+          thumbnailUrl = result.data.thumbnail;
+        }
+        
+        // 获取文件类型
+        if (result.type) {
+          fileType = result.type;
+        } else if (result.data && result.data.type) {
+          fileType = result.data.type;
         }
         
         if (result.tips) {
@@ -491,10 +508,15 @@ Page({
         }
       }
       
+      // 检查文件URL是否有效（必须是http/https开头）
+      if (!fileUrl || !fileUrl.startsWith('http')) {
+        throw new Error('上传失败：未获取到有效的文件URL');
+      }
+      
       const { BASE_URL } = require('../../env.js');
       
       // 确保 URL 是完整的
-      if (fileUrl && !fileUrl.startsWith('http')) {
+      if (!fileUrl.startsWith('http')) {
         fileUrl = BASE_URL + fileUrl;
       }
       if (thumbnailUrl && !thumbnailUrl.startsWith('http')) {
@@ -503,12 +525,14 @@ Page({
       
       console.log('最终文件URL:', fileUrl);
       console.log('缩略图URL:', thumbnailUrl);
+      console.log('文件类型:', fileType);
       
       const newFile = {
         url: fileUrl,
-        type: type || 'image',
+        type: fileType,
         thumbnailUrl: thumbnailUrl,
-        sourceType: sourceType
+        sourceType: sourceType,
+        filePath: filePath // 保存原始本地路径，用于显示预览
       };
       
       this.setData({
@@ -577,12 +601,18 @@ Page({
     wx.showLoading({ title: '提交中...' });
     
     try {
+      console.log('=== 准备提交的媒体文件 ===');
+      console.log('uploadedFiles:', JSON.stringify(this.data.uploadedFiles, null, 2));
+      
       const mediaFiles = this.data.uploadedFiles.map(file => ({
         media_type: file.type || 'image',
         file_url: file.url,
         file_size: file.size || 0,
-        thumbnail_url: file.thumbnailUrl || file.url
+        thumbnail_url: file.thumbnailUrl || null
       }));
+      
+      console.log('=== 转换后的媒体文件 ===');
+      console.log('mediaFiles:', JSON.stringify(mediaFiles, null, 2));
       
       let feedbackData;
       if (this.data.isEditMode) {

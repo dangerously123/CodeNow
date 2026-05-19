@@ -1,4 +1,4 @@
-from fastapi import FastAPI, Depends, WebSocket, WebSocketDisconnect, Response
+from fastapi import FastAPI, Depends, WebSocket, WebSocketDisconnect, Response, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from contextlib import asynccontextmanager
@@ -63,16 +63,40 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# 自定义中间件：确保响应正确设置UTF-8编码
+# 自定义中间件：确保JSON响应正确设置UTF-8编码
 @app.middleware("http")
 async def set_encoding_header(request, call_next):
     response = await call_next(request)
-    response.headers["Content-Type"] = "application/json; charset=utf-8"
+    # 只对JSON响应设置Content-Type，不覆盖静态文件的Content-Type
+    content_type = response.headers.get("Content-Type", "")
+    if content_type.startswith("application/json") or not content_type:
+        response.headers["Content-Type"] = "application/json; charset=utf-8"
     return response
+
+
 
 # 静态文件服务（上传的文件）
 os.makedirs(settings.UPLOAD_DIR, exist_ok=True)
-app.mount("/uploads", StaticFiles(directory=settings.UPLOAD_DIR), name="uploads")
+
+# 自定义静态文件服务，支持视频流传输
+from fastapi.staticfiles import StaticFiles
+from starlette.responses import FileResponse
+from starlette.background import BackgroundTask
+import mimetypes
+
+class VideoStaticFiles(StaticFiles):
+    async def get_response(self, path: str, scope):
+        response = await super().get_response(path, scope)
+        # 添加支持视频流的HTTP头（对所有响应类型都生效）
+        response.headers["Accept-Ranges"] = "bytes"
+        response.headers["Cache-Control"] = "public, max-age=31536000"
+        # 设置正确的MIME类型
+        content_type, _ = mimetypes.guess_type(path)
+        if content_type:
+            response.headers["Content-Type"] = content_type
+        return response
+
+app.mount("/uploads", VideoStaticFiles(directory=settings.UPLOAD_DIR), name="uploads")
 
 # 注册路由
 app.include_router(auth.router, prefix="/api/v1/auth", tags=["认证"])
@@ -177,4 +201,9 @@ async def websocket_endpoint(websocket: WebSocket):
 
 if __name__ == "__main__":
     import uvicorn
-    uvicorn.run("main:app", host="0.0.0.0", port=8000, reload=True)
+    uvicorn.run(
+        "main:app", 
+        host="0.0.0.0", 
+        port=6000, 
+        reload=True
+    )

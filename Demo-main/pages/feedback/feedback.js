@@ -196,13 +196,19 @@ Page({
       console.log('原始返回:', result);
       
       // 处理不同的数据结构
-      let fileUrl = filePath;
+      let fileUrl = null;
       let thumbnailUrl = null;
       let tips = '上传成功';
       let width = 0;
       let height = 0;
       
+      // 检查上传是否成功
       if (result && typeof result === 'object') {
+        // 检查是否有错误
+        if (result.success === false || result.error || result.code === 500) {
+          throw new Error(result.message || '上传失败');
+        }
+        
         if (result.file_url) {
           fileUrl = result.file_url;
         } else if (result.data && result.data.url) {
@@ -215,6 +221,8 @@ Page({
           thumbnailUrl = result.thumbnail_url;
         } else if (result.data && result.data.thumbnail_url) {
           thumbnailUrl = result.data.thumbnail_url;
+        } else if (result.data && result.data.thumbnail) {
+          thumbnailUrl = result.data.thumbnail;
         }
         
         if (result.tips) {
@@ -227,14 +235,23 @@ Page({
         height = result.height || result.data?.height || 0;
       }
       
+      // 检查文件URL是否有效（必须是http/https开头）
+      if (!fileUrl || !fileUrl.startsWith('http')) {
+        throw new Error('上传失败：未获取到有效的文件URL');
+      }
+      
       const { BASE_URL } = require('../../env.js');
       
-      if (fileUrl && !fileUrl.startsWith('http')) {
+      // 确保 URL 是完整的
+      if (!fileUrl.startsWith('http')) {
         fileUrl = BASE_URL + fileUrl;
       }
       if (thumbnailUrl && !thumbnailUrl.startsWith('http')) {
         thumbnailUrl = BASE_URL + thumbnailUrl;
       }
+      
+      console.log('最终文件URL:', fileUrl);
+      console.log('缩略图URL:', thumbnailUrl);
       
       const newFile = {
         url: fileUrl,
@@ -293,11 +310,17 @@ Page({
       console.log('=== 视频上传结果详情 ===');
       console.log('原始返回:', result);
       
-      let fileUrl = filePath;
+      let fileUrl = null;
       let thumbnailUrl = null;
       let tips = '上传成功';
       
+      // 检查上传是否成功
       if (result && typeof result === 'object') {
+        // 检查是否有错误
+        if (result.success === false || result.error || result.code === 500) {
+          throw new Error(result.message || '上传失败');
+        }
+        
         if (result.file_url) {
           fileUrl = result.file_url;
         } else if (result.data && result.data.url) {
@@ -310,6 +333,8 @@ Page({
           thumbnailUrl = result.thumbnail_url;
         } else if (result.data && result.data.thumbnail_url) {
           thumbnailUrl = result.data.thumbnail_url;
+        } else if (result.data && result.data.thumbnail) {
+          thumbnailUrl = result.data.thumbnail;
         }
         
         if (result.tips) {
@@ -319,14 +344,23 @@ Page({
         }
       }
       
+      // 检查文件URL是否有效（必须是http/https开头）
+      if (!fileUrl || !fileUrl.startsWith('http')) {
+        throw new Error('上传失败：未获取到有效的文件URL');
+      }
+      
       const { BASE_URL } = require('../../env.js');
       
-      if (fileUrl && !fileUrl.startsWith('http')) {
+      // 确保 URL 是完整的
+      if (!fileUrl.startsWith('http')) {
         fileUrl = BASE_URL + fileUrl;
       }
       if (thumbnailUrl && !thumbnailUrl.startsWith('http')) {
         thumbnailUrl = BASE_URL + thumbnailUrl;
       }
+      
+      console.log('最终文件URL:', fileUrl);
+      console.log('缩略图URL:', thumbnailUrl);
       
       const newFile = {
         url: fileUrl,
