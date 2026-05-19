@@ -286,6 +286,11 @@ export const api = {
     },
     getFeedbackDetail: (id) => request(`/feedbacks/${id}`),
     getFeedbackTimeline: (id) => request(`/feedbacks/${id}/timeline`),
+    addComment: (id, content) => request(`/feedbacks/${id}/comments`, {
+      method: 'POST',
+      body: JSON.stringify({ content })
+    }),
+    getComments: (id) => request(`/feedbacks/${id}/comments`),
   },
   
   problemFeedbacks: {

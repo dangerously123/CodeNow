@@ -91,10 +91,16 @@
           </template>
         </el-table-column>
         <el-table-column prop="created_at_display" label="创建时间" width="180" />
-        <el-table-column label="操作" width="180">
+        <el-table-column label="操作" width="280">
           <template #default="{ row }">
             <el-button type="primary" size="small" @click="assignWorker(row)" :disabled="!canAssign(row.status)">
               派单
+            </el-button>
+            <el-button size="small" @click="reassignWorker(row)" :disabled="!canReassign(row.status)">
+              改派
+            </el-button>
+            <el-button size="small" @click="replyTicket(row)">
+              回复
             </el-button>
             <el-button size="small" @click="viewTicket(row.id)">
               查看
@@ -164,81 +170,263 @@
       </template>
     </el-dialog>
     
+    <!-- 改派对话框 -->
+    <el-dialog
+      v-model="reassignDialogVisible"
+      title="改派"
+      width="600px"
+    >
+      <el-form :model="reassignForm" label-width="100px">
+        <el-form-item label="工单编号">
+          <el-input v-model="reassignForm.ticketId" readonly />
+        </el-form-item>
+        <el-form-item label="工单标题">
+          <el-input v-model="reassignForm.ticketTitle" readonly />
+        </el-form-item>
+        <el-form-item label="当前处理人">
+          <el-input v-model="reassignForm.currentWorker" readonly />
+        </el-form-item>
+        <el-form-item label="新处理人员" required>
+          <el-select v-model="reassignForm.workerId" placeholder="请选择新处理人员" v-loading="loadingWorkers">
+            <el-option
+              v-for="worker in workers"
+              :key="worker.value"
+              :label="worker.label"
+              :value="worker.value"
+            />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="改派备注">
+          <el-input
+            v-model="reassignForm.remark"
+            type="textarea"
+            rows="3"
+            placeholder="请输入改派原因"
+          />
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <span class="dialog-footer">
+          <el-button @click="reassignDialogVisible = false">取消</el-button>
+          <el-button type="primary" @click="confirmReassign" :loading="submitting">确定</el-button>
+        </span>
+      </template>
+    </el-dialog>
+    
+    <!-- 回复对话框 -->
+    <el-dialog
+      v-model="replyDialogVisible"
+      title="回复工单"
+      width="600px"
+    >
+      <el-form :model="replyForm" label-width="100px">
+        <el-form-item label="工单编号">
+          <el-input v-model="replyForm.ticketId" readonly />
+        </el-form-item>
+        <el-form-item label="工单标题">
+          <el-input v-model="replyForm.ticketTitle" readonly />
+        </el-form-item>
+        <el-form-item label="回复内容" required>
+          <el-input
+            v-model="replyForm.content"
+            type="textarea"
+            rows="5"
+            placeholder="请输入回复内容"
+          />
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <span class="dialog-footer">
+          <el-button @click="replyDialogVisible = false">取消</el-button>
+          <el-button type="primary" @click="confirmReply" :loading="submitting">发送</el-button>
+        </span>
+      </template>
+    </el-dialog>
+    
+    <!-- 视频预览弹窗 -->
+    <div v-if="showVideoModal" class="video-modal-overlay" @click="closeVideoModal">
+      <div class="video-modal-content" @click.stop>
+        <button class="video-modal-close" @click="closeVideoModal">×</button>
+        <video 
+          :src="currentVideoUrl" 
+          controls 
+          class="modal-video-player"
+          autoplay
+          poster="https://neeko-copilot.bytedance.net/api/text_to_image?prompt=video%20thumbnail%20placeholder&image_size=square"
+        />
+      </div>
+    </div>
+    
     <!-- 工单详情对话框 -->
     <el-dialog
       v-model="detailDialogVisible"
       title="工单详情"
-      width="800px"
+      width="1000px"
+      center
       destroy-on-close
       :close-on-click-modal="false"
     >
-      <div v-loading="loadingDetail">
-        <!-- 工单基本信息 -->
-        <el-card shadow="hover" style="margin-bottom: 20px;">
-          <template #header>
-            <div class="card-header">
-              <span>基本信息</span>
-            </div>
-          </template>
-          <el-form :model="ticketDetail" label-width="100px">
-            <el-form-item label="工单编号">
-              <el-input v-model="ticketDetail.feedback_no" readonly />
-            </el-form-item>
-            <el-form-item label="工单标题">
-              <el-input v-model="ticketDetail.title" readonly />
-            </el-form-item>
-            <el-form-item label="报修类型">
-              <el-input v-model="ticketDetail.type_display" readonly />
-            </el-form-item>
-            <el-form-item label="详细位置">
-          <el-input v-model="ticketDetail.location_display" readonly type="textarea" :rows="2" />
-        </el-form-item>
-        <el-form-item label="问题描述">
-          <el-input v-model="ticketDetail.description" readonly type="textarea" :rows="3" />
-        </el-form-item>
-            <el-form-item label="联系电话">
-              <el-input v-model="ticketDetail.contact_phone" readonly />
-            </el-form-item>
-            <el-form-item label="优先级">
-              <el-tag :type="getPriorityType(ticketDetail.priority)">{{ getPriorityText(ticketDetail.priority) }}</el-tag>
-            </el-form-item>
-            <el-form-item label="状态">
-              <el-tag :type="getStatusType(ticketDetail.status)">{{ ticketDetail.status_display }}</el-tag>
-            </el-form-item>
-            <el-form-item label="创建时间">
-              <el-input v-model="ticketDetail.created_at_display" readonly />
-            </el-form-item>
-          </el-form>
-        </el-card>
-        
-        <!-- 处理时间轴 -->
-        <el-card shadow="hover">
-          <template #header>
-            <div class="card-header">
-              <span>处理流程</span>
-            </div>
-          </template>
-          <div class="timeline-container">
-            <el-timeline>
-              <el-timeline-item
-                v-for="(item, index) in timelineData"
-                :key="index"
-                :timestamp="formatTime(item.timestamp)"
-                :type="getTimelineType(item.status, ticketDetail.status)"
-                :icon="getTimelineIcon(item.status, ticketDetail.status)"
-              >
-                <div class="timeline-content">
-                  <h4 class="timeline-title">{{ item.title }}</h4>
-                  <p class="timeline-description">{{ item.description }}</p>
-                  <p v-if="item.operator" class="timeline-operator">处理人：{{ item.operator }}</p>
+      <div v-loading="loadingDetail" class="detail-container">
+        <!-- 右上角附件区域 -->
+        <div class="attachment-sidebar" v-if="ticketDetail.media_files && ticketDetail.media_files.length > 0">
+          <div class="attachment-header">
+            <span class="attachment-title">附件</span>
+            <span class="attachment-count">{{ ticketDetail.media_files.length }}个</span>
+          </div>
+          <div class="attachment-list">
+            <div 
+              v-for="(file, index) in ticketDetail.media_files" 
+              :key="index" 
+              class="attachment-item"
+            >
+              <template v-if="file.media_type === 'image' || !file.media_type">
+                <el-image 
+                  :src="file.file_url" 
+                  :preview-src-list="imageUrls"
+                  :preview-index="index"
+                  class="attachment-image"
+                  mode="contain"
+                />
+              </template>
+              <template v-else-if="file.media_type === 'video'">
+                <div class="attachment-video" @click="openVideoModal(file.file_url)">
+                  <video 
+                    :src="file.file_url" 
+                    controls 
+                    class="video-thumb"
+                    poster="https://neeko-copilot.bytedance.net/api/text_to_image?prompt=video%20thumbnail%20placeholder&image_size=square"
+                  />
+                  <div class="video-overlay">
+                    <span class="play-icon">▶</span>
+                  </div>
                 </div>
-              </el-timeline-item>
-            </el-timeline>
-            <div v-if="timelineData.length === 0" class="empty-timeline">
-              <el-empty description="暂无处理记录" />
+              </template>
+              <template v-else-if="file.media_type === 'voice'">
+                <div class="attachment-voice">
+                  <div v-if="!file.file_url" class="audio-error">
+                    <span class="error-icon">⚠</span>
+                    <span class="error-text">音频文件未上传</span>
+                  </div>
+                  <audio 
+                    v-else
+                    :src="file.audio_blob_url || file.file_url" 
+                    controls 
+                    class="audio-thumb"
+                    preload="metadata"
+                    @error="(e) => handleAudioError(file, e)"
+                    @loadedmetadata="(e) => handleAudioLoaded(file, e)"
+                  />
+                  <div class="audio-duration" v-if="file.duration">
+                    {{ formatDuration(file.duration) }}
+                  </div>
+                </div>
+              </template>
+              <span class="attachment-name">{{ file.file_name || `附件${index + 1}` }}</span>
             </div>
           </div>
-        </el-card>
+        </div>
+        
+        <!-- 左侧主内容区域 -->
+        <div class="main-content">
+          <!-- 工单基本信息 -->
+          <el-card shadow="hover" class="info-card">
+            <template #header>
+              <div class="card-header">
+                <span>基本信息</span>
+              </div>
+            </template>
+            <div class="info-grid">
+              <div class="info-item">
+                <label>工单编号</label>
+                <span>{{ ticketDetail.feedback_no || '-' }}</span>
+              </div>
+              <div class="info-item">
+                <label>工单标题</label>
+                <span>{{ ticketDetail.title || '-' }}</span>
+              </div>
+              <div class="info-item">
+                <label>报修类型</label>
+                <span>{{ ticketDetail.type_display || '-' }}</span>
+              </div>
+              <div class="info-item">
+                <label>详细位置</label>
+                <span>{{ ticketDetail.location_display || '-' }}</span>
+              </div>
+              <div class="info-item">
+                <label>问题描述</label>
+                <span class="multi-line">{{ ticketDetail.description || '-' }}</span>
+              </div>
+              <div class="info-item">
+                <label>联系电话</label>
+                <span>{{ ticketDetail.contact_phone || '-' }}</span>
+              </div>
+              <div class="info-item">
+                <label>优先级</label>
+                <el-tag :type="getPriorityType(ticketDetail.priority)">{{ getPriorityText(ticketDetail.priority) }}</el-tag>
+              </div>
+              <div class="info-item">
+                <label>状态</label>
+                <el-tag :type="getStatusType(ticketDetail.status)">{{ ticketDetail.status_display || '-' }}</el-tag>
+              </div>
+              <div class="info-item">
+                <label>创建时间</label>
+                <span>{{ ticketDetail.created_at_display || '-' }}</span>
+              </div>
+              <div class="info-item">
+                <label>处理人</label>
+                <span>{{ ticketDetail.assignee_name || ticketDetail.assigned_to_name || '-' }}</span>
+              </div>
+            </div>
+          </el-card>
+          
+          <!-- 横向时间轴 - 处理流程 -->
+          <el-card shadow="hover" class="timeline-card">
+            <template #header>
+              <div class="card-header">
+                <span>处理流程</span>
+              </div>
+            </template>
+            <div class="horizontal-timeline">
+              <div 
+                v-for="(item, index) in timelineData" 
+                :key="index" 
+                class="timeline-step"
+                :class="{ active: isStepActive(item.status, ticketDetail.status), completed: isStepCompleted(item.status, ticketDetail.status) }"
+              >
+                <div class="step-dot">
+                  <span class="dot-icon">{{ getStepIcon(item.status) }}</span>
+                </div>
+                <div v-if="index < timelineData.length - 1" class="step-line-wrapper"></div>
+                <div class="step-content">
+                  <div class="step-title">{{ item.title }}</div>
+                  <div class="step-time">{{ formatTime(item.timestamp) }}</div>
+                  <div class="step-desc">{{ item.description }}</div>
+                </div>
+              </div>
+              <div v-if="timelineData.length === 0" class="empty-timeline">
+                <el-empty description="暂无处理记录" />
+              </div>
+            </div>
+          </el-card>
+          
+          <!-- 回复记录 -->
+          <el-card shadow="hover" class="comments-card" v-if="commentsData.length > 0">
+            <template #header>
+              <div class="card-header">
+                <span>回复记录</span>
+              </div>
+            </template>
+            <div class="comments-list">
+              <div v-for="(comment, index) in commentsData" :key="index" class="comment-item">
+                <div class="comment-header">
+                  <span class="comment-user">{{ comment.user_nickname || comment.username || '管理员' }}</span>
+                  <span class="comment-time">{{ formatTime(comment.created_at) }}</span>
+                </div>
+                <div class="comment-content">{{ comment.content }}</div>
+              </div>
+            </div>
+          </el-card>
+        </div>
       </div>
       <template #footer>
         <span class="dialog-footer">
@@ -250,10 +438,95 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, onUnmounted } from 'vue'
 import { Search } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
 import { api } from '../utils/api'
+
+const audioBlobUrls = ref({})
+const audioErrors = ref({})
+
+const fetchAudioFile = async (fileUrl) => {
+  if (audioBlobUrls.value[fileUrl]) {
+    return audioBlobUrls.value[fileUrl]
+  }
+  
+  if (audioErrors.value[fileUrl]) {
+    console.warn('音频文件之前加载失败，跳过重试:', fileUrl)
+    return fileUrl
+  }
+  
+  const filename = fileUrl.split('/').pop()
+  const apiUrl = `/api/v1/upload/download/audio/${filename}`
+  
+  console.log(`[Audio] 开始获取音频文件: ${apiUrl}`)
+  
+  try {
+    const token = localStorage.getItem('token')
+    const response = await fetch(apiUrl, {
+      method: 'GET',
+      headers: {
+        'Authorization': `Bearer ${token}`,
+        'Accept': 'audio/*'
+      }
+    })
+    
+    console.log(`[Audio] HTTP状态码: ${response.status}`)
+    
+    if (!response.ok) {
+      const errorText = await response.text().catch(() => '')
+      throw new Error(`HTTP error! status: ${response.status}, message: ${errorText}`)
+    }
+    
+    const contentType = response.headers.get('content-type') || 'audio/mpeg'
+    const contentLength = response.headers.get('content-length')
+    
+    console.log(`[Audio] Content-Type: ${contentType}, Content-Length: ${contentLength}`)
+    
+    if (!contentType.startsWith('audio/')) {
+      throw new Error(`Invalid content type: ${contentType}`)
+    }
+    
+    const blob = await response.blob()
+    console.log(`[Audio] Blob大小: ${blob.size} bytes, 类型: ${blob.type}`)
+    
+    const blobUrl = URL.createObjectURL(blob)
+    audioBlobUrls.value[fileUrl] = blobUrl
+    
+    console.log(`[Audio] 音频文件获取成功，Blob URL已创建`)
+    return blobUrl
+  } catch (error) {
+    console.error('[Audio] 获取音频文件失败:', error)
+    audioErrors.value[fileUrl] = error.message
+    ElMessage.error(`音频文件加载失败: ${error.message}`)
+    return fileUrl
+  }
+}
+
+const cleanupAudioUrls = () => {
+  Object.values(audioBlobUrls.value).forEach(url => {
+    URL.revokeObjectURL(url)
+  })
+  audioBlobUrls.value = {}
+  audioErrors.value = {}
+}
+
+const handleAudioError = (file, event) => {
+  console.error(`[Audio] 文件播放失败: ${file.file_url}`, event)
+  const errorMessage = event.target.error ? event.target.error.message : '未知错误'
+  ElMessage.error(`音频播放失败: ${errorMessage}`)
+}
+
+const handleAudioLoaded = (file, event) => {
+  console.log(`[Audio] 文件加载完成: ${file.file_url}, 时长: ${event.target.duration}s`)
+}
+
+const formatDuration = (seconds) => {
+  if (!seconds || isNaN(seconds)) return ''
+  const mins = Math.floor(seconds / 60)
+  const secs = Math.floor(seconds % 60)
+  return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`
+}
 
 const searchForm = ref({
   id: '',
@@ -289,6 +562,26 @@ const detailDialogVisible = ref(false)
 const loadingDetail = ref(false)
 const ticketDetail = ref({})
 const timelineData = ref([])
+const commentsData = ref([])
+const imageUrls = ref([])
+
+// 改派对话框
+const reassignDialogVisible = ref(false)
+const reassignForm = ref({
+  ticketId: '',
+  ticketTitle: '',
+  currentWorker: '',
+  workerId: '',
+  remark: ''
+})
+
+// 回复对话框
+const replyDialogVisible = ref(false)
+const replyForm = ref({
+  ticketId: '',
+  ticketTitle: '',
+  content: ''
+})
 
 const getStatusType = (status) => {
   switch (status) {
@@ -425,6 +718,43 @@ const canAssign = (status) => {
   return status === 'submitted' || status === 'rejected' || status === 'rework'
 }
 
+const canReassign = (status) => {
+  return status === 'assigned' || status === 'processing' || status === 'pending_review'
+}
+
+const statusOrder = ['submitted', 'assigned', 'processing', 'pending_review', 'completed', 'rejected', 'rework']
+
+const isStepCompleted = (stepStatus, currentStatus) => {
+  const currentIndex = statusOrder.indexOf(currentStatus)
+  const stepIndex = statusOrder.indexOf(stepStatus)
+  return stepIndex <= currentIndex
+}
+
+const isStepActive = (stepStatus, currentStatus) => {
+  return stepStatus === currentStatus
+}
+
+const getStepIcon = (status) => {
+  switch (status) {
+    case 'submitted':
+      return '📋'
+    case 'assigned':
+      return '👤'
+    case 'processing':
+      return '🔧'
+    case 'pending_review':
+      return '✅'
+    case 'completed':
+      return '🎉'
+    case 'rejected':
+      return '❌'
+    case 'rework':
+      return '🔄'
+    default:
+      return '📌'
+  }
+}
+
 const fetchTickets = async () => {
   try {
     loading.value = true
@@ -518,20 +848,145 @@ const confirmAssign = async () => {
   }
 }
 
+const reassignWorker = (ticket) => {
+  reassignForm.value = {
+    ticketId: ticket.feedback_no,
+    ticketTitle: ticket.title,
+    currentWorker: ticket.assignee_name || ticket.assigned_to_name || '未分配',
+    workerId: '',
+    remark: ''
+  }
+  reassignDialogVisible.value = true
+}
+
+const confirmReassign = async () => {
+  if (!reassignForm.value.workerId) {
+    ElMessage.warning('请选择新处理人员')
+    return
+  }
+  
+  try {
+    submitting.value = true
+    // 找到对应的工单ID
+    const ticket = tickets.value.find(t => t.feedback_no === reassignForm.value.ticketId)
+    if (!ticket) {
+      ElMessage.error('工单不存在')
+      return
+    }
+    
+    await api.manager.assignToStaff(ticket.id, reassignForm.value.workerId)
+    ElMessage.success('改派成功')
+    reassignDialogVisible.value = false
+    fetchTickets() // 重新获取工单列表
+  } catch (error) {
+    console.error('改派失败:', error)
+    ElMessage.error('改派失败')
+  } finally {
+    submitting.value = false
+  }
+}
+
+const replyTicket = (ticket) => {
+  replyForm.value = {
+    ticketId: ticket.feedback_no,
+    ticketTitle: ticket.title,
+    content: ''
+  }
+  replyDialogVisible.value = true
+}
+
+const confirmReply = async () => {
+  if (!replyForm.value.content.trim()) {
+    ElMessage.warning('请输入回复内容')
+    return
+  }
+  
+  try {
+    submitting.value = true
+    // 找到对应的工单ID
+    const ticket = tickets.value.find(t => t.feedback_no === replyForm.value.ticketId)
+    if (!ticket) {
+      ElMessage.error('工单不存在')
+      return
+    }
+    
+    await api.feedbacks.addComment(ticket.id, replyForm.value.content)
+    ElMessage.success('回复成功')
+    replyDialogVisible.value = false
+    fetchTickets() // 重新获取工单列表
+  } catch (error) {
+    console.error('回复失败:', error)
+    ElMessage.error(error.message || '回复失败')
+  } finally {
+    submitting.value = false
+  }
+}
+
 const viewTicket = async (id) => {
   try {
     loadingDetail.value = true
     detailDialogVisible.value = true
     
-    // 获取工单详情
-    const ticket = tickets.value.find(t => t.id === id)
-    if (ticket) {
-      ticketDetail.value = ticket
+    // 获取完整的工单详情
+    const detailResponse = await api.manager.getApprovalDetail(id)
+    
+    // 处理媒体文件URL
+    if (detailResponse.media_files) {
+      detailResponse.media_files = await Promise.all(
+        detailResponse.media_files.map(async (file) => {
+          let fileUrl = file.file_url || file.url
+          
+          if (fileUrl) {
+            if (fileUrl.startsWith('wxfile://')) {
+              console.warn(`[Media] 检测到微信临时文件路径，需要从服务器获取: ${fileUrl}`)
+              fileUrl = null
+            } else if (!fileUrl.startsWith('http')) {
+              fileUrl = `http://localhost:8000${fileUrl}`
+            }
+          }
+          
+          let thumbnailUrl = file.thumbnail_url
+          if (thumbnailUrl && !thumbnailUrl.startsWith('http')) {
+            thumbnailUrl = `http://localhost:8000${thumbnailUrl}`
+          }
+          
+          let audioBlobUrl = null
+          let audioDuration = file.duration || 0
+          
+          if (file.media_type === 'voice' && fileUrl) {
+            audioBlobUrl = await fetchAudioFile(fileUrl)
+          }
+          
+          return {
+            ...file,
+            file_url: fileUrl,
+            url: fileUrl,
+            thumbnail_url: thumbnailUrl,
+            audio_blob_url: audioBlobUrl,
+            audio_duration: audioDuration
+          }
+        })
+      )
+    }
+    
+    ticketDetail.value = detailResponse
+    
+    // 提取图片URL用于预览
+    if (detailResponse.media_files) {
+      imageUrls.value = detailResponse.media_files
+        .filter(f => f.media_type === 'image' || !f.media_type)
+        .map(f => f.file_url)
+    } else {
+      imageUrls.value = []
     }
     
     // 获取时间轴数据
     const timelineResponse = await api.manager.getFeedbackTimeline(id)
     timelineData.value = timelineResponse.timeline || []
+    
+    // 获取评论数据
+    const commentsResponse = await api.feedbacks.getComments(id)
+    commentsData.value = commentsResponse || []
   } catch (error) {
     console.error('获取工单详情失败:', error)
     ElMessage.error('获取工单详情失败')
@@ -545,9 +1000,27 @@ const handleCurrentChange = (current) => {
   fetchTickets()
 }
 
+// 视频预览弹窗
+const showVideoModal = ref(false)
+const currentVideoUrl = ref('')
+
+const openVideoModal = (url) => {
+  currentVideoUrl.value = url
+  showVideoModal.value = true
+}
+
+const closeVideoModal = () => {
+  showVideoModal.value = false
+  currentVideoUrl.value = ''
+}
+
 onMounted(() => {
   fetchTickets()
   fetchWorkers()
+})
+
+onUnmounted(() => {
+  cleanupAudioUrls()
 })
 </script>
 
@@ -655,10 +1128,686 @@ onMounted(() => {
   text-align: center;
 }
 
+/* 媒体文件展示样式 */
+.media-gallery {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.media-item-wrapper {
+  width: calc(33.33% - 12px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.media-image {
+  width: 100%;
+  height: 150px;
+  object-fit: cover;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.media-video {
+  width: 100%;
+  height: 150px;
+  position: relative;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.video-player {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.video-poster-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.3);
+}
+
+.thumbnail-image {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: cover;
+}
+
+.media-voice {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 16px;
+  background: #f5f7fa;
+  border-radius: 8px;
+}
+
+.audio-player {
+  width: 100%;
+  max-width: 200px;
+}
+
+.voice-duration {
+  margin-top: 8px;
+  font-size: 12px;
+  color: #909399;
+}
+
+.media-filename {
+  margin-top: 8px;
+  font-size: 12px;
+  color: #606266;
+  text-align: center;
+  word-break: break-all;
+  max-width: 100%;
+}
+
+/* 回复记录样式 */
+.comments-list {
+  padding: 10px 0;
+}
+
+.comment-item {
+  padding: 16px;
+  background: #fafafa;
+  border-radius: 8px;
+  margin-bottom: 12px;
+}
+
+.comment-item:last-child {
+  margin-bottom: 0;
+}
+
+.comment-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.comment-user {
+  font-weight: bold;
+  color: #303133;
+}
+
+.comment-time {
+  font-size: 12px;
+  color: #909399;
+}
+
+.comment-content {
+  font-size: 14px;
+  line-height: 1.6;
+  color: #606266;
+}
+
 /* 工单详情弹窗样式 */
 .el-dialog {
   border-radius: 8px;
   overflow: hidden;
+}
+
+.el-dialog__body {
+  padding: 0 !important;
+  max-height: 80vh;
+  overflow: hidden;
+}
+
+/* 详情容器布局 */
+.detail-container {
+  display: flex;
+  height: 75vh;
+  overflow: hidden;
+  position: relative;
+}
+
+.main-content {
+  flex: 1;
+  overflow-y: auto;
+  padding: 15px;
+  padding-right: 230px;
+}
+
+/* 视频预览弹窗 */
+.video-modal-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.8);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 9999;
+}
+
+.video-modal-content {
+  position: relative;
+  max-width: 90vw;
+  max-height: 85vh;
+  background: #000;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.video-modal-close {
+  position: absolute;
+  top: 10px;
+  right: 15px;
+  width: 32px;
+  height: 32px;
+  border: none;
+  background: rgba(0, 0, 0, 0.5);
+  color: #fff;
+  font-size: 24px;
+  cursor: pointer;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 10;
+  transition: background 0.3s;
+}
+
+.video-modal-close:hover {
+  background: rgba(255, 255, 255, 0.2);
+}
+
+.modal-video-player {
+  width: 100%;
+  height: 100%;
+  max-height: 85vh;
+  object-fit: contain;
+}
+
+/* 视频缩略图播放覆盖层 */
+.video-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.3);
+  opacity: 0;
+  transition: opacity 0.3s;
+  cursor: pointer;
+}
+
+.attachment-video:hover .video-overlay {
+  opacity: 1;
+}
+
+.play-icon {
+  width: 40px;
+  height: 40px;
+  background: rgba(255, 255, 255, 0.9);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #409eff;
+  font-size: 16px;
+  margin-left: 5px;
+}
+
+/* 右上角附件侧边栏 */
+.attachment-sidebar {
+  position: absolute;
+  top: 15px;
+  right: 15px;
+  width: 200px;
+  background: #fafafa;
+  border-radius: 8px;
+  padding: 12px;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.1);
+  z-index: 10;
+  max-height: calc(100% - 30px);
+  overflow-y: auto;
+}
+
+.attachment-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 10px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid #e4e7ed;
+}
+
+.attachment-title {
+  font-weight: bold;
+  font-size: 14px;
+  color: #303133;
+}
+
+.attachment-count {
+  font-size: 12px;
+  color: #909399;
+  background: #e4e7ed;
+  padding: 2px 8px;
+  border-radius: 10px;
+}
+
+.attachment-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.attachment-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.attachment-image {
+  width: 100%;
+  height: 140px;
+  object-fit: cover;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.attachment-video {
+  width: 100%;
+  height: 140px;
+  background: #000;
+  border-radius: 4px;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.video-thumb {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.attachment-voice {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 8px;
+  background: #f0f0f0;
+  border-radius: 4px;
+}
+
+.audio-thumb {
+  width: 100%;
+  min-height: 30px;
+}
+
+.audio-error {
+  width: 100%;
+  height: 80px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: #fff3f0;
+  border: 1px solid #ffccc7;
+  border-radius: 4px;
+}
+
+.error-icon {
+  font-size: 20px;
+  margin-bottom: 4px;
+}
+
+.error-text {
+  font-size: 12px;
+  color: #ff4d4f;
+}
+
+.audio-duration {
+  font-size: 11px;
+  color: #909399;
+  margin-top: 4px;
+}
+
+.attachment-name {
+  font-size: 11px;
+  color: #606266;
+  margin-top: 6px;
+  text-align: center;
+  word-break: break-all;
+}
+
+/* 基本信息卡片 */
+.info-card {
+  margin-bottom: 15px !important;
+}
+
+.info-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+}
+
+.info-item {
+  display: flex;
+  flex-direction: column;
+}
+
+.info-item label {
+  font-size: 12px;
+  color: #909399;
+  margin-bottom: 4px;
+}
+
+.info-item span {
+  font-size: 14px;
+  color: #303133;
+}
+
+.info-item .multi-line {
+  white-space: pre-wrap;
+  word-break: break-all;
+  line-height: 1.5;
+}
+
+/* 横向时间轴样式 */
+.timeline-card {
+  margin-bottom: 15px !important;
+  padding: 0 !important;
+}
+
+.timeline-card .el-card__body {
+  padding: 15px 0 !important;
+  margin: 0 !important;
+}
+
+.horizontal-timeline {
+  display: flex;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  padding: 0 15px;
+  gap: 0;
+  width: calc(100% + 30px);
+  margin: 0 -15px;
+}
+
+.timeline-step {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  flex: 1;
+  min-width: 120px;
+  position: relative;
+}
+
+.step-dot {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: #e4e7ed;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+  position: relative;
+  z-index: 2;
+  transition: all 0.3s ease;
+}
+
+.timeline-step.completed .step-dot {
+  background: #67c23a;
+}
+
+.timeline-step.active .step-dot {
+  background: #409eff;
+  transform: scale(1.1);
+  box-shadow: 0 0 12px rgba(64, 158, 255, 0.4);
+}
+
+.dot-icon {
+  font-size: 20px;
+}
+
+.step-content {
+  text-align: center;
+  margin-top: 12px;
+}
+
+.step-title {
+  font-size: 13px;
+  font-weight: bold;
+  color: #303133;
+  margin-bottom: 4px;
+}
+
+.step-time {
+  font-size: 11px;
+  color: #909399;
+  margin-bottom: 4px;
+}
+
+.step-desc {
+  font-size: 11px;
+  color: #606266;
+  line-height: 1.4;
+  max-width: 120px;
+  white-space: normal;
+}
+
+.step-line-wrapper {
+  position: absolute;
+  top: 23px;
+  left: 50%;
+  right: -50%;
+  height: 3px;
+  background: #e4e7ed;
+  z-index: 1;
+}
+
+.timeline-step.completed .step-line-wrapper {
+  background: #67c23a;
+}
+
+/* 回复记录卡片 */
+.comments-card {
+  margin-bottom: 0 !important;
+}
+
+.comments-list {
+  padding: 8px 0;
+}
+
+.comment-item {
+  padding: 12px;
+  background: #fafafa;
+  border-radius: 6px;
+  margin-bottom: 8px;
+}
+
+.comment-item:last-child {
+  margin-bottom: 0;
+}
+
+.comment-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 6px;
+}
+
+.comment-user {
+  font-weight: bold;
+  color: #303133;
+  font-size: 13px;
+}
+
+.comment-time {
+  font-size: 11px;
+  color: #909399;
+}
+
+.comment-content {
+  font-size: 13px;
+  line-height: 1.5;
+  color: #606266;
+}
+
+.el-card {
+  margin-bottom: 12px !important;
+}
+
+.el-card__body {
+  padding: 12px 15px !important;
+}
+
+.el-card__header {
+  padding: 10px 15px !important;
+}
+
+.el-form-item {
+  margin-bottom: 10px !important;
+}
+
+.el-form-item__label {
+  padding-right: 8px !important;
+  font-size: 13px !important;
+}
+
+.el-form-item__content {
+  font-size: 13px !important;
+}
+
+.el-input {
+  font-size: 13px !important;
+}
+
+.el-input__inner {
+  padding: 6px 10px !important;
+}
+
+.el-textarea__inner {
+  padding: 6px 10px !important;
+  font-size: 13px !important;
+}
+
+/* 媒体文件展示样式 */
+.media-gallery {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.media-item-wrapper {
+  width: calc(50% - 6px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.media-image {
+  width: 100%;
+  height: 120px;
+  object-fit: cover;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.media-video {
+  width: 100%;
+  height: 120px;
+  position: relative;
+  border-radius: 6px;
+  overflow: hidden;
+  background: #000;
+}
+
+.video-player {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.media-voice {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 12px;
+  background: #f5f7fa;
+  border-radius: 6px;
+}
+
+.audio-player {
+  width: 100%;
+  max-width: 180px;
+}
+
+.voice-duration {
+  margin-top: 6px;
+  font-size: 12px;
+  color: #909399;
+}
+
+.media-filename {
+  margin-top: 6px;
+  font-size: 12px;
+  color: #606266;
+  text-align: center;
+  word-break: break-all;
+  max-width: 100%;
+}
+
+/* 回复记录样式 */
+.comments-list {
+  padding: 8px 0;
+}
+
+.comment-item {
+  padding: 12px;
+  background: #fafafa;
+  border-radius: 6px;
+  margin-bottom: 8px;
+}
+
+.comment-item:last-child {
+  margin-bottom: 0;
+}
+
+.comment-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 6px;
+}
+
+.comment-user {
+  font-weight: bold;
+  color: #303133;
+  font-size: 13px;
+}
+
+.comment-time {
+  font-size: 11px;
+  color: #909399;
+}
+
+.comment-content {
+  font-size: 13px;
+  line-height: 1.5;
+  color: #606266;
 }
 
 .el-dialog__header {
@@ -681,6 +1830,41 @@ onMounted(() => {
   border-bottom: 1px solid #ebeef5;
 }
 
+/* 图片预览弹窗样式 - 调整为手机屏幕大小 */
+.el-image-viewer {
+  z-index: 9999;
+}
+
+.el-image-viewer .el-image-viewer__wrapper {
+  max-width: 414px;
+  max-height: 896px;
+  margin: auto;
+  background: #000;
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+}
+
+.el-image-viewer .el-image-viewer__img {
+  max-width: 100%;
+  max-height: calc(100vh - 100px);
+  object-fit: contain;
+}
+
+.el-image-viewer__actions {
+  bottom: 20px !important;
+}
+
+.el-image-viewer__actions button {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.6);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
 /* 响应式设计 */
 @media screen and (max-width: 768px) {
   .el-dialog {
@@ -694,6 +1878,12 @@ onMounted(() => {
   
   .el-table-column {
     width: auto !important;
+  }
+  
+  .el-image-viewer .el-image-viewer__wrapper {
+    max-width: 95vw;
+    max-height: 90vh;
+    border-radius: 8px;
   }
 }
 </style>

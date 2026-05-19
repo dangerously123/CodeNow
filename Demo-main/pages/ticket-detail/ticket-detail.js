@@ -152,16 +152,30 @@ Page({
       
       // 转换媒体文件URL为完整URL
       const { BASE_URL } = require('../../env.js');
+      const normalizeMediaUrl = (url) => {
+        if (!url) return url;
+        if (url.startsWith('/')) return BASE_URL + url;
+        if (BASE_URL.startsWith('https://') && url.startsWith('http://')) {
+          return url.replace(/^http:\/\//, 'https://');
+        }
+        return url;
+      };
+      
+      // 处理媒体文件，统一duration字段
       const media_files = detail.media_files?.map(file => ({
         ...file,
-        file_url: file.file_url.startsWith('/') ? BASE_URL + file.file_url : file.file_url,
-        thumbnail_url: file.thumbnail_url?.startsWith('/') ? BASE_URL + file.thumbnail_url : file.thumbnail_url
+        file_url: normalizeMediaUrl(file.file_url),
+        thumbnail_url: normalizeMediaUrl(file.thumbnail_url),
+        // 统一duration字段，支持多种后端返回格式
+        duration: file.duration || file.length || file.audio_duration || 0
       })) || [];
       
-      // 转换语音文件URL为完整URL
+      // 转换语音文件URL为完整URL，统一duration字段
       const voiceFiles = detail.voiceFiles?.map(voice => ({
         ...voice,
-        url: voice.url.startsWith('/') ? BASE_URL + voice.url : voice.url
+        url: normalizeMediaUrl(voice.url),
+        // 统一duration字段
+        duration: voice.duration || voice.length || voice.audio_duration || 0
       })) || [];
       
       // 格式化时间轴数据
@@ -238,19 +252,15 @@ Page({
     }
   },
 
-  // 播放视频
-  playVideo(e) {
-    const url = e.currentTarget.dataset.url;
-    console.log('播放视频:', url);
+  // 视频播放错误处理
+  onVideoError(e) {
+    const index = e.currentTarget.dataset.index;
+    console.error('视频播放失败:', e.detail);
     
-    if (!url) {
-      wx.showToast({ title: '视频URL为空', icon: 'none' });
-      return;
-    }
-    
-    // 直接跳转到视频播放页面
-    wx.navigateTo({
-      url: `/pages/video-player/video-player?url=${encodeURIComponent(url)}`
+    wx.showModal({
+      title: '视频播放失败',
+      content: '该视频无法播放，请尝试重新加载或检查网络',
+      showCancel: false
     });
   },
 

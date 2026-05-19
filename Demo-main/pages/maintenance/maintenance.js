@@ -450,42 +450,22 @@ Page({
   },
   
   async selectFromAlbum(count) {
-    const that = this;
-    
-    if (wx.chooseMedia) {
-      wx.chooseMedia({
-        count: count,
-        mediaType: ['image', 'video'],
-        sourceType: ['album'],
-        sizeType: ['compressed'],
-        success: async (res) => {
-          try {
-            for (const file of res.tempFiles) {
-              await that.uploadMediaFile(file.tempFilePath, file.type, 'album');
-            }
-          } catch (error) {
-            console.error('处理相册文件失败:', error);
-            wx.showToast({ title: '处理图片失败', icon: 'none' });
-          }
-        },
-        fail: (err) => {
-          console.error('chooseMedia 失败:', err);
-          if (err.errMsg && !err.errMsg.includes('cancel')) {
-            if (err.errMsg.includes('auth deny')) {
-              wx.showModal({
-                title: '权限不足',
-                content: '请在系统设置中开启相册权限',
-                showCancel: false
-              });
-            } else {
-              wx.showToast({ title: '选择文件失败', icon: 'none' });
-            }
-          }
+    wx.chooseMedia({
+      count: count,
+      mediaType: ['image', 'video'],
+      sourceType: ['album'],
+      sizeType: ['compressed'],
+      success: async (res) => {
+        for (const file of res.tempFiles) {
+          await this.uploadMediaFile(file.tempFilePath, file.type, 'album');
         }
-      });
-    } else {
-      wx.showToast({ title: '当前版本不支持选择图片', icon: 'none' });
-    }
+      },
+      fail: (err) => {
+        if (err.errMsg && !err.errMsg.includes('cancel')) {
+          wx.showToast({ title: '选择文件失败', icon: 'none' });
+        }
+      }
+    });
   },
   
   async uploadMediaFile(filePath, type, sourceType) {
@@ -494,15 +474,14 @@ Page({
       const result = await feedbackApi.uploadFile(filePath, type, sourceType);
       console.log('=== 上传结果详情 ===');
       console.log('原始返回:', result);
+      console.log('result类型:', typeof result);
       
-      // 处理不同的数据结构
       let fileUrl = null;
       let thumbnailUrl = null;
+      let fileType = type || 'image';
       let tips = '上传成功';
       
-      // 检查上传是否成功
       if (result && typeof result === 'object') {
-        // 检查是否有错误
         if (result.success === false || result.error || result.code === 500) {
           throw new Error(result.message || '上传失败');
         }
@@ -523,6 +502,12 @@ Page({
           thumbnailUrl = result.data.thumbnail;
         }
         
+        if (result.type) {
+          fileType = result.type;
+        } else if (result.data && result.data.type) {
+          fileType = result.data.type;
+        }
+        
         if (result.tips) {
           tips = result.tips;
         } else if (result.message) {
@@ -530,14 +515,12 @@ Page({
         }
       }
       
-      // 检查文件URL是否有效（必须是http/https开头）
       if (!fileUrl || !fileUrl.startsWith('http')) {
         throw new Error('上传失败：未获取到有效的文件URL');
       }
       
       const { BASE_URL } = require('../../env.js');
       
-      // 确保 URL 是完整的
       if (!fileUrl.startsWith('http')) {
         fileUrl = BASE_URL + fileUrl;
       }
@@ -547,29 +530,21 @@ Page({
       
       console.log('最终文件URL:', fileUrl);
       console.log('缩略图URL:', thumbnailUrl);
-      
-      let fileType = type || 'image';
-      if (result.type) {
-        fileType = result.type;
-      } else if (result.data && result.data.type) {
-        fileType = result.data.type;
-      }
-      
-      const durationStr = fileType === 'video' ? String(result.duration || 0) : (fileType === 'voice' ? ((result.duration || 0) / 1000).toFixed(1) : '');
+      console.log('文件类型:', fileType);
       
       const newFile = {
         url: fileUrl,
         type: fileType,
         thumbnailUrl: thumbnailUrl,
         sourceType: sourceType,
-        filePath: filePath,
-        duration: result.duration || 0,
-        durationStr: durationStr
+        filePath: filePath
       };
       
       this.setData({
         uploadedFiles: [...this.data.uploadedFiles, newFile]
       });
+      
+      console.log('当前已上传文件列表:', this.data.uploadedFiles);
       
       wx.showToast({ 
         title: tips || '上传成功', 
@@ -578,19 +553,16 @@ Page({
       });
     } catch (error) {
       console.error('=== 上传失败详情 ===');
+      console.error('错误对象:', error);
       console.error('错误信息:', error.message);
       
       try {
-        const durationStr = type === 'video' ? '0' : (type === 'voice' ? '0.0' : '');
         const newFile = {
           url: filePath,
           type: type || 'image',
           thumbnailUrl: null,
           sourceType: sourceType,
-          filePath: filePath,
-          isLocal: true,
-          duration: 0,
-          durationStr: durationStr
+          isLocal: true
         };
         
         this.setData({
@@ -755,15 +727,6 @@ Page({
       showCancel: false
     });
   },
-
-  previewVideo(e) {
-    const videoUrl = e.currentTarget.dataset.url;
-    wx.playVideo({
-      src: videoUrl,
-      showCenterPlayBtn: true,
-      controls: true
-    });
-  },
   
   async submitReport() {
     if (!this.data.description.trim()) {
@@ -794,7 +757,8 @@ Page({
         media_type: file.type || 'image',
         file_url: file.url,
         file_size: file.size || 0,
-        thumbnail_url: file.thumbnailUrl || file.url
+        thumbnail_url: file.thumbnailUrl || null,
+        duration: file.duration || 0
       }));
       
       const feedbackData = {

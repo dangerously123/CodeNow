@@ -74,27 +74,17 @@
                 bindtap="previewImage"
                 data-url="{{item.file_url}}"
               ></image>
-              <view 
+              <video 
                 wx:elif="{{item.media_type === 'video'}}"
-                class="media-video-container"
-                bindtap="playVideo"
-                data-url="{{item.file_url}}"
-              >
-                <view wx:if="{{item.thumbnail_url}}" class="media-item-wrapper">
-                  <image 
-                    class="media-item" 
-                    src="{{item.thumbnail_url}}" 
-                    mode="aspectFill"
-                  ></image>
-                </view>
-                <view wx:else class="media-item video-placeholder">
-                  <text class="video-icon">🎬</text>
-                  <text class="video-text">视频</text>
-                </view>
-                <view class="video-play-btn">
-                  <text class="video-play-icon">▶️</text>
-                </view>
-              </view>
+                class="media-item video-item"
+                src="{{item.file_url}}"
+                poster="{{item.thumbnail_url}}"
+                mode="aspectFill"
+                controls
+                show-center-play-btn
+                binderror="onVideoError"
+                data-index="{{index}}"
+              ></video>
               <view 
                 wx:elif="{{item.media_type === 'voice'}}"
                 class="media-item media-voice"

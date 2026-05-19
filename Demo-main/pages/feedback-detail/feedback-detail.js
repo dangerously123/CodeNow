@@ -136,6 +136,14 @@ Page({
       
       // 转换媒体文件URL为完整URL
       const { BASE_URL } = require('../../env.js');
+      const normalizeMediaUrl = (url) => {
+        if (!url) return url;
+        if (url.startsWith('/')) return BASE_URL + url;
+        if (BASE_URL.startsWith('https://') && url.startsWith('http://')) {
+          return url.replace(/^http:\/\//, 'https://');
+        }
+        return url;
+      };
       const mediaFiles = feedback.media_files?.map(file => {
         const duration = file.duration;
         let durationStr = '';
@@ -148,8 +156,8 @@ Page({
         }
         return {
           ...file,
-          file_url: file.file_url.startsWith('/') ? BASE_URL + file.file_url : file.file_url,
-          thumbnail_url: file.thumbnail_url?.startsWith('/') ? BASE_URL + file.thumbnail_url : file.thumbnail_url,
+          file_url: normalizeMediaUrl(file.file_url),
+          thumbnail_url: normalizeMediaUrl(file.thumbnail_url),
           durationStr: durationStr
         };
       }) || [];
@@ -227,13 +235,15 @@ Page({
     });
   },
 
-  // 预览视频
-  previewVideo(e) {
-    const videoUrl = e.currentTarget.dataset.url;
-    wx.playVideo({
-      src: videoUrl,
-      showCenterPlayBtn: true,
-      controls: true
+  // 视频播放错误处理
+  onVideoError(e) {
+    const index = e.currentTarget.dataset.index;
+    console.error('视频播放失败:', e.detail);
+    
+    wx.showModal({
+      title: '视频播放失败',
+      content: '该视频无法播放，请尝试重新加载或检查网络',
+      showCancel: false
     });
   },
 
@@ -256,33 +266,6 @@ Page({
       console.error('播放失败:', err);
       audio.destroy();
       wx.showToast({ title: '播放失败', icon: 'none' });
-    });
-  },
-
-  // 完成处理
-  async completeProcessing() {
-    const feedbackId = this.data.feedback.id;
-    
-    wx.showModal({
-      title: '确认完成处理',
-      content: '请输入解决方案',
-      editable: true,
-      placeholderText: '请描述问题的解决方案',
-      success: async (res) => {
-        if (res.confirm && res.content) {
-          try {
-            wx.showLoading({ title: '处理中...' });
-            await feedbackApi.updateProblemFeedbackStatus(feedbackId, 'resolved', res.content);
-            wx.hideLoading();
-            wx.showToast({ title: '处理完成', icon: 'success' });
-            // 重新加载详情
-            await this.loadFeedbackDetail(feedbackId);
-          } catch (error) {
-            wx.hideLoading();
-            wx.showToast({ title: '操作失败', icon: 'none' });
-          }
-        }
-      }
     });
   },
 

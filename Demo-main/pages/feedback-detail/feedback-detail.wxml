@@ -144,7 +144,7 @@
           <view 
             wx:for="{{feedback.mediaFiles}}" 
             wx:key="index" 
-            class="media-item"
+            class="media-item-wrapper"
           >
             <image 
               wx:if="{{item.media_type === 'image' || !item.media_type}}" 
@@ -154,11 +154,17 @@
               bindtap="previewImage"
               data-url="{{item.file_url}}"
             ></image>
-            <view wx:elif="{{item.media_type === 'video'}}" class="media-video" bindtap="previewVideo" data-url="{{item.file_url}}">
-              <image src="{{item.thumbnail_url || item.file_url}}" class="video-cover" mode="aspectFill" />
-              <text class="video-play-icon">▶️</text>
-              <text class="video-duration">{{item.duration}}s</text>
-            </view>
+            <video 
+              wx:elif="{{item.media_type === 'video'}}"
+              class="media-video-item"
+              src="{{item.file_url}}"
+              poster="{{item.thumbnail_url}}"
+              mode="aspectFill"
+              controls
+              show-center-play-btn
+              binderror="onVideoError"
+              data-index="{{index}}"
+            ></video>
             <view wx:elif="{{item.media_type === 'voice'}}" class="media-voice">
               <text class="voice-icon">🎵</text>
               <text class="voice-duration">{{item.durationStr}}s</text>
@@ -210,7 +216,6 @@
 
     <!-- 处理按钮 -->
     <view class="action-buttons">
-      <button wx:if="{{feedback.status === 'processing'}}" class="action-btn success" bindtap="completeProcessing">完成处理</button>
       <button wx:if="{{feedback.status === 'resolved'}}" class="action-btn secondary" bindtap="closeFeedback">关闭反馈</button>
     </view>
   </view>

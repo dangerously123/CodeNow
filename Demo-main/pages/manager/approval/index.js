@@ -105,6 +105,12 @@ Page({
     this.loadApprovalList();
   },
 
+  // 格式化时间，去除字母T
+  formatDateTime(dateString) {
+    if (!dateString) return '';
+    return dateString.replace('T', ' ').replace(/\.\d+Z?$/, '');
+  },
+
   // 加载审批列表 - 使用 managerApi 获取所有用户提交的问题
   async loadApprovalList() {
     this.setData({ loading: true });
@@ -136,10 +142,20 @@ Page({
         
         // 转换媒体文件URL为完整URL
         const { BASE_URL } = require('../../../env.js');
+        const normalizeMediaUrl = (url) => {
+          if (!url) return url;
+          if (url.startsWith('/')) return BASE_URL + url;
+          if (BASE_URL.startsWith('https://') && url.startsWith('http://')) {
+            return url.replace(/^http:\/\//, 'https://');
+          }
+          return url;
+        };
         const media_files = item.media_files?.map(file => ({
           ...file,
-          file_url: file.file_url.startsWith('/') ? BASE_URL + file.file_url : file.file_url,
-          thumbnail_url: file.thumbnail_url?.startsWith('/') ? BASE_URL + file.thumbnail_url : file.thumbnail_url
+          file_url: normalizeMediaUrl(file.file_url),
+          thumbnail_url: normalizeMediaUrl(file.thumbnail_url),
+          // 统一duration字段，支持多种后端返回格式
+          duration: file.duration || file.length || file.audio_duration || 0
         })) || [];
         
         // 构建位置显示文本（优先使用 room 字段）
@@ -207,7 +223,11 @@ Page({
             locationDisplay: locationDisplay || '未填写位置',
             // 确保 actions 和 detail_actions 存在
             actions: existingActions,
-            detailActions: updatedDetailActions
+            detailActions: updatedDetailActions,
+            // 格式化时间字段，去除字母T
+            created_at: this.formatDateTime(item.created_at),
+            completed_at: this.formatDateTime(item.completed_at),
+            updated_at: this.formatDateTime(item.updated_at)
           };
       });
 
@@ -482,19 +502,15 @@ Page({
     });
   },
 
-  // 播放视频
-  playVideo(e) {
-    const url = e.currentTarget.dataset.url;
-    console.log('播放视频:', url);
+  // 视频播放错误处理
+  onVideoError(e) {
+    const index = e.currentTarget.dataset.index;
+    console.error('视频播放失败:', e.detail);
     
-    if (!url) {
-      wx.showToast({ title: '视频URL为空', icon: 'none' });
-      return;
-    }
-    
-    // 直接跳转到视频播放页面
-    wx.navigateTo({
-      url: `/pages/video-player/video-player?url=${encodeURIComponent(url)}`
+    wx.showModal({
+      title: '视频播放失败',
+      content: '该视频无法播放，请尝试重新加载或检查网络',
+      showCancel: false
     });
   },
 
@@ -717,12 +733,8 @@ Page({
       wx.showLoading({ title: '处理中...' });
       
       if (actionId === 'reply') {
-        // 回复操作：更新工单状态为处理中并添加回复内容
-        await feedbackApi.updateStatus(
-          this.data.currentFeedbackId,
-          'processing',
-          this.data.rejectReason
-        );
+        // 回复操作：只添加评论，不更新状态（避免自动派单）
+        await feedbackApi.addComment(this.data.currentFeedbackId, this.data.rejectReason);
         wx.hideLoading();
         wx.showToast({ title: '回复成功', icon: 'success' });
       } else {

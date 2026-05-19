@@ -1,23 +1,25 @@
 Page({
   data: {
     videoUrl: '',
+    posterUrl: '',
     videoLoaded: false,
     videoError: false,
     errorMessage: '',
-    isPlaying: false,
     loading: true
   },
 
   onLoad(options) {
     console.log('=== 视频播放页面加载 ===');
     console.log('传入参数:', options);
+    
     let videoUrl = options.url;
+    let thumbnailUrl = options.thumbnail || '';
     
     if (!videoUrl || videoUrl === 'undefined' || videoUrl === 'null') {
       videoUrl = wx.getStorageSync('videoUrl') || '';
+      thumbnailUrl = wx.getStorageSync('thumbnailUrl') || '';
     }
     
-    // 解码URL编码
     if (videoUrl) {
       try {
         videoUrl = decodeURIComponent(videoUrl);
@@ -27,10 +29,17 @@ Page({
       }
     }
     
+    if (thumbnailUrl) {
+      try {
+        thumbnailUrl = decodeURIComponent(thumbnailUrl);
+        console.log('缩略图URL解码成功:', thumbnailUrl);
+      } catch (e) {
+        console.log('缩略图URL解码失败，使用原始URL:', thumbnailUrl);
+      }
+    }
+    
     console.log('最终视频URL:', videoUrl);
-    console.log('URL类型:', typeof videoUrl);
-    console.log('URL是否为空:', !videoUrl);
-    console.log('URL是否以http开头:', videoUrl && videoUrl.startsWith('http'));
+    console.log('缩略图URL:', thumbnailUrl);
     
     if (!videoUrl) {
       this.setData({ 
@@ -42,7 +51,6 @@ Page({
       return;
     }
     
-    // 验证URL格式
     if (!videoUrl.startsWith('http')) {
       this.setData({ 
         videoError: true, 
@@ -53,43 +61,19 @@ Page({
       return;
     }
     
-    // 保存到本地缓存作为备用
     wx.setStorageSync('videoUrl', videoUrl);
+    wx.setStorageSync('thumbnailUrl', thumbnailUrl);
     
-    this.setData({ videoUrl, loading: false });
-    
-    // 延迟播放，确保DOM渲染完成
-    setTimeout(() => {
-      this.playVideo();
-    }, 800);
-  },
-
-  playVideo() {
-    console.log('=== 尝试播放视频 ===');
-    const videoContext = wx.createVideoContext('videoPlayer');
-    if (videoContext) {
-      console.log('视频上下文创建成功，尝试播放');
-      videoContext.play();
-      console.log('play() 已调用');
-    } else {
-      console.log('视频上下文创建失败');
-      wx.showToast({ title: '视频初始化失败', icon: 'none' });
-    }
+    this.setData({ 
+      videoUrl: videoUrl, 
+      posterUrl: thumbnailUrl || '',
+      loading: false 
+    });
   },
 
   onVideoLoaded() {
     console.log('视频加载成功');
     this.setData({ videoLoaded: true, videoError: false });
-  },
-
-  onVideoPlay() {
-    console.log('视频开始播放');
-    this.setData({ isPlaying: true });
-  },
-
-  onVideoPause() {
-    console.log('视频暂停');
-    this.setData({ isPlaying: false });
   },
 
   onVideoError(e) {
@@ -121,7 +105,6 @@ Page({
     this.setData({ 
       videoError: true, 
       videoLoaded: false,
-      isPlaying: false,
       errorMessage: errorMsg
     });
     
@@ -134,12 +117,12 @@ Page({
 
   retryLoad() {
     console.log('重新加载视频');
-    this.setData({ videoError: false, videoLoaded: false, errorMessage: '', isPlaying: false });
-    
-    // 重新播放
-    setTimeout(() => {
-      this.playVideo();
-    }, 500);
+    this.setData({ 
+      videoError: false, 
+      videoLoaded: false, 
+      errorMessage: '',
+      loading: true 
+    });
   },
 
   goBack() {
@@ -150,6 +133,7 @@ Page({
     const videoContext = wx.createVideoContext('videoPlayer');
     if (videoContext) {
       videoContext.stop();
+      videoContext.destroy();
     }
   }
 });

@@ -10,7 +10,8 @@
     "pages/reservation/index",
     "pages/my-reservations/my-reservations",
     "pages/my-orders/my-orders",
-    "pages/services-list/services-list"
+    "pages/services-list/services-list",
+    "pages/video-player/video-player"
   ],
   "subPackages": [
     {

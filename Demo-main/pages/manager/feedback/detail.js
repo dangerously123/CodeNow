@@ -79,10 +79,18 @@ Page({
       
       // 转换媒体文件URL为完整URL
       const { BASE_URL } = require('../../../env.js');
+      const normalizeMediaUrl = (url) => {
+        if (!url) return url;
+        if (url.startsWith('/')) return BASE_URL + url;
+        if (BASE_URL.startsWith('https://') && url.startsWith('http://')) {
+          return url.replace(/^http:\/\//, 'https://');
+        }
+        return url;
+      };
       const mediaFiles = feedback.media_files?.map(file => ({
         ...file,
-        file_url: file.file_url.startsWith('/') ? BASE_URL + file.file_url : file.file_url,
-        thumbnail_url: file.thumbnail_url?.startsWith('/') ? BASE_URL + file.thumbnail_url : file.thumbnail_url
+        file_url: normalizeMediaUrl(file.file_url),
+        thumbnail_url: normalizeMediaUrl(file.thumbnail_url)
       })) || [];
       
       const formattedFeedback = {

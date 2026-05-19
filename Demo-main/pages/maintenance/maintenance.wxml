@@ -104,30 +104,36 @@
     
     <view class="form-item">
       <view class="form-label">媒体上传 <text class="upload-count" wx:if="{{uploadedFiles.length > 0}}">({{uploadedFiles.length}}/9)</text></view>
-      <view class="media-upload-section">
-        <view class="upload-grid">
-          <view class="upload-card" wx:if="{{uploadedFiles.length < 9}}" bindtap="chooseMedia">
-            <view class="upload-icon-wrapper">
-              <text class="upload-icon">📷</text>
-            </view>
-            <text class="upload-label">添加图片/视频</text>
-          </view>
-          <view class="uploaded-card" wx:for="{{uploadedFiles}}" wx:key="index">
-            <image wx:if="{{item.type === 'image'}}" src="{{item.filePath || item.url}}" class="uploaded-image" mode="aspectFill"></image>
-            <video wx:elif="{{item.type === 'video'}}" src="{{item.filePath || item.url}}" class="video-item" mode="aspectFill" controls poster="{{item.thumbnailUrl}}" binderror="onVideoError" data-index="{{index}}"></video>
-            <view wx:elif="{{item.type === 'voice'}}" class="voice-preview" bindtap="playVoice" data-index="{{index}}">
-              <text class="voice-icon">🎵</text>
-              <text class="voice-duration">{{item.durationStr || '0s'}}</text>
-              <text class="voice-play-icon">▶</text>
-            </view>
-            <view class="media-overlay">
-              <view class="delete-btn" data-index="{{index}}" bindtap="deleteFile">
-                <text class="delete-icon">✕</text>
-              </view>
-            </view>
+      <view class="media-uploader-wrapper">
+        <view class="media-uploader" bindtap="chooseMedia">
+          <view class="uploader-content">
+            <view class="uploader-icon">📷</view>
+            <view class="uploader-text">拍摄/相册</view>
           </view>
         </view>
-        <view class="upload-tip">支持图片和视频上传，最多9个文件</view>
+      </view>
+      <view class="uploaded-list" wx:if="{{uploadedFiles.length > 0}}">
+        <view class="uploaded-item" wx:for="{{uploadedFiles}}" wx:key="index">
+          <image wx:if="{{item.type === 'image'}}" src="{{item.url}}" mode="aspectFill"></image>
+          <view wx:elif="{{item.type === 'voice'}}" class="voice-item">
+            <text class="voice-icon">🎵</text>
+            <text class="voice-duration">{{item.duration / 1000}}s</text>
+            <view class="voice-play" bindtap="playVoice" data-index="{{index}}">▶</view>
+          </view>
+          <video 
+            wx:elif="{{item.type === 'video'}}" 
+            src="{{item.url}}" 
+            class="video-item"
+            mode="aspectFill"
+            controls
+            binderror="onVideoError"
+            data-index="{{index}}"
+          ></video>
+          <view wx:else class="video-placeholder">
+            <text>🎬 视频</text>
+          </view>
+          <view class="uploaded-delete" bindtap="deleteFile" data-index="{{index}}">×</view>
+        </view>
       </view>
     </view>
     

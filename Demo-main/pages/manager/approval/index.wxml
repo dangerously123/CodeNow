@@ -47,13 +47,7 @@
           <text class="value">{{item.feedback_no || item.id}}</text>
         </view>
         
-        <!-- 标题 -->
-        <view class="info-row">
-          <text class="label">标题：</text>
-          <text class="value">{{item.title}}</text>
-        </view>
-        
-        <!-- 问题描述 -->
+        <!-- 问题描述（读取事件描述） -->
         <view class="info-row" wx:if="{{item.description}}">
           <text class="label">问题描述：</text>
           <text class="value description">{{item.description}}</text>
@@ -113,23 +107,17 @@
               data-url="{{media.file_url}}"
               data-feedback-id="{{item.id}}"
             ></image>
-            <view 
+            <video 
               wx:elif="{{media.media_type === 'video'}}"
-              class="media-video-container"
-              bindtap="playVideo"
-              data-url="{{media.file_url}}"
-            >
-              <image 
-                class="media-item" 
-                src="{{media.thumbnail_url || media.file_url}}" 
-                mode="aspectFill"
-                bindtap="playVideo"
-                data-url="{{media.file_url}}"
-              ></image>
-              <view class="video-play-btn">
-                <text class="video-play-icon">▶️</text>
-              </view>
-            </view>
+              class="media-item video-item"
+              src="{{media.file_url}}"
+              poster="{{media.thumbnail_url}}"
+              mode="aspectFill"
+              controls
+              show-center-play-btn
+              binderror="onVideoError"
+              data-index="{{index}}"
+            ></video>
             <view 
               wx:elif="{{media.media_type === 'voice'}}"
               class="media-voice-container"

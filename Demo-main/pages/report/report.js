@@ -276,20 +276,11 @@ Page({
         isRecording: false
       });
       
-      wx.showLoading({ title: '正在识别语音...' });
-      setTimeout(() => {
-        wx.hideLoading();
-        const recognizedText = '这是一段语音识别的文本内容';
-        this.setData({
-          description: this.data.description + recognizedText
-        });
-        
-        wx.showToast({
-          title: '语音识别成功',
-          icon: 'success',
-          duration: 1500
-        });
-      }, 1000);
+      wx.showToast({
+        title: '录音成功',
+        icon: 'success',
+        duration: 1500
+      });
     });
     
     recorderManager.onError((err) => {

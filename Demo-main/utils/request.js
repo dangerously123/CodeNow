@@ -169,6 +169,38 @@ const del = (url, data = {}, needAuth = true) => {
  * @param {string} sourceType - 图片来源 (camera-拍照, album-相册)
  * @returns {Promise} 上传结果
  */
+const normalizeMediaUrl = (url) => {
+  if (!url || typeof url !== 'string') {
+    return url;
+  }
+  if (url.startsWith('/')) {
+    return BASE_URL + url;
+  }
+  if (BASE_URL.startsWith('https://') && url.startsWith('http://')) {
+    return url.replace(/^http:\/\//, 'https://');
+  }
+  return url;
+};
+
+const normalizeUploadResponse = (data) => {
+  if (!data || typeof data !== 'object') {
+    return data;
+  }
+  if (data.file_url) {
+    data.file_url = normalizeMediaUrl(data.file_url);
+  }
+  if (data.thumbnail_url) {
+    data.thumbnail_url = normalizeMediaUrl(data.thumbnail_url);
+  }
+  if (data.url) {
+    data.url = normalizeMediaUrl(data.url);
+  }
+  if (data.data) {
+    data.data = normalizeUploadResponse(data.data);
+  }
+  return data;
+};
+
 const uploadFile = (filePath, fileType = 'image', sourceType = 'album') => {
   return new Promise((resolve, reject) => {
     const token = wx.getStorageSync('access_token');
@@ -194,7 +226,8 @@ const uploadFile = (filePath, fileType = 'image', sourceType = 'album') => {
       },
       success: (res) => {
         if (res.statusCode === 200) {
-          resolve(JSON.parse(res.data));
+          const data = JSON.parse(res.data);
+          resolve(normalizeUploadResponse(data));
         } else {
           reject(new Error('上传失败'));
         }

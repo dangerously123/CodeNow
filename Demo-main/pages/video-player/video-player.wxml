@@ -15,20 +15,22 @@
       class="video-player"
       src="{{videoUrl}}"
       controls
-      autoplay
+      autoplay="{{false}}"
       loop="{{false}}"
       show-fullscreen-btn="{{true}}"
       show-play-btn="{{true}}"
       show-center-play-btn="{{true}}"
-      object-fit="contain"
+      object-fit="cover"
+      poster="{{posterUrl}}"
       bindloadedmetadata="onVideoLoaded"
       binderror="onVideoError"
       bindplay="onVideoPlay"
       bindpause="onVideoPause"
+      initial-time="0"
     ></video>
     
     <!-- 加载提示 -->
-    <view wx:if="{{!videoLoaded && !isPlaying}}" class="loading-overlay">
+    <view wx:if="{{loading && !videoLoaded && !videoError}}" class="loading-overlay">
       <view class="loading-spinner"></view>
       <text class="loading-text">加载中...</text>
     </view>

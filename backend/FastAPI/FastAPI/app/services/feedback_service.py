@@ -112,10 +112,16 @@ class FeedbackService:
         # 添加媒体文件
         if feedback_data.media_files:
             for media_data in feedback_data.media_files:
+                file_url = media_data.file_url
+                
+                if file_url and file_url.startswith('wxfile://'):
+                    logging.warning(f"[FeedbackService] 检测到微信临时文件路径: {file_url}，将被替换为空")
+                    file_url = None
+                
                 media = FeedbackMedia(
                     feedback_id=feedback.id,
                     media_type=media_data.media_type,
-                    file_url=media_data.file_url,
+                    file_url=file_url,
                     thumbnail_url=media_data.thumbnail_url or None,
                     file_size=media_data.file_size or None,
                     duration=media_data.duration or None

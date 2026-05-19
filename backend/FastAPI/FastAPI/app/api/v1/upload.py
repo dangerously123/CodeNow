@@ -1,9 +1,14 @@
-from fastapi import APIRouter, UploadFile, File, HTTPException, status, Request
+from fastapi import APIRouter, UploadFile, File, HTTPException, status, Request, Depends, Response
 import os
 from datetime import datetime
 import shutil
 import logging
+import re
 from app.core.config import settings
+from app.api.deps import get_current_user
+from app.models.user import User
+from fastapi.responses import FileResponse
+import mimetypes
 
 try:
     import ffmpeg
@@ -443,6 +448,135 @@ async def upload_file(
         print(f"[ERROR] 文件上传失败: {str(e)}")
         import traceback
         print(f"[ERROR] 完整错误堆栈:\n{traceback.format_exc()}")
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail={
+                "code": 500,
+                "message": "上传失败",
+                "error": str(e)
+            }
+        )
+
+
+@router.get("/download/audio/{filename}")
+async def download_audio(
+    filename: str,
+    request: Request,
+    current_user: User = Depends(get_current_user)
+):
+    """
+    下载音频文件（需要认证）
+    支持Range请求，解决HTMLAudioElement无法携带Authorization头的问题
+    """
+    try:
+        file_path = os.path.join(VOICE_DIR, filename)
+        
+        if not os.path.exists(file_path):
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail={
+                    "code": 404,
+                    "message": "音频文件不存在"
+                }
+            )
+        
+        file_size = os.path.getsize(file_path)
+        content_type, _ = mimetypes.guess_type(file_path)
+        if not content_type:
+            content_type = "audio/mpeg"
+        
+        range_header = request.headers.get("Range")
+        
+        if range_header:
+            try:
+                range_match = re.match(r"bytes=(\d+)-(\d+)?", range_header)
+                if range_match:
+                    start = int(range_match.group(1))
+                    end = int(range_match.group(2)) if range_match.group(2) else file_size - 1
+                    
+                    if start >= file_size:
+                        return Response(
+                            status_code=status.HTTP_416_RANGE_NOT_SATISFIABLE,
+                            headers={"Content-Range": f"bytes */{file_size}"}
+                        )
+                    
+                    end = min(end, file_size - 1)
+                    chunk_size = end - start + 1
+                    
+                    with open(file_path, "rb") as f:
+                        f.seek(start)
+                        content = f.read(chunk_size)
+                    
+                    headers = {
+                        "Content-Range": f"bytes {start}-{end}/{file_size}",
+                        "Content-Length": str(chunk_size),
+                        "Accept-Ranges": "bytes",
+                        "Content-Type": content_type
+                    }
+                    return Response(content, status_code=status.HTTP_206_PARTIAL_CONTENT, headers=headers)
+            except Exception as e:
+                print(f"[WARNING] Range请求解析失败: {str(e)}")
+        
+        return FileResponse(
+            path=file_path,
+            media_type=content_type,
+            filename=filename,
+            headers={
+                "Accept-Ranges": "bytes",
+                "Cache-Control": "public, max-age=31536000"
+            }
+        )
+    except HTTPException:
+        raise
+    except Exception as e:
+        print(f"[ERROR] 下载音频文件失败: {str(e)}")
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail={
+                "code": 500,
+                "message": "下载失败",
+                "error": str(e)
+            }
+        )
+
+
+@router.post("/feedback-audio", response_model=dict)
+async def upload_feedback_audio(
+    request: Request,
+    file: UploadFile = File(...),
+    current_user: User = Depends(get_current_user)
+):
+    """
+    上传反馈音频文件（需要认证）
+    供微信小程序使用，确保音频文件正确上传到服务器
+    """
+    try:
+        if not file.content_type.startswith("audio/"):
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail={
+                    "code": 400,
+                    "message": "只支持音频文件"
+                }
+            )
+        
+        filename = await save_uploaded_file(file, VOICE_DIR)
+        base_url = get_base_url(request)
+        file_url = f"{base_url}/uploads/voices/{filename}"
+        
+        print(f"[DEBUG] 反馈音频上传成功: {file_url}")
+        
+        return {
+            "success": True,
+            "data": {
+                "url": file_url,
+                "filename": filename,
+                "type": "voice"
+            },
+            "message": "上传成功"
+        }
+    except Exception as e:
+        print(f"[ERROR] 上传反馈音频失败: {str(e)}")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail={
