@@ -673,6 +673,25 @@ async def get_venue_detail(
     if not venue:
         raise HTTPException(status_code=404, detail="场馆不存在")
     
+    staff_list = []
+    try:
+        staff_query = select(VenueStaffRelation).where(VenueStaffRelation.venue_id == venue.id)
+        staff_result = await db.execute(staff_query)
+        venue_staff = staff_result.scalars().all()
+        
+        for vs in venue_staff:
+            user_query = select(User).where(User.id == vs.staff_id)
+            user_result = await db.execute(user_query)
+            user = user_result.scalar_one_or_none()
+            if user:
+                staff_list.append({
+                    "id": user.id,
+                    "name": user.nickname or user.username,
+                    "phone": user.phone
+                })
+    except Exception as e:
+        print(f"Error fetching staff for venue {venue.id}: {e}")
+    
     return {
         "id": venue.id,
         "name": venue.name,
@@ -681,7 +700,7 @@ async def get_venue_detail(
         "phone": venue.phone,
         "description": venue.description,
         "capacity": venue.capacity,
-        "staff_list": []
+        "staff_list": staff_list
     }
 
 

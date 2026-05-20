@@ -50,8 +50,10 @@ Page({
       const serviceData = await serviceApi.getServices();
       console.log('服务页面数据:', serviceData);
 
+      const frequentlyUsed = (serviceData.frequently_used || []).filter(item => item.id !== 'my_orders');
+
       this.setData({
-        frequentlyUsed: serviceData.frequently_used || [],
+        frequentlyUsed: frequentlyUsed,
         feedbackStats: serviceData.feedback_stats || {},
         loading: false
       });
@@ -67,8 +69,7 @@ Page({
       frequently_used: [
         { id: 'my_feedbacks', name: '随手拍', count: 5 },
         { id: 'my_reservations', name: '我的预约', count: 0 },
-        { id: 'my_problem_feedbacks', name: '物业维修', count: 0 },
-        { id: 'my_orders', name: '我的订单', count: 0 }
+        { id: 'my_problem_feedbacks', name: '物业维修', count: 0 }
       ],
       feedback_stats: {
         total: 5,
@@ -90,8 +91,7 @@ Page({
     const serviceMap = {
       'my_feedbacks': '/pages/query/query',
       'my_reservations': '/pages/my-reservations/my-reservations',
-      'my_problem_feedbacks': '/pages/feedback-list/feedback-list',
-      'my_orders': '/pages/my-orders/my-orders'
+      'my_problem_feedbacks': '/pages/feedback-list/feedback-list'
     };
 
     const url = serviceMap[serviceId];

@@ -16,6 +16,18 @@ const typeMap = {
   'other': { text: '其他问题', icon: '📋' }
 };
 
+// 入口信息映射
+const entranceMap = {
+  'east_gate': '东门',
+  'west_gate': '西门',
+  'south_gate': '南门',
+  'north_gate': '北门',
+  'unit_1': '1单元门',
+  'unit_2': '2单元门',
+  'unit_3': '3单元门',
+  'other_entrance': '其他入口'
+};
+
 // 状态映射
 const statusMap = {
   'pending': { text: '待处理', color: '#999' },
@@ -162,6 +174,10 @@ Page({
         };
       }) || [];
       
+      const contactInfo = feedback.contact_phone || feedback.phone || feedback.contact_info || '';
+      const entranceInfo = feedback.entrance_info || feedback.entrance || '';
+      const entranceText = feedback.entrance_name || entranceMap[entranceInfo] || entranceInfo || '';
+      
       const formattedFeedback = {
         id: feedback.id,
         feedbackNo: feedback.feedback_no,
@@ -170,7 +186,7 @@ Page({
         typeIcon: typeInfo.icon,
         title: feedback.title,
         description: feedback.description,
-        contactInfo: feedback.contact_phone,
+        contactInfo: contactInfo,
         status: feedback.status,
         statusText: statusInfo.text,
         statusColor: statusInfo.color,
@@ -186,8 +202,8 @@ Page({
         floor: feedback.floor,
         householdNumber: feedback.household_number,
         roomNumber: feedback.room_number,
-        entranceInfo: feedback.entrance_info,
-        entranceText: feedback.entrance_name || feedback.entrance_info || '',
+        entranceInfo: entranceInfo,
+        entranceText: entranceText,
         assigneeId: feedback.assignee_id,
         assignedAt: formatTime(feedback.assigned_at),
         solution: feedback.solution,

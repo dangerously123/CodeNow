@@ -115,8 +115,12 @@ class FeedbackService:
                 file_url = media_data.file_url
                 
                 if file_url and file_url.startswith('wxfile://'):
-                    logging.warning(f"[FeedbackService] 检测到微信临时文件路径: {file_url}，将被替换为空")
-                    file_url = None
+                    logging.warning(f"[FeedbackService] 检测到微信临时文件路径: {file_url}，将跳过保存")
+                    continue
+                
+                if not file_url:
+                    logging.warning(f"[FeedbackService] 媒体文件URL为空，跳过保存")
+                    continue
                 
                 media = FeedbackMedia(
                     feedback_id=feedback.id,

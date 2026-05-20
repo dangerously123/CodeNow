@@ -44,12 +44,17 @@ Page({
       const res = await managerApi.getDashboard();
       
       // 处理分类统计数据，计算百分比
-      const categoryStats = (res.category_stats || []).map(item => {
+      const categoryStatsRaw = res.category_stats || [];
+      const totalCount = categoryStatsRaw.reduce((sum, item) => sum + (item.count || 0), 0);
+      
+      const categoryStats = categoryStatsRaw.map(item => {
         const category = item.type_display || item.category || 'other';
+        const count = item.count || 0;
+        const percentage = totalCount > 0 ? Math.round((count / totalCount) * 100) : 0;
         return {
           category: category,
-          count: item.count,
-          percentage: 0,
+          count: count,
+          percentage: percentage,
           icon: this.getCategoryIcon(category),
           label: this.getCategoryLabel(category),
           class: this.getCategoryClass(category)

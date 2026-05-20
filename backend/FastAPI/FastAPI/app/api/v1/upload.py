@@ -341,18 +341,24 @@ async def upload_voice(
     上传语音
     """
     try:
-        if not file.content_type.startswith("audio/"):
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail={
-                    "code": 400,
-                    "message": "只支持音频文件"
-                }
-            )
+        print(f"[DEBUG] 音频上传 - 文件名: {file.filename}, Content-Type: {file.content_type}")
+        
+        allowed_audio_types = ["audio/", "application/octet-stream", "video/mp4", "video/quicktime"]
+        is_audio = any(file.content_type.startswith(t) for t in allowed_audio_types if t.endswith("/"))
+        is_octet_stream = file.content_type == "application/octet-stream"
+        
+        audio_extensions = [".mp3", ".wav", ".aac", ".m4a", ".ogg", ".amr", ".wma"]
+        file_ext = os.path.splitext(file.filename)[1].lower() if file.filename else ""
+        is_audio_by_ext = file_ext in audio_extensions
+        
+        if not (is_audio or is_octet_stream or is_audio_by_ext):
+            print(f"[WARNING] 未识别的音频类型: {file.content_type}, 文件扩展名: {file_ext}")
         
         filename = await save_uploaded_file(file, VOICE_DIR)
         base_url = get_base_url(request)
         file_url = f"{base_url}/uploads/voices/{filename}"
+        
+        print(f"[DEBUG] 音频上传成功: {file_url}")
         
         return {
             "success": True,
@@ -364,6 +370,7 @@ async def upload_voice(
             "message": "上传成功"
         }
     except Exception as e:
+        print(f"[ERROR] 音频上传失败: {str(e)}")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail={
@@ -551,14 +558,16 @@ async def upload_feedback_audio(
     供微信小程序使用，确保音频文件正确上传到服务器
     """
     try:
-        if not file.content_type.startswith("audio/"):
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail={
-                    "code": 400,
-                    "message": "只支持音频文件"
-                }
-            )
+        print(f"[DEBUG] 反馈音频上传 - 文件名: {file.filename}, Content-Type: {file.content_type}")
+        
+        audio_extensions = [".mp3", ".wav", ".aac", ".m4a", ".ogg", ".amr", ".wma"]
+        file_ext = os.path.splitext(file.filename)[1].lower() if file.filename else ""
+        is_audio_by_ext = file_ext in audio_extensions
+        is_audio_by_type = file.content_type and file.content_type.startswith("audio/")
+        is_octet_stream = file.content_type == "application/octet-stream"
+        
+        if not (is_audio_by_type or is_octet_stream or is_audio_by_ext):
+            print(f"[WARNING] 未识别的音频类型: {file.content_type}, 文件扩展名: {file_ext}")
         
         filename = await save_uploaded_file(file, VOICE_DIR)
         base_url = get_base_url(request)

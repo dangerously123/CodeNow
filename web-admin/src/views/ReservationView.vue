@@ -25,6 +25,7 @@
             <el-option label="全部" value="" />
             <el-option label="待确认" value="pending" />
             <el-option label="已确认" value="confirmed" />
+            <el-option label="已完成" value="completed" />
             <el-option label="已取消" value="cancelled" />
           </el-select>
         </el-form-item>
@@ -72,7 +73,7 @@
             {{ formatDateTime(scope.row.created_at) }}
           </template>
         </el-table-column>
-        <el-table-column label="操作" width="150">
+        <el-table-column label="操作" width="200">
           <template #default="scope">
             <el-button
               size="small"
@@ -89,6 +90,14 @@
               v-if="scope.row.status === 'pending'"
             >
               取消
+            </el-button>
+            <el-button
+              size="small"
+              type="success"
+              @click="updateStatus(scope.row, 'completed')"
+              v-if="scope.row.status === 'confirmed'"
+            >
+              完成
             </el-button>
           </template>
         </el-table-column>

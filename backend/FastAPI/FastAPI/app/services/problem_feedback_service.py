@@ -64,9 +64,19 @@ class ProblemFeedbackService:
         # 添加媒体文件
         if feedback_data.media_files:
             for media_data in feedback_data.media_files:
+                file_url = media_data.file_url
+                
+                if file_url and file_url.startswith('wxfile://'):
+                    logging.warning(f"[ProblemFeedbackService] 检测到微信临时文件路径: {file_url}，将跳过保存")
+                    continue
+                
+                if not file_url:
+                    logging.warning(f"[ProblemFeedbackService] 媒体文件URL为空，跳过保存")
+                    continue
+                
                 media = ProblemFeedbackMedia(
                     media_type=media_data.media_type,
-                    file_url=media_data.file_url,
+                    file_url=file_url,
                     thumbnail_url=media_data.thumbnail_url,
                     file_size=media_data.file_size,
                     duration=media_data.duration

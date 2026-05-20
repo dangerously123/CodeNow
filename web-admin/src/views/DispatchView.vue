@@ -1412,6 +1412,8 @@ onUnmounted(() => {
   display: flex;
   flex-direction: column;
   align-items: center;
+  position: relative;
+  z-index: 1;
 }
 
 .attachment-image {
@@ -1447,11 +1449,17 @@ onUnmounted(() => {
   padding: 8px;
   background: #f0f0f0;
   border-radius: 4px;
+  position: relative;
+  z-index: 1;
 }
 
 .audio-thumb {
   width: 100%;
   min-height: 30px;
+  cursor: pointer;
+  z-index: 2;
+  position: relative;
+  pointer-events: auto;
 }
 
 .audio-error {

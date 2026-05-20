@@ -119,87 +119,146 @@
     <el-dialog
       v-model="detailDialogVisible"
       title="工单详情"
-      width="600px"
+      width="900px"
       destroy-on-close
       :close-on-click-modal="false"
       class="detail-dialog"
     >
       <div v-loading="loadingDetail" class="dialog-content">
-        <div class="detail-section">
-          <div class="info-grid">
-            <div class="info-item">
-              <label>工单编号</label>
-              <span>{{ detailData.feedback_no || detailData.id || '-' }}</span>
+        <div class="dialog-content-row">
+          <div class="dialog-left">
+            <div class="detail-section">
+              <div class="info-grid">
+                <div class="info-item">
+                  <label>工单编号</label>
+                  <span>{{ detailData.feedback_no || detailData.id || '-' }}</span>
+                </div>
+                <div class="info-item">
+                  <label>状态</label>
+                  <span>{{ getStatusText(detailData.status) || '-' }}</span>
+                </div>
+                <div class="info-item">
+                  <label>工单标题</label>
+                  <span>{{ detailData.title || '-' }}</span>
+                </div>
+                <div class="info-item">
+                  <label>报修类型</label>
+                  <span>{{ getTypeText(detailData.type) || '-' }}</span>
+                </div>
+                <div class="info-item">
+                  <label>创建时间</label>
+                  <span>{{ formatDateTime(detailData.created_at) || '-' }}</span>
+                </div>
+              </div>
             </div>
-            <div class="info-item">
-              <label>状态</label>
-              <span>{{ getStatusText(detailData.status) || '-' }}</span>
-            </div>
-            <div class="info-item">
-              <label>工单标题</label>
-              <span>{{ detailData.title || '-' }}</span>
-            </div>
-            <div class="info-item">
-              <label>报修类型</label>
-              <span>{{ getTypeText(detailData.type) || '-' }}</span>
-            </div>
-            <div class="info-item">
-              <label>创建时间</label>
-              <span>{{ formatDateTime(detailData.created_at) || '-' }}</span>
+
+            <div class="detail-section">
+              <h4 class="section-title">报修信息</h4>
+              <div class="info-grid">
+                <div class="info-item">
+                  <label>房号信息</label>
+                  <span>{{ detailData.room_number || detailData.house_number || detailData.room || (detailData.building && detailData.unit && detailData.room ? `${detailData.building}-${detailData.unit}-${detailData.room}` : '-') }}</span>
+                </div>
+                <div class="info-item">
+                  <label>联系电话</label>
+                  <span>{{ detailData.contact_phone || detailData.phone || detailData.contact?.contact_phone || '-' }}</span>
+                </div>
+                <div class="info-item">
+                  <label>预约时间</label>
+                  <span>{{ formatDateTime(detailData.appointment_time) || formatDateTime(detailData.repair_time) || '-' }}</span>
+                </div>
+                <div class="info-item">
+                  <label>入口信息</label>
+                  <span>{{ getEntranceText(detailData.entrance_info || detailData.entrance) || '-' }}</span>
+                </div>
+              </div>
             </div>
           </div>
-        </div>
 
-        <div class="detail-section">
-          <h4 class="section-title">报修信息</h4>
-          <div class="info-grid">
-            <div class="info-item">
-              <label>房号信息</label>
-              <span>{{ detailData.room_number || detailData.house_number || detailData.room || (detailData.building && detailData.unit && detailData.room ? `${detailData.building}-${detailData.unit}-${detailData.room}` : '-') }}</span>
+          <div class="dialog-right">
+            <div class="detail-section">
+              <h4 class="section-title">问题描述</h4>
+              <div class="description-content">
+                {{ detailData.description || detailData.problem_description || '-' }}
+              </div>
             </div>
-            <div class="info-item">
-              <label>联系电话</label>
-              <span>{{ detailData.contact_phone || detailData.phone || '-' }}</span>
-            </div>
-            <div class="info-item">
-              <label>预约时间</label>
-              <span>{{ formatDateTime(detailData.appointment_time) || formatDateTime(detailData.repair_time) || '-' }}</span>
-            </div>
-            <div class="info-item">
-              <label>入口信息</label>
-              <span>{{ detailData.entrance_info || detailData.entrance || '-' }}</span>
-            </div>
-            <div class="info-item">
-              <label>详细位置</label>
-              <span>{{ detailData.location_display || detailData.location || detailData.building || '-' }}</span>
-            </div>
-          </div>
-        </div>
 
-        <div class="detail-section">
-          <h4 class="section-title">问题描述</h4>
-          <div class="description-content">
-            {{ detailData.description || detailData.problem_description || '-' }}
-          </div>
-        </div>
-
-        <div class="detail-section" v-if="getImages(detailData).length > 0">
-          <h4 class="section-title">上传图片</h4>
-          <div class="image-preview-list">
-            <img 
-              v-for="(img, index) in getImages(detailData)" 
-              :key="index" 
-              :src="img" 
-              :alt="`图片${index + 1}`"
-              class="preview-image"
-              @click="previewImage(img)"
-            />
+            <div class="detail-section" v-if="getMediaFiles(detailData).length > 0">
+              <h4 class="section-title">上传媒体</h4>
+              <div class="media-preview-list">
+                <div 
+                  v-for="(media, index) in getMediaFiles(detailData)" 
+                  :key="index"
+                  class="media-item"
+                >
+                  <img 
+                    v-if="media.type === 'image'" 
+                    :src="media.url" 
+                    :alt="`图片${index + 1}`"
+                    class="preview-image"
+                    @click="previewImage(media.url)"
+                  />
+                  <div v-else-if="media.type === 'video'" class="video-preview">
+                    <img 
+                      :src="media.thumbnail || '/static/images/video-placeholder.png'" 
+                      class="video-thumbnail"
+                      @click="playVideo(media.url, media.thumbnail)"
+                    />
+                    <div class="play-overlay" @click="playVideo(media.url, media.thumbnail)">
+                      <span class="play-icon">▶</span>
+                    </div>
+                    <span v-if="media.duration" class="video-duration">{{ formatDuration(media.duration) }}</span>
+                  </div>
+                  <div v-else-if="media.type === 'voice'" class="audio-preview">
+                    <audio 
+                      :src="media.url" 
+                      controls 
+                      class="audio-player"
+                      preload="metadata"
+                    />
+                    <span v-if="media.duration" class="audio-duration">{{ formatDuration(media.duration) }}</span>
+                  </div>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       </div>
       <template #footer>
         <span class="dialog-footer">
           <el-button @click="detailDialogVisible = false" class="detail-btn">关闭</el-button>
+        </span>
+      </template>
+    </el-dialog>
+
+    <!-- 媒体预览弹窗 -->
+    <el-dialog
+      v-model="mediaPreviewVisible"
+      title=""
+      width="800px"
+      :show-header="false"
+      :close-on-click-modal="true"
+      class="media-preview-dialog"
+    >
+      <div class="media-preview-content">
+        <img 
+          v-if="previewMedia.type === 'image'" 
+          :src="previewMedia.url" 
+          class="preview-full-image"
+          @click="mediaPreviewVisible = false"
+        />
+        <video 
+          v-else-if="previewMedia.type === 'video'"
+          :src="previewMedia.url"
+          class="preview-full-video"
+          :poster="previewMedia.thumbnail"
+          controls
+          autoplay
+        ></video>
+      </div>
+      <template #footer>
+        <span class="dialog-footer">
+          <el-button @click="mediaPreviewVisible = false" class="detail-btn">关闭</el-button>
         </span>
       </template>
     </el-dialog>
@@ -295,6 +354,21 @@ const getTypeText = (type) => {
   return typeMap[type] || type;
 };
 
+// 入口信息中文映射
+const getEntranceText = (entrance) => {
+  const entranceMap = {
+    'east_gate': '东门',
+    'west_gate': '西门',
+    'south_gate': '南门',
+    'north_gate': '北门',
+    'unit_1': '1单元门',
+    'unit_2': '2单元门',
+    'unit_3': '3单元门',
+    'other_entrance': '其他入口'
+  };
+  return entranceMap[entrance] || entrance;
+};
+
 // 格式化日期时间（处理时区，转换为北京时间）
 const formatDateTime = (timeString) => {
   if (!timeString) return '';
@@ -331,6 +405,14 @@ const loading = ref(false);
 const detailDialogVisible = ref(false);
 const loadingDetail = ref(false);
 const detailData = ref({});
+
+// 媒体预览弹窗数据
+const mediaPreviewVisible = ref(false);
+const previewMedia = ref({
+  type: 'image',
+  url: '',
+  thumbnail: ''
+});
 
 // 过滤条件
 const filterForm = ref({
@@ -429,96 +511,114 @@ const viewDetail = async (feedback) => {
   }
 };
 
-// 获取图片列表（兼容多种数据格式）
-const getImages = (data) => {
+// 获取媒体文件列表（兼容多种数据格式）
+const getMediaFiles = (data) => {
   if (!data) return [];
   
-  // 优先从 media_files 获取（后端返回的标准格式）
   if (data.media_files && Array.isArray(data.media_files)) {
-    console.log('处理media_files:', data.media_files);
-    const images = data.media_files
+    return data.media_files
       .filter(item => item && item.file_url && item.file_url.trim())
       .map(item => {
         let fileUrl = item.file_url.trim();
-        console.log('原始fileUrl:', fileUrl);
-        // 如果URL包含localhost:8000，提取相对路径（用于开发环境代理）
+        let thumbnailUrl = item.thumbnail_url ? item.thumbnail_url.trim() : null;
+        
         if (fileUrl.includes('localhost:8000')) {
-          console.log('包含localhost:8000');
           const match = fileUrl.match(/http:\/\/localhost:8000(\/.*)/);
-          if (match) {
-            return match[1];
-          }
+          if (match) fileUrl = match[1];
         }
-        // 如果URL包含完整域名，提取相对路径
         if (fileUrl.startsWith('http://') || fileUrl.startsWith('https://')) {
-          console.log('是完整URL');
           const urlObj = new URL(fileUrl);
-          const pathname = urlObj.pathname;
-          // 如果是临时域名(tmp)或本地域名，提取文件名并添加/uploads前缀
-          if (urlObj.hostname === 'tmp' || urlObj.hostname === 'localhost') {
-            const filename = pathname.split('/').pop();
-            if (filename) {
-              console.log('是临时域名，添加/uploads前缀');
-              return `/uploads/${filename}`;
-            }
-          }
-          return pathname;
+          fileUrl = urlObj.pathname;
         }
-        // 如果URL是相对路径且不以/uploads开头，添加/uploads前缀
-        if (fileUrl) {
-          if (fileUrl.startsWith('/uploads')) {
-            console.log('已包含/uploads前缀');
-            return fileUrl;
-          } else if (fileUrl.startsWith('/')) {
-            console.log('以/开头，添加/uploads前缀');
-            return `/uploads${fileUrl}`;
-          } else {
-            console.log('不以/开头，添加/uploads/前缀');
-            return `/uploads/${fileUrl}`;
+        if (fileUrl && !fileUrl.startsWith('/uploads')) {
+          fileUrl = fileUrl.startsWith('/') ? `/uploads${fileUrl}` : `/uploads/${fileUrl}`;
+        }
+        
+        if (thumbnailUrl) {
+          if (thumbnailUrl.includes('localhost:8000')) {
+            const match = thumbnailUrl.match(/http:\/\/localhost:8000(\/.*)/);
+            if (match) thumbnailUrl = match[1];
+          }
+          if (thumbnailUrl.startsWith('http://') || thumbnailUrl.startsWith('https://')) {
+            const urlObj = new URL(thumbnailUrl);
+            thumbnailUrl = urlObj.pathname;
+          }
+          if (thumbnailUrl && !thumbnailUrl.startsWith('/uploads')) {
+            thumbnailUrl = thumbnailUrl.startsWith('/') ? `/uploads${thumbnailUrl}` : `/uploads/${thumbnailUrl}`;
           }
         }
-        return '';
+        
+        const mediaType = item.media_type || (item.type === 'video' ? 'video' : (item.type === 'voice' ? 'voice' : 'image'));
+        
+        return {
+          type: mediaType,
+          url: fileUrl,
+          thumbnail: thumbnailUrl,
+          duration: item.duration
+        };
       }).filter(Boolean);
-    
-    // 调试：打印实际的图片URL
-    console.log('最终图片URL列表:', images);
-    return images;
   }
   
-  // 兼容 images 字段（前端旧格式）
   if (data.images && Array.isArray(data.images)) {
     return data.images.filter(img => {
       if (!img) return false;
-      // 过滤掉无效的占位符
       return !img.startsWith('data:image') && !img.startsWith('blob:') && img.trim();
     }).map(img => {
       let trimmedImg = img.trim();
       if (trimmedImg.includes('localhost:8000')) {
         const match = trimmedImg.match(/http:\/\/localhost:8000(\/.*)/);
-        if (match) {
-          return match[1];
-        }
+        if (match) trimmedImg = match[1];
       }
       if (trimmedImg.startsWith('http://') || trimmedImg.startsWith('https://')) {
         const urlObj = new URL(trimmedImg);
-        return urlObj.pathname;
+        trimmedImg = urlObj.pathname;
       }
-      return trimmedImg.startsWith('/') ? trimmedImg : `/${trimmedImg}`;
+      return {
+        type: 'image',
+        url: trimmedImg.startsWith('/') ? trimmedImg : `/${trimmedImg}`,
+        thumbnail: null,
+        duration: null
+      };
     });
   }
   
   return [];
 };
 
-// 预览图片
+// 获取图片列表（兼容旧代码）
+const getImages = (data) => {
+  return getMediaFiles(data)
+    .filter(media => media.type === 'image')
+    .map(media => media.url);
+};
+
+// 格式化视频时长
+const formatDuration = (duration) => {
+  if (!duration) return '';
+  const seconds = Math.floor(duration / 1000);
+  const mins = Math.floor(seconds / 60);
+  const secs = seconds % 60;
+  return `${mins}:${secs.toString().padStart(2, '0')}`;
+};
+
+// 播放视频（弹窗方式）
+const playVideo = (videoUrl, thumbnail) => {
+  previewMedia.value = {
+    type: 'video',
+    url: videoUrl,
+    thumbnail: thumbnail
+  };
+  mediaPreviewVisible.value = true;
+};
+
+// 预览图片（弹窗方式）
 const previewImage = (imgUrl) => {
-  if (imgUrl) {
-    const img = new Image();
-    img.src = imgUrl;
-    const previewWindow = window.open('', '_blank');
-    previewWindow.document.write(`<html><body style="margin:0;display:flex;justify-content:center;align-items:center;height:100vh;background:#000;"><img src="${imgUrl}" style="max-width:90%;max-height:90%;"/></body></html>`);
-    previewWindow.document.close();
-  }
+  previewMedia.value = {
+    type: 'image',
+    url: imgUrl,
+    thumbnail: ''
+  };
+  mediaPreviewVisible.value = true;
 };
 
 // 生成处理流程时间线
@@ -659,6 +759,27 @@ onMounted(() => {
   background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
   border-bottom: none;
   padding: 20px;
+}
+
+.detail-dialog .dialog-content {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.detail-dialog .dialog-content-row {
+  display: flex;
+  gap: 24px;
+}
+
+.detail-dialog .dialog-left {
+  flex: 1;
+  min-width: 380px;
+}
+
+.detail-dialog .dialog-right {
+  flex: 1;
+  min-width: 380px;
 }
 
 .detail-dialog :deep(.el-dialog__title) {
@@ -807,11 +928,15 @@ onMounted(() => {
   font-size: 15px;
 }
 
-.detail-dialog .image-preview-list {
+.detail-dialog .media-preview-list {
   display: flex;
   flex-wrap: wrap;
   gap: 12px;
   margin-top: 12px;
+}
+
+.detail-dialog .media-item {
+  position: relative;
 }
 
 .detail-dialog .preview-image {
@@ -828,5 +953,114 @@ onMounted(() => {
   border-color: #667eea;
   transform: scale(1.05);
   box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+}
+
+.detail-dialog .video-preview {
+  position: relative;
+  width: 120px;
+  height: 120px;
+  border-radius: 8px;
+  overflow: hidden;
+  border: 2px solid #e2e8f0;
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.detail-dialog .video-preview:hover {
+  border-color: #667eea;
+  transform: scale(1.05);
+  box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+}
+
+.detail-dialog .video-thumbnail {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.detail-dialog .play-overlay {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 40px;
+  height: 40px;
+  background: rgba(0, 0, 0, 0.6);
+  border-radius: 50%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.detail-dialog .play-icon {
+  color: white;
+  font-size: 20px;
+  margin-left: 4px;
+}
+
+.detail-dialog .video-duration {
+  position: absolute;
+  bottom: 4px;
+  right: 4px;
+  background: rgba(0, 0, 0, 0.7);
+  color: white;
+  font-size: 11px;
+  padding: 2px 6px;
+  border-radius: 4px;
+}
+
+.detail-dialog .audio-preview {
+  width: 180px;
+  padding: 12px;
+  background: #f8fafc;
+  border-radius: 8px;
+  border: 2px solid #e2e8f0;
+}
+
+.detail-dialog .audio-player {
+  width: 100%;
+  min-height: 40px;
+}
+
+.detail-dialog .audio-duration {
+  display: block;
+  text-align: center;
+  font-size: 12px;
+  color: #94a3b8;
+  margin-top: 6px;
+}
+
+/* 媒体预览弹窗样式 */
+.media-preview-dialog {
+  max-width: 90vw;
+}
+
+.media-preview-dialog :deep(.el-dialog__body) {
+  padding: 0;
+  background: #000;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.media-preview-dialog .media-preview-content {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  max-width: 100%;
+  max-height: 70vh;
+}
+
+.media-preview-dialog .preview-full-image {
+  max-width: 100%;
+  max-height: 70vh;
+  object-fit: contain;
+  cursor: pointer;
+}
+
+.media-preview-dialog .preview-full-video {
+  max-width: 100%;
+  max-height: 70vh;
+  object-fit: contain;
 }
 </style>

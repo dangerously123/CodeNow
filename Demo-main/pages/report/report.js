@@ -261,26 +261,59 @@ Page({
       console.log('录音开始');
     });
     
-    recorderManager.onStop((res) => {
+    recorderManager.onStop(async (res) => {
       const tempFilePath = res.tempFilePath;
-      const voiceFile = {
-        url: tempFilePath,
-        type: 'voice',
-        duration: res.duration,
-        isNew: true
-      };
       
-      this.setData({
-        uploadedFiles: [...this.data.uploadedFiles, voiceFile],
-        recordingFile: voiceFile,
-        isRecording: false
-      });
+      wx.showLoading({ title: '上传音频中...' });
       
-      wx.showToast({
-        title: '录音成功',
-        icon: 'success',
-        duration: 1500
-      });
+      try {
+        const result = await feedbackApi.uploadFile(tempFilePath, 'voice', 'record');
+        console.log('音频上传结果:', result);
+        
+        let fileUrl = null;
+        if (result && typeof result === 'object') {
+          if (result.url) {
+            fileUrl = result.url;
+          } else if (result.file_url) {
+            fileUrl = result.file_url;
+          } else if (result.data && result.data.url) {
+            fileUrl = result.data.url;
+          }
+        }
+        
+        if (!fileUrl || !fileUrl.startsWith('http')) {
+          throw new Error('上传失败：未获取到有效的文件URL');
+        }
+        
+        const voiceFile = {
+          url: fileUrl,
+          type: 'voice',
+          duration: res.duration,
+          isNew: true
+        };
+        
+        this.setData({
+          uploadedFiles: [...this.data.uploadedFiles, voiceFile],
+          recordingFile: voiceFile,
+          isRecording: false
+        });
+        
+        wx.hideLoading();
+        wx.showToast({
+          title: '录音成功',
+          icon: 'success',
+          duration: 1500
+        });
+      } catch (error) {
+        console.error('音频上传失败:', error);
+        wx.hideLoading();
+        wx.showToast({
+          title: '音频上传失败，请重试',
+          icon: 'none',
+          duration: 2000
+        });
+        this.setData({ isRecording: false });
+      }
     });
     
     recorderManager.onError((err) => {

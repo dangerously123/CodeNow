@@ -556,6 +556,11 @@ export const api = {
     deleteVenueType: (typeCode) => request(`/venue-types/${typeCode}`, {
       method: 'DELETE'
     }),
+    getVenueStaff: () => request('/venue-staff'),
+    assignVenueStaff: (venueId, staffIds) => request(`/venue/${venueId}/staff`, {
+      method: 'POST',
+      body: JSON.stringify({ staff_ids: staffIds })
+    }),
   },
   
   foodSafety: {

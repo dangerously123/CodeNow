@@ -17,7 +17,6 @@
         />
         <el-button type="primary" @click="loadReports" :loading="loading">搜索</el-button>
         <el-button type="success" @click="openReportModal()">添加检测报告</el-button>
-        <el-button type="info" @click="openImportModal('report')">导入Excel</el-button>
       </div>
       
       <div v-if="reportList.length === 0" class="empty-state">
@@ -61,7 +60,6 @@
         />
         <el-button type="primary" @click="loadSamples" :loading="loading">搜索</el-button>
         <el-button type="success" @click="openSampleModal()">添加留样记录</el-button>
-        <el-button type="info" @click="openImportModal('sample')">导入Excel</el-button>
       </div>
       
       <div v-if="sampleList.length === 0" class="empty-state">
@@ -105,7 +103,6 @@
         />
         <el-button type="primary" @click="loadTraces" :loading="loading">搜索</el-button>
         <el-button type="success" @click="openTraceModal()">添加食材溯源</el-button>
-        <el-button type="info" @click="openImportModal('trace')">导入Excel</el-button>
       </div>
       
       <div v-if="traceList.length === 0" class="empty-state">
