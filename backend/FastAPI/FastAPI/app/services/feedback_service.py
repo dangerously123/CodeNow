@@ -245,6 +245,14 @@ class FeedbackService:
                 status=status_data.status.value
             )
         
+        # 工单完成时，删除相关通知（避免通知中心消息堆积）
+        if status_data.status == FeedbackStatus.completed:
+            await notification_service.delete_notifications_by_business(
+                db=db,
+                business_type="feedback",
+                business_id=feedback.id
+            )
+        
         return feedback
     
     @staticmethod
@@ -348,7 +356,7 @@ class FeedbackService:
                 "status": "processing",
                 "title": "维修中",
                 "description": "维修人员正在处理",
-                "timestamp": feedback.updated_at if feedback.status == FeedbackStatus.processing else None,
+                "timestamp": feedback.updated_at if feedback.status >= FeedbackStatus.processing else None,
                 "is_current": feedback.status == FeedbackStatus.processing,
                 "is_completed": feedback.status in [
                     FeedbackStatus.pending_review, FeedbackStatus.completed, FeedbackStatus.rejected, FeedbackStatus.rework
@@ -358,7 +366,7 @@ class FeedbackService:
                 "status": "pending_review",
                 "title": "待验收/待评价",
                 "description": "维修完成，请确认验收",
-                "timestamp": feedback.completed_at if feedback.status == FeedbackStatus.pending_review else None,
+                "timestamp": feedback.completed_at if feedback.status >= FeedbackStatus.pending_review else None,
                 "is_current": feedback.status == FeedbackStatus.pending_review,
                 "is_completed": feedback.status in [FeedbackStatus.completed, FeedbackStatus.rework]
             },
@@ -366,7 +374,7 @@ class FeedbackService:
                 "status": "completed",
                 "title": "已完成",
                 "description": "工单已处理完成",
-                "timestamp": feedback.completed_at if feedback.status == FeedbackStatus.completed else None,
+                "timestamp": feedback.completed_at if feedback.status >= FeedbackStatus.completed else None,
                 "is_current": feedback.status == FeedbackStatus.completed,
                 "is_completed": feedback.status == FeedbackStatus.completed
             }

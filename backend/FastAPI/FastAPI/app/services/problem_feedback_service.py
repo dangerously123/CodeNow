@@ -656,7 +656,7 @@ class ProblemFeedbackService:
             "status": "resolved",
             "title": "已解决",
             "description": "问题已解决",
-            "timestamp": feedback.get("completed_at") if feedback.get("status") == ProblemFeedbackStatus.resolved else None,
+            "timestamp": feedback.get("completed_at") if feedback.get("status") in [ProblemFeedbackStatus.resolved, ProblemFeedbackStatus.closed] else None,
             "is_current": feedback.get("status") == ProblemFeedbackStatus.resolved,
             "is_completed": feedback.get("status") == ProblemFeedbackStatus.closed
         })

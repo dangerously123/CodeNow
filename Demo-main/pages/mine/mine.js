@@ -53,6 +53,21 @@ Page({
     }
   },
 
+  // 角色映射
+  getRoleText(role) {
+    const roleMap = {
+      'resident': '普通用户',
+      'staff': '工作人员',
+      'staff_maintenance': '维修人员',
+      'staff_restaurant': '餐厅工作人员',
+      'staff_venue': '场馆工作人员',
+      'manager': '管理员',
+      'admin': '系统管理员',
+      'worker': '维修人员'
+    };
+    return roleMap[role] || (role || '未设置');
+  },
+
   // 加载用户信息
   async loadUserInfo() {
     console.log('=== 开始加载用户信息 ===');
@@ -102,6 +117,7 @@ Page({
       this.setData({
         userInfo,
         loginType,
+        roleText: this.getRoleText(userInfo.role),
         loading: false
       });
       console.log('页面数据已更新');
@@ -131,7 +147,8 @@ Page({
 
       this.setData({
         userInfo: localUserInfo,
-        loginType
+        loginType,
+        roleText: this.getRoleText(localUserInfo.role)
       });
       console.log('使用本地存储的用户信息');
     }

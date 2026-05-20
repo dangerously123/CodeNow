@@ -72,9 +72,9 @@ class ProblemFeedback(Base):
     updated_at = Column(DateTime(timezone=True), onupdate=func.now(), comment="更新时间")
     
     # 关联媒体文件
-    media_files = relationship("ProblemFeedbackMedia", back_populates="feedback", cascade="all, delete-orphan", lazy="selectin")
+    media_files = relationship("app.models.problem_feedback.ProblemFeedbackMedia", back_populates="feedback", cascade="all, delete-orphan", lazy="selectin")
     # 关联评论
-    comments = relationship("ProblemFeedbackComment", back_populates="feedback", cascade="all, delete-orphan", lazy="selectin")
+    comments = relationship("app.models.problem_feedback.ProblemFeedbackComment", back_populates="feedback", cascade="all, delete-orphan", lazy="selectin")
     
     def __repr__(self):
         return f"<ProblemFeedback(id={self.id}, feedback_no={self.feedback_no}, status={self.status})>"
@@ -85,7 +85,7 @@ class ProblemFeedbackMedia(Base):
     
     id = Column(Integer, primary_key=True, index=True)
     feedback_id = Column(Integer, ForeignKey("problem_feedbacks.id"), nullable=False, comment="关联反馈ID")
-    feedback = relationship("ProblemFeedback", back_populates="media_files")
+    feedback = relationship("app.models.problem_feedback.ProblemFeedback", back_populates="media_files")
     
     media_type = Column(String(20), nullable=False, comment="媒体类型: image/video")
     file_url = Column(String(500), nullable=False, comment="文件URL")
@@ -104,7 +104,7 @@ class ProblemFeedbackComment(Base):
     
     id = Column(Integer, primary_key=True, index=True)
     feedback_id = Column(Integer, ForeignKey("problem_feedbacks.id"), nullable=False, comment="关联反馈ID")
-    feedback = relationship("ProblemFeedback", back_populates="comments")
+    feedback = relationship("app.models.problem_feedback.ProblemFeedback", back_populates="comments")
     
     user_id = Column(Integer, ForeignKey("users.id"), nullable=False, comment="评论用户ID")
     user = relationship("User", lazy="selectin")

@@ -13,7 +13,7 @@ from datetime import datetime, timedelta
 from app.db.database import get_db
 from app.api.deps import get_current_active_user
 from app.models.user import User, UserRole
-from app.models.feedback import Feedback, FeedbackStatus, FeedbackType
+from app.models.feedback import Feedback, FeedbackStatus, FeedbackType, FeedbackMedia
 from app.schemas.feedback import FeedbackListResponse, FeedbackResponse, FeedbackStatusUpdate
 from app.services.feedback_service import feedback_service
 
@@ -280,7 +280,7 @@ async def complete_order(
     完成工单
     - 将工单状态从 processing 改为 pending_review
     - 填写解决方案
-    - 上传完成照片
+    - 上传完成照片/附件
     """
     # 暂时移除权限检查，允许无认证访问
     
@@ -306,6 +306,24 @@ async def complete_order(
     feedback.status = FeedbackStatus.pending_review
     feedback.solution = solution
     feedback.completed_at = datetime.now()
+    
+    # 保存维修人员上传的媒体文件
+    if media_urls and isinstance(media_urls, list):
+        for file_url in media_urls:
+            if file_url and not file_url.startswith('wxfile://'):
+                # 判断文件类型
+                media_type = 'image'
+                if file_url.lower().endswith(('.mp4', '.mov', '.avi', '.mkv')):
+                    media_type = 'video'
+                elif file_url.lower().endswith(('.mp3', '.wav', '.aac', '.amr')):
+                    media_type = 'voice'
+                
+                media = FeedbackMedia(
+                    feedback_id=feedback_id,
+                    media_type=media_type,
+                    file_url=file_url
+                )
+                db.add(media)
     
     await db.commit()
     await db.refresh(feedback)

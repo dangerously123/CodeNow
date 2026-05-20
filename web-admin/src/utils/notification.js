@@ -590,32 +590,28 @@ const fetchNotifications = async () => {
  // 获取当前已有的通知ID
  const existingIds = new Set(notifications.value.map(n => n.id));
  
- // 统计新增的未读通知数量
- let newUnreadCount = 0;
- 
- // 使用 addNotification 添加通知（这样会触发提示音）
- data.forEach(n => {
- if (!existingIds.has(n.id)) {
- const notification = {
+ // 过滤新增的通知并保持后端返回的顺序（最新的在前）
+ const newNotifications = data
+ .filter(n => !existingIds.has(n.id))
+ .map(n => ({
  id: n.id,
  title: n.title,
  content: n.content,
  type: n.type,
  status: n.status,
- created_at: n.created_at,
- business_type: n.business_type,
- business_id: n.business_id
- };
- if (n.status === 'unread') {
- newUnreadCount++;
- }
- addNotification(notification);
- }
- });
+ createdAt: n.created_at,
+ businessType: n.business_type,
+ businessId: n.business_id,
+ fromWebSocket: false
+ }));
+ 
+ // 在数组前面添加新通知，保持最新的在最上面
+ notifications.value = [...newNotifications, ...notifications.value];
  
  // 更新未读计数
  unreadCount.value = notifications.value.filter(n => n.status === 'unread').length;
- console.log('已加载', notifications.value.length, '条通知，新增', newUnreadCount, '条未读通知');
+ 
+ console.log('已加载', notifications.value.length, '条通知，新增', newNotifications.length, '条通知');
  
  // 首次加载完成后，后续新通知才播放提示音
  if (isFirstLoad.value) {

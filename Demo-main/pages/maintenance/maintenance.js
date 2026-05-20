@@ -584,10 +584,8 @@ Page({
   },
   
   initRecorderManager() {
-    if (!wx.getRecorderManager) {
-      return;
-    }
     const recorderManager = wx.getRecorderManager();
+    this.setData({ recorderManager });
     
     recorderManager.onStart(() => {
       console.log('录音开始');
@@ -654,8 +652,6 @@ Page({
       this.setData({ isRecording: false });
       wx.showToast({ title: '录音失败，请重试', icon: 'none' });
     });
-    
-    this.setData({ recorderManager });
   },
 
   initAudioManager() {

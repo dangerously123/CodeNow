@@ -243,6 +243,36 @@
       </template>
     </el-dialog>
     
+    <!-- 驳回对话框 -->
+    <el-dialog
+      title="驳回工单"
+      v-model="rejectDialogVisible"
+      width="400px"
+    >
+      <el-form :model="rejectForm" label-width="100px">
+        <el-form-item label="工单编号">
+          <el-input v-model="rejectForm.ticketId" readonly />
+        </el-form-item>
+        <el-form-item label="工单标题">
+          <el-input v-model="rejectForm.ticketTitle" readonly />
+        </el-form-item>
+        <el-form-item label="驳回原因" required>
+          <el-input
+            v-model="rejectForm.reason"
+            type="textarea"
+            rows="4"
+            placeholder="请输入驳回原因"
+          />
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <span class="dialog-footer">
+          <el-button @click="rejectDialogVisible = false">取消</el-button>
+          <el-button type="danger" @click="confirmReject" :loading="submitting">确认驳回</el-button>
+        </span>
+      </template>
+    </el-dialog>
+    
     <!-- 视频预览弹窗 -->
     <div v-if="showVideoModal" class="video-modal-overlay" @click="closeVideoModal">
       <div class="video-modal-content" @click.stop>
@@ -370,11 +400,75 @@
               </div>
               <div class="info-item">
                 <label>创建时间</label>
-                <span>{{ ticketDetail.created_at_display || '-' }}</span>
+                <span>{{ formatTime(ticketDetail.created_at) || ticketDetail.created_at_display || '-' }}</span>
               </div>
               <div class="info-item">
                 <label>处理人</label>
-                <span>{{ ticketDetail.assignee_name || ticketDetail.assigned_to_name || '-' }}</span>
+                <span>{{ ticketDetail.assignee?.name || ticketDetail.assignee_name || ticketDetail.assigned_to_name || '-' }}</span>
+              </div>
+            </div>
+          </el-card>
+          
+          <!-- 维修结果信息 -->
+          <el-card shadow="hover" class="info-card" v-if="ticketDetail.solution || ticketDetail.completed_at || (ticketDetail.media_files && ticketDetail.media_files.length > 0)">
+            <template #header>
+              <div class="card-header">
+                <span>维修结果</span>
+              </div>
+            </template>
+            <div class="repair-result">
+              <div v-if="ticketDetail.solution" class="solution-item">
+                <label>维修说明</label>
+                <div class="solution-content">{{ ticketDetail.solution }}</div>
+              </div>
+              <div v-if="ticketDetail.completed_at" class="completed-time">
+                <label>完成时间</label>
+                <span>{{ ticketDetail.completed_at_display || formatTime(ticketDetail.completed_at) || '-' }}</span>
+              </div>
+              <!-- 维修人员上传的附件 -->
+              <div v-if="ticketDetail.media_files && ticketDetail.media_files.length > 0" class="repair-attachments">
+                <label>维修照片</label>
+                <div class="attachments-grid">
+                  <div 
+                    v-for="(file, index) in ticketDetail.media_files" 
+                    :key="index" 
+                    class="attachment-item-wrapper"
+                  >
+                    <template v-if="file.media_type === 'image' || !file.media_type">
+                      <el-image 
+                        :src="file.file_url" 
+                        :preview-src-list="imageUrls"
+                        :preview-index="index"
+                        class="attachment-image-small"
+                        mode="contain"
+                      />
+                    </template>
+                    <template v-else-if="file.media_type === 'video'">
+                      <div class="attachment-video-small" @click="openVideoModal(file.file_url)">
+                        <video 
+                          :src="file.file_url" 
+                          controls 
+                          class="video-thumb-small"
+                          poster="https://neeko-copilot.bytedance.net/api/text_to_image?prompt=video%20thumbnail%20placeholder&image_size=square"
+                        />
+                        <div class="video-overlay-small">
+                          <span class="play-icon-small">▶</span>
+                        </div>
+                      </div>
+                    </template>
+                    <template v-else-if="file.media_type === 'voice'">
+                      <div class="attachment-voice-small">
+                        <audio 
+                          :src="file.audio_blob_url || file.file_url" 
+                          controls 
+                          class="audio-thumb-small"
+                          preload="metadata"
+                        />
+                      </div>
+                    </template>
+                    <span class="attachment-name-small">{{ file.file_name || `附件${index + 1}` }}</span>
+                  </div>
+                </div>
               </div>
             </div>
           </el-card>
@@ -388,7 +482,7 @@
             </template>
             <div class="horizontal-timeline">
               <div 
-                v-for="(item, index) in timelineData" 
+                v-for="(item, index) in getVisibleSteps(timelineData, ticketDetail.status)" 
                 :key="index" 
                 class="timeline-step"
                 :class="{ active: isStepActive(item.status, ticketDetail.status), completed: isStepCompleted(item.status, ticketDetail.status) }"
@@ -396,7 +490,9 @@
                 <div class="step-dot">
                   <span class="dot-icon">{{ getStepIcon(item.status) }}</span>
                 </div>
-                <div v-if="index < timelineData.length - 1" class="step-line-wrapper"></div>
+                <div v-if="index < getVisibleSteps(timelineData, ticketDetail.status).length - 1" class="step-line-wrapper">
+                  <div class="step-line-progress"></div>
+                </div>
                 <div class="step-content">
                   <div class="step-title">{{ item.title }}</div>
                   <div class="step-time">{{ formatTime(item.timestamp) }}</div>
@@ -431,6 +527,21 @@
       <template #footer>
         <span class="dialog-footer">
           <el-button @click="detailDialogVisible = false">关闭</el-button>
+          <el-button 
+            v-if="canApprove(ticketDetail.status)" 
+            type="success" 
+            @click="handleApprove"
+            :loading="submitting"
+          >
+            通过
+          </el-button>
+          <el-button 
+            v-if="canReject(ticketDetail.status)" 
+            type="danger" 
+            @click="openRejectModal"
+          >
+            驳回
+          </el-button>
         </span>
       </template>
     </el-dialog>
@@ -583,6 +694,14 @@ const replyForm = ref({
   content: ''
 })
 
+// 驳回对话框
+const rejectDialogVisible = ref(false)
+const rejectForm = ref({
+  ticketId: '',
+  ticketTitle: '',
+  reason: ''
+})
+
 const getStatusType = (status) => {
   switch (status) {
     case 'submitted':
@@ -732,6 +851,80 @@ const isStepCompleted = (stepStatus, currentStatus) => {
 
 const isStepActive = (stepStatus, currentStatus) => {
   return stepStatus === currentStatus
+}
+
+const getVisibleSteps = (steps, currentStatus) => {
+  if (!currentStatus) return steps
+  
+  const statusMap = {
+    'submitted': 0,
+    'assigned': 1,
+    'processing': 2,
+    'pending_review': 3,
+    'completed': 4,
+    'rejected': 0,
+    'rework': 2
+  }
+  
+  const showUpToIndex = statusMap[currentStatus] !== undefined ? statusMap[currentStatus] : steps.length - 1
+  
+  return steps.filter((step, index) => index <= showUpToIndex)
+}
+
+const canApprove = (status) => {
+  return status === 'pending_review'
+}
+
+const canReject = (status) => {
+  return status === 'pending_review' || status === 'assigned' || status === 'processing'
+}
+
+const handleApprove = async () => {
+  try {
+    submitting.value = true
+    await api.manager.approvalAction(ticketDetail.value.id, { action: 'approve' })
+    ElMessage.success('审批通过成功')
+    detailDialogVisible.value = false
+    fetchTickets()
+  } catch (error) {
+    console.error('审批通过失败:', error)
+    ElMessage.error(error.message || '审批通过失败')
+  } finally {
+    submitting.value = false
+  }
+}
+
+const openRejectModal = () => {
+  rejectForm.value = {
+    ticketId: ticketDetail.value.feedback_no,
+    ticketTitle: ticketDetail.value.title,
+    reason: ''
+  }
+  rejectDialogVisible.value = true
+}
+
+const confirmReject = async () => {
+  if (!rejectForm.value.reason.trim()) {
+    ElMessage.warning('请填写驳回原因')
+    return
+  }
+  
+  try {
+    submitting.value = true
+    await api.manager.approvalAction(ticketDetail.value.id, { 
+      action: 'reject', 
+      reason: rejectForm.value.reason 
+    })
+    ElMessage.success('驳回成功')
+    rejectDialogVisible.value = false
+    detailDialogVisible.value = false
+    fetchTickets()
+  } catch (error) {
+    console.error('驳回失败:', error)
+    ElMessage.error(error.message || '驳回失败')
+  } finally {
+    submitting.value = false
+  }
 }
 
 const getStepIcon = (status) => {
@@ -1490,6 +1683,48 @@ onUnmounted(() => {
   margin-top: 4px;
 }
 
+/* 维修结果样式 */
+.repair-result {
+  padding: 12px 0;
+}
+
+.solution-item {
+  margin-bottom: 16px;
+}
+
+.solution-item label {
+  display: block;
+  font-size: 12px;
+  color: #909399;
+  margin-bottom: 8px;
+}
+
+.solution-content {
+  font-size: 14px;
+  color: #303133;
+  line-height: 1.6;
+  padding: 12px;
+  background: #f8fafc;
+  border-radius: 8px;
+  border-left: 4px solid #67c23a;
+}
+
+.completed-time {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.completed-time label {
+  font-size: 12px;
+  color: #909399;
+}
+
+.completed-time span {
+  font-size: 14px;
+  color: #303133;
+}
+
 .attachment-name {
   font-size: 11px;
   color: #606266;
@@ -1559,6 +1794,26 @@ onUnmounted(() => {
   flex: 1;
   min-width: 120px;
   position: relative;
+  opacity: 0;
+  animation: fadeInUp 0.5s ease forwards;
+}
+
+.timeline-step:nth-child(1) { animation-delay: 0.1s; }
+.timeline-step:nth-child(2) { animation-delay: 0.2s; }
+.timeline-step:nth-child(3) { animation-delay: 0.3s; }
+.timeline-step:nth-child(4) { animation-delay: 0.4s; }
+.timeline-step:nth-child(5) { animation-delay: 0.5s; }
+.timeline-step:nth-child(6) { animation-delay: 0.6s; }
+
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 .step-dot {
@@ -1572,26 +1827,60 @@ onUnmounted(() => {
   font-size: 20px;
   position: relative;
   z-index: 2;
-  transition: all 0.3s ease;
+  transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 .timeline-step.completed .step-dot {
   background: #67c23a;
+  animation: pulse-green 0.6s ease;
+}
+
+@keyframes pulse-green {
+  0% { box-shadow: 0 0 0 0 rgba(103, 194, 58, 0.4); }
+  70% { box-shadow: 0 0 0 10px rgba(103, 194, 58, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(103, 194, 58, 0); }
 }
 
 .timeline-step.active .step-dot {
   background: #409eff;
-  transform: scale(1.1);
-  box-shadow: 0 0 12px rgba(64, 158, 255, 0.4);
+  transform: scale(1.15);
+  box-shadow: 0 0 16px rgba(64, 158, 255, 0.5);
+  animation: active-pulse 1.5s ease-in-out infinite;
+}
+
+@keyframes active-pulse {
+  0%, 100% {
+    box-shadow: 0 0 16px rgba(64, 158, 255, 0.5);
+  }
+  50% {
+    box-shadow: 0 0 24px rgba(64, 158, 255, 0.8);
+  }
 }
 
 .dot-icon {
   font-size: 20px;
+  transition: transform 0.3s ease;
+}
+
+.timeline-step.active .dot-icon {
+  animation: icon-bounce 0.8s ease infinite;
+}
+
+@keyframes icon-bounce {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-3px); }
 }
 
 .step-content {
   text-align: center;
   margin-top: 12px;
+  opacity: 0.7;
+  transition: all 0.3s ease;
+}
+
+.timeline-step.completed .step-content,
+.timeline-step.active .step-content {
+  opacity: 1;
 }
 
 .step-title {
@@ -1599,6 +1888,11 @@ onUnmounted(() => {
   font-weight: bold;
   color: #303133;
   margin-bottom: 4px;
+  transition: color 0.3s ease;
+}
+
+.timeline-step.active .step-title {
+  color: #409eff;
 }
 
 .step-time {
@@ -1623,6 +1917,21 @@ onUnmounted(() => {
   height: 3px;
   background: #e4e7ed;
   z-index: 1;
+  overflow: hidden;
+}
+
+.step-line-progress {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 100%;
+  width: 0;
+  background: #67c23a;
+  transition: width 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.timeline-step.completed .step-line-progress {
+  width: 100%;
 }
 
 .timeline-step.completed .step-line-wrapper {
@@ -1871,6 +2180,115 @@ onUnmounted(() => {
   display: flex;
   align-items: center;
   justify-content: center;
+}
+
+/* 维修结果附件样式 */
+.repair-attachments {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid #e4e7ed;
+}
+
+.repair-attachments label {
+  display: block;
+  font-size: 12px;
+  color: #909399;
+  margin-bottom: 10px;
+}
+
+.attachments-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.attachment-item-wrapper {
+  width: calc(33.33% - 8px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.attachment-image-small {
+  width: 100%;
+  height: 100px;
+  object-fit: cover;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.attachment-video-small {
+  width: 100%;
+  height: 100px;
+  background: #000;
+  border-radius: 6px;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+}
+
+.video-thumb-small {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.video-overlay-small {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.3);
+  opacity: 0;
+  transition: opacity 0.3s;
+  cursor: pointer;
+}
+
+.attachment-video-small:hover .video-overlay-small {
+  opacity: 1;
+}
+
+.play-icon-small {
+  width: 32px;
+  height: 32px;
+  background: rgba(255, 255, 255, 0.9);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #409eff;
+  font-size: 14px;
+  margin-left: 4px;
+}
+
+.attachment-voice-small {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 8px;
+  background: #f0f0f0;
+  border-radius: 6px;
+}
+
+.audio-thumb-small {
+  width: 100%;
+  min-height: 30px;
+  cursor: pointer;
+}
+
+.attachment-name-small {
+  font-size: 11px;
+  color: #606266;
+  margin-top: 4px;
+  text-align: center;
+  word-break: break-all;
 }
 
 /* 响应式设计 */

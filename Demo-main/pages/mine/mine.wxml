@@ -26,7 +26,7 @@
     </view>
     <view class="info-item">
       <view class="info-label">角色</view>
-      <view class="info-value">{{userInfo.role === 'resident' ? '普通用户' : userInfo.role === 'staff' ? '工作人员' : userInfo.role === 'manager' ? '管理员' : userInfo.role || '未设置'}}</view>
+      <view class="info-value">{{roleText || '未设置'}}</view>
     </view>
   </view>
   

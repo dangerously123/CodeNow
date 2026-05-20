@@ -15,7 +15,7 @@ from pydantic import BaseModel, Field
 from app.db.database import get_db
 from app.api.deps import get_current_active_user
 from app.models.user import User, UserRole
-from app.models.feedback import Feedback, FeedbackStatus, FeedbackType, FeedbackCategory
+from app.models.feedback import Feedback, FeedbackStatus, FeedbackType, FeedbackCategory, FeedbackMedia
 from app.schemas.feedback import FeedbackListResponse, FeedbackResponse
 from app.services.feedback_service import feedback_service
 from app.core.websocket_manager import connection_manager

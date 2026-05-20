@@ -159,6 +159,26 @@ class NotificationService:
         return result.rowcount > 0
     
     @staticmethod
+    async def delete_notifications_by_business(
+        db: AsyncSession,
+        business_type: str,
+        business_id: int
+    ) -> int:
+        """
+        根据业务类型和业务ID删除相关通知（软删除）
+        用于工单完成后删除相关通知
+        """
+        result = await db.execute(
+            update(Notification).where(
+                Notification.business_type == business_type,
+                Notification.business_id == business_id,
+                Notification.status != NotificationStatus.deleted
+            ).values(status=NotificationStatus.deleted)
+        )
+        await db.commit()
+        return result.rowcount
+    
+    @staticmethod
     async def create_feedback_notification(
         db: AsyncSession,
         user_id: int,

@@ -1,5 +1,5 @@
 // 工作人员个人中心页面
-const { staffApi, restaurantApi, userApi } = require('../../../utils/api');
+const { staffApi, restaurantApi, userApi, authApi } = require('../../../utils/api');
 const { validatePermission } = require('../../../utils/permission');
 
 Page({
@@ -7,7 +7,8 @@ Page({
     userInfo: {
       name: '工作人员',
       role: '维修人员',
-      avatar: ''
+      avatar: '',
+      phone: ''
     },
     // 今日工作统计
     todayStats: {
@@ -18,8 +19,8 @@ Page({
     userRole: '',
     // 当前端口
     currentPort: 'worker',
-    // 编辑状态
-    editing: false,
+    // 登录方式
+    loginType: '',
     // 加载状态
     loading: false
   },
@@ -44,17 +45,84 @@ Page({
     this.loadTodayStats();
   },
 
-  loadUserInfo() {
-    // 从本地存储获取用户信息
-    const userInfo = wx.getStorageSync('userInfo');
-    if (userInfo) {
+  // 加载用户信息
+  async loadUserInfo() {
+    console.log('=== 开始加载用户信息 ===');
+    this.setData({ loading: true });
+
+    try {
+      // 从后端获取最新用户信息
+      console.log('调用authApi.getProfile()...');
+      let userInfo = await authApi.getProfile();
+      console.log('从后端获取的用户信息:', userInfo);
+
+      // 检查用户信息是否为空
+      if (!userInfo || Object.keys(userInfo).length === 0) {
+        console.error('后端返回的用户信息为空');
+        throw new Error('用户信息为空');
+      }
+
+      // 将admin角色统一修改为manager
+      if (userInfo.role === 'admin') {
+        userInfo.role = 'manager';
+      }
+
+      // 确保字段名称一致
+      // 后端返回的是avatar_url，前端使用的是avatar
+      if (userInfo.avatar_url) {
+        userInfo.avatar = userInfo.avatar_url;
+      }
+
+      // 判断登录方式
+      let loginType = '未知';
+      if (userInfo.openid) {
+        loginType = '微信登录';
+      } else if (userInfo.phone) {
+        loginType = '手机号登录';
+      }
+      console.log('登录方式:', loginType);
+
+      // 更新本地存储
+      console.log('更新本地存储...');
+      wx.setStorageSync('userInfo', userInfo);
+      console.log('本地存储已更新');
+
       this.setData({
         userInfo: {
           name: userInfo.nickname || userInfo.name || '工作人员',
           role: this.getRoleText(userInfo.role),
-          avatar: userInfo.avatar_url || ''
-        }
+          avatar: userInfo.avatar || '',
+          phone: userInfo.phone || ''
+        },
+        loginType,
+        loading: false
       });
+      console.log('页面数据已更新');
+
+    } catch (error) {
+      console.error('加载用户信息失败:', error);
+      this.setData({ loading: false });
+
+      // 如果加载失败，使用本地存储的数据
+      const localUserInfo = wx.getStorageSync('userInfo') || {};
+      console.log('本地存储的用户信息（失败时）:', localUserInfo);
+      let loginType = '未知';
+      if (localUserInfo.nickname) {
+        loginType = '微信登录';
+      } else if (localUserInfo.phone) {
+        loginType = '手机号登录';
+      }
+
+      this.setData({
+        userInfo: {
+          name: localUserInfo.nickname || localUserInfo.name || '工作人员',
+          role: this.getRoleText(localUserInfo.role),
+          avatar: localUserInfo.avatar_url || '',
+          phone: localUserInfo.phone || ''
+        },
+        loginType
+      });
+      console.log('使用本地存储的用户信息');
     }
   },
 
@@ -65,7 +133,8 @@ Page({
       'staff_venue': '场馆工作人员',
       'worker': '维修人员',
       'manager': '管理员',
-      'admin': '系统管理员'
+      'admin': '系统管理员',
+      'resident': '普通用户'
     };
     return roleMap[role] || '工作人员';
   },
@@ -103,6 +172,19 @@ Page({
     }
   },
 
+  // 编辑个人信息
+  editProfile() {
+    wx.navigateTo({
+      url: '/pages/mine/edit-profile',
+      success: (res) => {
+        const eventChannel = res.eventChannel;
+        if (eventChannel) {
+          console.log('事件通道创建成功');
+        }
+      }
+    });
+  },
+
   // 返回任务页面
   goToTasks() {
     const userInfo = wx.getStorageSync('userInfo');
@@ -111,21 +193,6 @@ Page({
       return;
     }
     wx.navigateBack({ delta: 1 });
-  },
-
-  // 跳转统计页面
-  goToStats() {
-    const userInfo = wx.getStorageSync('userInfo');
-    if (userInfo && userInfo.role === 'staff_restaurant') {
-      wx.showToast({ title: '无权限访问', icon: 'none' });
-      return;
-    }
-    wx.navigateBack({ delta: 1 });
-  },
-
-  // 跳转到服务页面
-  goToService() {
-    wx.navigateTo({ url: '/pages/service/service' });
   },
 
   // 跳转到餐厅管理页面 - 仅对餐厅工作人员显示
@@ -156,65 +223,11 @@ Page({
     });
   },
 
-  // 切换编辑模式
-  toggleEdit() {
-    this.setData({ editing: !this.data.editing });
-  },
-
-  // 处理昵称输入
-  handleNicknameInput(e) {
-    this.setData({
-      'userInfo.name': e.detail.value
-    });
-  },
-
-  // 保存用户信息
-  async saveUserInfo() {
-    const { userInfo } = this.data;
-    
-    if (!userInfo.name || userInfo.name.trim() === '') {
-      wx.showToast({
-        title: '请输入昵称',
-        icon: 'none'
-      });
-      return;
-    }
-
-    this.setData({ loading: true });
-
-    try {
-      // 调用API更新用户信息
-      await userApi.updateUserInfo({
-        nickname: userInfo.name
-      });
-
-      // 更新本地存储
-      const storedUserInfo = wx.getStorageSync('userInfo');
-      storedUserInfo.nickname = userInfo.name;
-      wx.setStorageSync('userInfo', storedUserInfo);
-
-      wx.showToast({
-        title: '保存成功',
-        icon: 'success'
-      });
-
-      this.setData({ editing: false });
-    } catch (error) {
-      console.error('保存失败:', error);
-      wx.showToast({
-        title: '保存失败，请重试',
-        icon: 'none'
-      });
-    } finally {
-      this.setData({ loading: false });
-    }
-  },
-
   // 退出登录
   logout() {
     wx.showModal({
-      title: '确认退出',
-      content: '是否确认退出登录？',
+      title: '退出登录',
+      content: '确定要退出登录吗？',
       success: (res) => {
         if (res.confirm) {
           // 清除登录信息
@@ -222,10 +235,18 @@ Page({
           wx.removeStorageSync('userInfo');
           wx.removeStorageSync('isLoggedIn');
 
-          // 跳转到登录页
-          wx.redirectTo({
-            url: '/pages/login/login'
+          // 显示提示
+          wx.showToast({
+            title: '已退出登录',
+            icon: 'success'
           });
+
+          // 跳转到登录页
+          setTimeout(() => {
+            wx.redirectTo({
+              url: '/pages/login/login'
+            });
+          }, 1000);
         }
       }
     });
