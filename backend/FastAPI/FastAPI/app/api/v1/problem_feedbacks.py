@@ -389,7 +389,6 @@ async def update_problem_feedback_status(
     updated_feedback = await problem_feedback_service.update_status(
         db, feedback_obj, status_data, 1
     )
-    await db.commit()
     
     # 发送状态变更通知
     new_status = status_data.status.value

@@ -321,7 +321,8 @@ async def complete_order(
                 media = FeedbackMedia(
                     feedback_id=feedback_id,
                     media_type=media_type,
-                    file_url=file_url
+                    file_url=file_url,
+                    uploader_type='staff'  # 标记为维修人员上传
                 )
                 db.add(media)
     

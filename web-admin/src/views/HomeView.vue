@@ -1418,10 +1418,10 @@ const handleRefresh = async () => {
  ElMessage.success('数据刷新成功');
 };
 const goToDispatch = () => {
- router.push('/dispatch');
+ router.push('/tickets');
 };
 const goToFeedback = () => {
- router.push('/feedbacks');
+ router.push('/feedback');
 };
 const goToReservation = () => {
  router.push('/reservations');

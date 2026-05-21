@@ -161,8 +161,17 @@ Page({
         return url;
       };
       
-      // 处理媒体文件，统一duration字段
+      // 处理用户上传的媒体文件，统一duration字段
       const media_files = detail.media_files?.map(file => ({
+        ...file,
+        file_url: normalizeMediaUrl(file.file_url),
+        thumbnail_url: normalizeMediaUrl(file.thumbnail_url),
+        // 统一duration字段，支持多种后端返回格式
+        duration: file.duration || file.length || file.audio_duration || 0
+      })) || [];
+      
+      // 处理维修人员上传的媒体文件
+      const repair_media_files = detail.repair_media_files?.map(file => ({
         ...file,
         file_url: normalizeMediaUrl(file.file_url),
         thumbnail_url: normalizeMediaUrl(file.thumbnail_url),
@@ -188,6 +197,7 @@ Page({
       const formattedDetail = {
         ...detail,
         media_files: media_files,
+        repair_media_files: repair_media_files,
         voiceFiles: voiceFiles,
         category: getCategoryName(detail.type),
         categoryIcon: getCategoryIcon(detail.type),

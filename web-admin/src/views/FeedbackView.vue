@@ -585,6 +585,57 @@ const getMediaFiles = (data) => {
   return [];
 };
 
+// 获取维修照片（维修人员上传）
+const getRepairMediaFiles = (data) => {
+  if (!data) return [];
+  
+  if (data.repair_media_files && Array.isArray(data.repair_media_files)) {
+    return data.repair_media_files
+      .filter(item => item && item.file_url && item.file_url.trim())
+      .map(item => {
+        let fileUrl = item.file_url.trim();
+        let thumbnailUrl = item.thumbnail_url ? item.thumbnail_url.trim() : null;
+        
+        if (fileUrl.includes('localhost:8000')) {
+          const match = fileUrl.match(/http:\/\/localhost:8000(\/.*)/);
+          if (match) fileUrl = match[1];
+        }
+        if (fileUrl.startsWith('http://') || fileUrl.startsWith('https://')) {
+          const urlObj = new URL(fileUrl);
+          fileUrl = urlObj.pathname;
+        }
+        if (fileUrl && !fileUrl.startsWith('/uploads')) {
+          fileUrl = fileUrl.startsWith('/') ? `/uploads${fileUrl}` : `/uploads/${fileUrl}`;
+        }
+        
+        if (thumbnailUrl) {
+          if (thumbnailUrl.includes('localhost:8000')) {
+            const match = thumbnailUrl.match(/http:\/\/localhost:8000(\/.*)/);
+            if (match) thumbnailUrl = match[1];
+          }
+          if (thumbnailUrl.startsWith('http://') || thumbnailUrl.startsWith('https://')) {
+            const urlObj = new URL(thumbnailUrl);
+            thumbnailUrl = urlObj.pathname;
+          }
+          if (thumbnailUrl && !thumbnailUrl.startsWith('/uploads')) {
+            thumbnailUrl = thumbnailUrl.startsWith('/') ? `/uploads${thumbnailUrl}` : `/uploads/${thumbnailUrl}`;
+          }
+        }
+        
+        const mediaType = item.media_type || (item.type === 'video' ? 'video' : (item.type === 'voice' ? 'voice' : 'image'));
+        
+        return {
+          type: mediaType,
+          url: fileUrl,
+          thumbnail: thumbnailUrl,
+          duration: item.duration
+        };
+      }).filter(Boolean);
+  }
+  
+  return [];
+};
+
 // 获取图片列表（兼容旧代码）
 const getImages = (data) => {
   return getMediaFiles(data)

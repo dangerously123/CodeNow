@@ -410,7 +410,7 @@
           </el-card>
           
           <!-- 维修结果信息 -->
-          <el-card shadow="hover" class="info-card" v-if="ticketDetail.solution || ticketDetail.completed_at || (ticketDetail.media_files && ticketDetail.media_files.length > 0)">
+          <el-card shadow="hover" class="info-card" v-if="ticketDetail.solution || ticketDetail.completed_at || (ticketDetail.repair_media_files && ticketDetail.repair_media_files.length > 0)">
             <template #header>
               <div class="card-header">
                 <span>维修结果</span>
@@ -426,11 +426,11 @@
                 <span>{{ ticketDetail.completed_at_display || formatTime(ticketDetail.completed_at) || '-' }}</span>
               </div>
               <!-- 维修人员上传的附件 -->
-              <div v-if="ticketDetail.media_files && ticketDetail.media_files.length > 0" class="repair-attachments">
+              <div v-if="ticketDetail.repair_media_files && ticketDetail.repair_media_files.length > 0" class="repair-attachments">
                 <label>维修照片</label>
                 <div class="attachments-grid">
                   <div 
-                    v-for="(file, index) in ticketDetail.media_files" 
+                    v-for="(file, index) in ticketDetail.repair_media_files" 
                     :key="index" 
                     class="attachment-item-wrapper"
                   >
@@ -1162,16 +1162,55 @@ const viewTicket = async (id) => {
       )
     }
     
+    // 处理维修人员上传的媒体文件URL
+    if (detailResponse.repair_media_files) {
+      detailResponse.repair_media_files = await Promise.all(
+        detailResponse.repair_media_files.map(async (file) => {
+          let fileUrl = file.file_url || file.url
+          
+          if (fileUrl) {
+            if (fileUrl.startsWith('wxfile://')) {
+              console.warn(`[Media] 检测到微信临时文件路径，需要从服务器获取: ${fileUrl}`)
+              fileUrl = null
+            } else if (!fileUrl.startsWith('http')) {
+              fileUrl = `http://localhost:8000${fileUrl}`
+            }
+          }
+          
+          let thumbnailUrl = file.thumbnail_url
+          if (thumbnailUrl && !thumbnailUrl.startsWith('http')) {
+            thumbnailUrl = `http://localhost:8000${thumbnailUrl}`
+          }
+          
+          let audioBlobUrl = null
+          let audioDuration = file.duration || 0
+          
+          if (file.media_type === 'voice' && fileUrl) {
+            audioBlobUrl = await fetchAudioFile(fileUrl)
+          }
+          
+          return {
+            ...file,
+            file_url: fileUrl,
+            url: fileUrl,
+            thumbnail_url: thumbnailUrl,
+            audio_blob_url: audioBlobUrl,
+            audio_duration: audioDuration
+          }
+        })
+      )
+    }
+    
     ticketDetail.value = detailResponse
     
-    // 提取图片URL用于预览
-    if (detailResponse.media_files) {
-      imageUrls.value = detailResponse.media_files
-        .filter(f => f.media_type === 'image' || !f.media_type)
-        .map(f => f.file_url)
-    } else {
-      imageUrls.value = []
-    }
+    // 提取图片URL用于预览（合并用户上传和维修人员上传的图片）
+    const allMedia = [
+      ...(detailResponse.media_files || []),
+      ...(detailResponse.repair_media_files || [])
+    ]
+    imageUrls.value = allMedia
+      .filter(f => f.media_type === 'image' || !f.media_type)
+      .map(f => f.file_url)
     
     // 获取时间轴数据
     const timelineResponse = await api.manager.getFeedbackTimeline(id)

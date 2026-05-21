@@ -149,6 +149,26 @@ class ProblemFeedbackService:
         # 获取入口中文名称
         entrance_name = await self._get_entrance_name(db, feedback.entrance_info)
         
+        # 分离用户上传和维修人员上传的媒体文件
+        user_media = []
+        staff_media = []
+        now = datetime.utcnow()
+        
+        for media in feedback.media_files:
+            media_dict = {
+                "id": media.id,
+                "media_type": media.media_type,
+                "file_url": media.file_url,
+                "thumbnail_url": media.thumbnail_url,
+                "file_size": media.file_size,
+                "duration": media.duration,
+                "created_at": now
+            }
+            if getattr(media, 'uploader_type', 'user') == 'staff':
+                staff_media.append(media_dict)
+            else:
+                user_media.append(media_dict)
+        
         # 转换为字典，避免序列化时的 MissingGreenlet 错误
         return {
             "id": feedback.id,
@@ -171,18 +191,8 @@ class ProblemFeedbackService:
             "entrance_name": entrance_name,
             "room_number": feedback.room_number,
             "is_maintenance": feedback.is_maintenance,
-            "media_files": [
-                {
-                    "id": media.id,
-                    "media_type": media.media_type,
-                    "file_url": media.file_url,
-                    "thumbnail_url": media.thumbnail_url,
-                    "file_size": media.file_size,
-                    "duration": media.duration,
-                    "created_at": datetime.utcnow()
-                }
-                for media in feedback.media_files
-            ]
+            "media_files": user_media,
+            "repair_media_files": staff_media
         }
     
     async def get_user_feedbacks(
@@ -223,16 +233,24 @@ class ProblemFeedbackService:
             # 获取入口中文名称
             entrance_name = await self._get_entrance_name(db, feedback.entrance_info)
             
+            # 获取类型、状态、优先级的中文显示名称
+            type_value = feedback.type.value if hasattr(feedback.type, 'value') else str(feedback.type)
+            status_value = feedback.status.value if hasattr(feedback.status, 'value') else str(feedback.status)
+            priority_value = feedback.priority.value if hasattr(feedback.priority, 'value') else str(feedback.priority)
+            
             result_list.append({
                 "id": feedback.id,
                 "feedback_no": feedback.feedback_no,
                 "user_id": feedback.user_id,
                 "type": feedback.type,
+                "type_display": PROBLEM_FEEDBACK_TYPE_MAP.get(type_value, type_value),
                 "title": feedback.title,
                 "description": feedback.description,
                 "contact_info": feedback.contact_info,
                 "priority": feedback.priority,
+                "priority_display": PROBLEM_FEEDBACK_PRIORITY_MAP.get(priority_value, priority_value),
                 "status": feedback.status,
+                "status_display": PROBLEM_FEEDBACK_STATUS_MAP.get(status_value, status_value),
                 "created_at": feedback.created_at,
                 "updated_at": feedback.updated_at,
                 "assignee_id": feedback.assignee_id,
@@ -427,6 +445,7 @@ class ProblemFeedbackService:
                 feedback.completed_at = datetime.utcnow()
         
         await db.flush()
+        await db.commit()
         
         # 转换为字典，避免序列化时的MissingGreenlet错误
         now = datetime.utcnow()
@@ -475,11 +494,12 @@ class ProblemFeedbackService:
         if status_data.solution:
             feedback.solution = status_data.solution
         
-        # 如果状态是已解决或已关闭，记录完成时间
-        if status_data.status in [ProblemFeedbackStatus.resolved, ProblemFeedbackStatus.closed]:
+        # 如果状态是已解决、已关闭或已完成，记录完成时间
+        if status_data.status in [ProblemFeedbackStatus.resolved, ProblemFeedbackStatus.closed, ProblemFeedbackStatus.completed]:
             feedback.completed_at = datetime.utcnow()
         
         await db.flush()
+        await db.commit()
         
         # 获取当前时间
         now = datetime.utcnow()
@@ -496,6 +516,78 @@ class ProblemFeedbackService:
             "priority": feedback.priority,
             "status": feedback.status,
             "created_at": now,
+            "updated_at": now,
+            "assignee_id": feedback.assignee_id,
+            "assigned_at": feedback.assigned_at,
+            "solution": feedback.solution,
+            "completed_at": feedback.completed_at,
+            "media_files": [
+                {
+                    "id": media.id,
+                    "media_type": media.media_type,
+                    "file_url": media.file_url,
+                    "thumbnail_url": media.thumbnail_url,
+                    "file_size": media.file_size,
+                    "duration": media.duration,
+                    "created_at": now
+                }
+                for media in feedback.media_files
+            ]
+        }
+    
+    async def complete_feedback(
+        self,
+        db: AsyncSession,
+        feedback: ProblemFeedback,
+        solution: Optional[str] = None,
+        media_files: Optional[List[dict]] = None
+    ) -> dict:
+        """完成工单"""
+        feedback.status = ProblemFeedbackStatus.completed
+        feedback.completed_at = datetime.utcnow()
+        
+        if solution:
+            feedback.solution = solution
+        
+        # 添加维修人员上传的媒体文件
+        if media_files and isinstance(media_files, list):
+            for media_data in media_files:
+                file_url = media_data.get('file_url')
+                
+                if file_url and file_url.startswith('wxfile://'):
+                    logging.warning(f"[ProblemFeedbackService] 检测到微信临时文件路径: {file_url}，将跳过保存")
+                    continue
+                
+                if not file_url:
+                    logging.warning(f"[ProblemFeedbackService] 媒体文件URL为空，跳过保存")
+                    continue
+                
+                media = ProblemFeedbackMedia(
+                    media_type=media_data.get('media_type', 'image'),
+                    file_url=file_url,
+                    thumbnail_url=media_data.get('thumbnail_url'),
+                    file_size=media_data.get('file_size'),
+                    duration=media_data.get('duration'),
+                    uploader_type='staff'
+                )
+                feedback.media_files.append(media)
+        
+        await db.flush()
+        await db.commit()
+        
+        now = datetime.utcnow()
+        
+        return {
+            "id": feedback.id,
+            "feedback_no": feedback.feedback_no,
+            "user_id": feedback.user_id,
+            "type": feedback.type,
+            "title": feedback.title,
+            "description": feedback.description,
+            "contact_info": feedback.contact_info,
+            "priority": feedback.priority,
+            "status": feedback.status,
+            "created_at": feedback.created_at,
             "updated_at": now,
             "assignee_id": feedback.assignee_id,
             "assigned_at": feedback.assigned_at,

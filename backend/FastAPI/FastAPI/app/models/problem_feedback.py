@@ -85,13 +85,16 @@ class ProblemFeedbackMedia(Base):
     
     id = Column(Integer, primary_key=True, index=True)
     feedback_id = Column(Integer, ForeignKey("problem_feedbacks.id"), nullable=False, comment="关联反馈ID")
-    feedback = relationship("app.models.problem_feedback.ProblemFeedback", back_populates="media_files")
+    feedback = relationship("ProblemFeedback", back_populates="media_files")
     
-    media_type = Column(String(20), nullable=False, comment="媒体类型: image/video")
+    media_type = Column(String(20), nullable=False, comment="媒体类型: image/video/voice")
     file_url = Column(String(500), nullable=False, comment="文件URL")
     thumbnail_url = Column(String(500), nullable=True, comment="缩略图URL")
     file_size = Column(Integer, nullable=True, comment="文件大小(字节)")
     duration = Column(Integer, nullable=True, comment="视频时长(秒)")
+    
+    # 上传者类型: user-用户报修时上传, staff-维修人员完成时上传
+    uploader_type = Column(String(20), default="user", comment="上传者类型: user/staff")
     
     created_at = Column(DateTime(timezone=True), server_default=func.now(), comment="创建时间")
     

@@ -537,9 +537,12 @@ async def add_comment(
     current_user: User = Depends(get_current_active_user)
 ):
     """添加评论/留言"""
-    feedback = await feedback_service.get_feedback_by_id(
-        db, feedback_id, current_user.id
-    )
+    # 管理员和工作人员可以回复所有工单，普通用户只能回复自己的工单
+    if current_user.role in ["manager", "staff_maintenance", "staff_venue", "staff_restaurant", "admin"]:
+        feedback = await feedback_service.get_feedback_by_id(db, feedback_id)
+    else:
+        feedback = await feedback_service.get_feedback_by_id(db, feedback_id, current_user.id)
+    
     if not feedback:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,

@@ -236,6 +236,7 @@ class FeedbackMediaResponse(BaseModel):
     thumbnail_url: Optional[str] = None
     file_size: Optional[int] = None
     duration: Optional[int] = None
+    uploader_type: Optional[str] = 'user'
     created_at: datetime
     
     class Config:
@@ -454,6 +455,7 @@ class FeedbackResponse(BaseModel):
     
     # 关联数据
     media_files: List[FeedbackMediaResponse] = []
+    repair_media_files: List[FeedbackMediaResponse] = []
     comments: List[FeedbackCommentResponse] = []
     
     # 时间戳
@@ -468,7 +470,7 @@ class FeedbackResponse(BaseModel):
     
     @model_validator(mode='after')
     def set_display_fields(self):
-        """设置中文显示字段和样式"""
+        """设置中文显示字段和样式，分离媒体文件"""
         if self.type:
             type_value = self.type.value if hasattr(self.type, 'value') else str(self.type)
             self.type_display = FEEDBACK_TYPE_MAP.get(type_value, type_value)
@@ -477,6 +479,18 @@ class FeedbackResponse(BaseModel):
             self.status_display = FEEDBACK_STATUS_MAP.get(status_value, status_value)
             # 添加状态样式
             self.status_style = FEEDBACK_STATUS_STYLE.get(status_value, {})
+        
+        # 分离媒体文件：用户上传 vs 维修人员上传
+        if self.media_files:
+            self.repair_media_files = [
+                m for m in self.media_files 
+                if hasattr(m, 'uploader_type') and m.uploader_type == 'staff'
+            ]
+            self.media_files = [
+                m for m in self.media_files 
+                if not hasattr(m, 'uploader_type') or m.uploader_type == 'user'
+            ]
+        
         return self
 
 

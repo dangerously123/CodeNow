@@ -348,15 +348,28 @@ async def get_approval_detail(
             "rating": feedback.rating,
             "review": feedback.review,
             
-            # 媒体文件
+            # 媒体文件（用户上传）
             "media_files": [
                 {
                     "id": m.id,
                     "media_type": m.media_type,
                     "file_url": m.file_url,
-                    "thumbnail_url": m.thumbnail_url
+                    "thumbnail_url": m.thumbnail_url,
+                    "duration": m.duration
                 }
-                for m in (feedback.media_files or [])
+                for m in (feedback.media_files or []) if m.uploader_type == 'user'
+            ],
+            
+            # 维修人员上传的媒体文件
+            "repair_media_files": [
+                {
+                    "id": m.id,
+                    "media_type": m.media_type,
+                    "file_url": m.file_url,
+                    "thumbnail_url": m.thumbnail_url,
+                    "duration": m.duration
+                }
+                for m in (feedback.media_files or []) if getattr(m, 'uploader_type', 'user') == 'staff'
             ],
             
             # 时间

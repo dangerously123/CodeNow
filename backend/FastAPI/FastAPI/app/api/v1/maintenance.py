@@ -182,3 +182,47 @@ async def get_maintenance_detail(
         "message": "获取成功",
         "data": feedback
     }
+
+
+@router.post("/{feedback_id}/complete", response_model=dict)
+async def complete_maintenance_order(
+    feedback_id: int,
+    solution: Optional[str] = None,
+    media_files: Optional[List[dict]] = None,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_active_user)
+):
+    """
+    完成物业维修工单
+    - 支持维修人员上传维修照片/视频/音频
+    """
+    feedback = await problem_feedback_service.get_feedback_by_id(
+        db, feedback_id
+    )
+    
+    if not feedback:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="工单不存在"
+        )
+    
+    from app.models.problem_feedback import ProblemFeedback
+    query = select(ProblemFeedback).where(ProblemFeedback.id == feedback_id)
+    result = await db.execute(query)
+    feedback_obj = result.scalar_one_or_none()
+    
+    if not feedback_obj:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="工单不存在"
+        )
+    
+    completed_feedback = await problem_feedback_service.complete_feedback(
+        db, feedback_obj, solution, media_files
+    )
+    
+    return {
+        "code": 200,
+        "message": "工单已完成",
+        "data": completed_feedback
+    }

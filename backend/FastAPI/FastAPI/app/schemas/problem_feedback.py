@@ -23,7 +23,8 @@ PROBLEM_FEEDBACK_STATUS_MAP = {
     "pending": "待处理",
     "processing": "处理中",
     "resolved": "已解决",
-    "closed": "已关闭"
+    "closed": "已关闭",
+    "completed": "已完成"
 }
 
 # 优先级中文映射
