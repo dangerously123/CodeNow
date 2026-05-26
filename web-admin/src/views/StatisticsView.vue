@@ -336,14 +336,14 @@ const mapTicketStats = (response) => {
  
  if (response.statusStats && Array.isArray(response.statusStats)) {
  ticketStatusStats.value = response.statusStats.map(item => ({
- status: item.status === 'completed' ? '已完成' : item.status === 'pending' ? '待处理' : item.status === 'processing' ? '处理中' : item.status === 'assigned' ? '已分配' : item.status === 'rejected' ? '已驳回' : item.status || item.name || '未知',
+ status: item.status === 'completed' ? '已完成' : item.status === 'pending' ? '待处理' : item.status === 'processing' ? '处理中' : item.status === 'assigned' ? '已分配' : item.status === 'rejected' ? '已驳回' : item.status === 'cancelled' ? '已取消' : item.status || item.name || '未知',
  count: item.count || 0,
  percentage: item.percentage || `${Math.round((item.count / Math.max(ticketStats.total, 1)) * 100)}%`
  }));
  }
  else if (response.by_status && Array.isArray(response.by_status)) {
  ticketStatusStats.value = response.by_status.map(item => ({
- status: item.status === 'completed' ? '已完成' : item.status === 'pending' ? '待处理' : item.status === 'processing' ? '处理中' : item.status === 'assigned' ? '已分配' : item.status === 'rejected' ? '已驳回' : item.status,
+ status: item.status === 'completed' ? '已完成' : item.status === 'pending' ? '待处理' : item.status === 'processing' ? '处理中' : item.status === 'assigned' ? '已分配' : item.status === 'rejected' ? '已驳回' : item.status === 'cancelled' ? '已取消' : item.status,
  count: item.count || 0,
  percentage: `${Math.round((item.count / Math.max(ticketStats.total, 1)) * 100)}%`
  }));
@@ -355,7 +355,7 @@ const mapTicketStats = (response) => {
  statusCounts[status] = (statusCounts[status] || 0) + 1;
  });
  ticketStatusStats.value = Object.entries(statusCounts).map(([status, count]) => ({
- status: status === 'completed' ? '已完成' : status === 'pending' ? '待处理' : status === 'processing' ? '处理中' : status === 'assigned' ? '已分配' : status === 'rejected' ? '已驳回' : status || '未知',
+ status: status === 'completed' ? '已完成' : status === 'pending' ? '待处理' : status === 'processing' ? '处理中' : status === 'assigned' ? '已分配' : status === 'rejected' ? '已驳回' : status === 'cancelled' ? '已取消' : status || '未知',
  count,
  percentage: `${Math.round((count / Math.max(ticketStats.total, 1)) * 100)}%`
 })).sort((a, b) => b.count - a.count);
@@ -462,7 +462,7 @@ const loadTicketStats = async (showError = true) => {
  
  reservationItems.forEach(item => {
  typeCounts['预约'] = (typeCounts['预约'] || 0) + 1;
- const status = item.status === 'completed' ? '已完成' : item.status === 'pending' || item.status === 'waiting' ? '待处理' : item.status === 'confirmed' ? '已确认' : item.status || '其他';
+ const status = item.status === 'completed' ? '已完成' : item.status === 'pending' || item.status === 'waiting' ? '待处理' : item.status === 'confirmed' ? '已确认' : item.status === 'cancelled' ? '已取消' : item.status || '其他';
  statusCounts[status] = (statusCounts[status] || 0) + 1;
  });
  
@@ -476,7 +476,7 @@ const loadTicketStats = async (showError = true) => {
  feedbackItems.forEach(item => {
  const type = item.feedback_type ? typeMap[item.feedback_type] || item.feedback_type : '随手拍';
  typeCounts[type] = (typeCounts[type] || 0) + 1;
- const status = item.status === 'completed' || item.status === 'resolved' ? '已完成' : item.status === 'pending' || item.status === 'submitted' ? '待处理' : item.status === 'processing' ? '处理中' : item.status || '其他';
+ const status = item.status === 'completed' || item.status === 'resolved' ? '已完成' : item.status === 'pending' || item.status === 'submitted' ? '待处理' : item.status === 'processing' ? '处理中' : item.status === 'assigned' ? '已分配' : item.status || '其他';
  statusCounts[status] = (statusCounts[status] || 0) + 1;
  });
  

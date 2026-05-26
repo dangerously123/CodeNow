@@ -3,18 +3,20 @@
 - 获取操作日志列表
 - 日志详情查询
 - 日志过滤和搜索
+- 整合端口切换日志
 """
 
 import logging
 from fastapi import APIRouter, Depends, HTTPException, status, Query
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select, func, desc
+from sqlalchemy import select, func, desc, union_all
 from typing import Dict, Any, List, Optional
 from pydantic import BaseModel, Field
 from app.db.database import get_db
 from app.api.deps import get_current_active_user
 from app.models.user import User, UserRole
 from app.models.audit_log import AuditLog, LogAction
+from app.models.port_switch_log import PortSwitchLog
 
 router = APIRouter()
 
@@ -44,26 +46,27 @@ async def get_audit_logs(
     current_user: User = Depends(get_current_active_user)
 ):
     """
-    获取操作日志列表
+    获取操作日志列表（包含端口切换日志）
     """
     check_admin_permission(current_user)
     
-    query = select(AuditLog)
+    # 获取普通操作日志
+    audit_query = select(AuditLog)
     
     if action:
-        query = query.where(AuditLog.action == action)
+        audit_query = audit_query.where(AuditLog.action == action)
     
     if resource_type:
-        query = query.where(AuditLog.module == resource_type)
+        audit_query = audit_query.where(AuditLog.resource_type == resource_type)
     
     if username:
-        query = query.where(AuditLog.username.like(f"%{username}%"))
+        audit_query = audit_query.where(AuditLog.username.like(f"%{username}%"))
     
     if start_time:
         from datetime import datetime
         try:
             start = datetime.fromisoformat(start_time)
-            query = query.where(AuditLog.created_at >= start)
+            audit_query = audit_query.where(AuditLog.created_at >= start)
         except ValueError:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
@@ -74,64 +77,89 @@ async def get_audit_logs(
         from datetime import datetime
         try:
             end = datetime.fromisoformat(end_time)
-            query = query.where(AuditLog.created_at <= end)
+            audit_query = audit_query.where(AuditLog.created_at <= end)
         except ValueError:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="结束时间格式错误，请使用ISO格式"
             )
     
-    # 计算总数
-    total_query = select(func.count(AuditLog.id))
+    # 计算普通日志总数
+    audit_total_query = select(func.count(AuditLog.id))
     if action:
-        total_query = total_query.where(AuditLog.action == action)
+        audit_total_query = audit_total_query.where(AuditLog.action == action)
     if resource_type:
-        total_query = total_query.where(AuditLog.module == resource_type)
+        audit_total_query = audit_total_query.where(AuditLog.resource_type == resource_type)
     if username:
-        total_query = total_query.where(AuditLog.username.like(f"%{username}%"))
-    if start_time:
-        from datetime import datetime
-        try:
-            start = datetime.fromisoformat(start_time)
-            total_query = total_query.where(AuditLog.created_at >= start)
-        except ValueError:
-            pass
-    if end_time:
-        from datetime import datetime
-        try:
-            end = datetime.fromisoformat(end_time)
-            total_query = total_query.where(AuditLog.created_at <= end)
-        except ValueError:
-            pass
+        audit_total_query = audit_total_query.where(AuditLog.username.like(f"%{username}%"))
     
-    total = await db.scalar(total_query)
+    audit_total = await db.scalar(audit_total_query)
     
     # 获取分页数据
-    query = query.order_by(desc(AuditLog.created_at)).offset(skip).limit(limit)
-    result = await db.execute(query)
-    logs = result.scalars().all()
+    audit_query = audit_query.order_by(desc(AuditLog.created_at)).offset(skip).limit(limit)
+    audit_result = await db.execute(audit_query)
+    audit_logs = audit_result.scalars().all()
     
-    # 构建返回数据（匹配数据库字段）
+    # 获取端口切换日志
+    port_query = select(PortSwitchLog)
+    
+    if username:
+        port_query = port_query.where(PortSwitchLog.user_name.like(f"%{username}%"))
+    
+    port_result = await db.execute(port_query.order_by(desc(PortSwitchLog.created_at)))
+    port_logs = port_result.scalars().all()
+    
+    port_total = len(port_logs)
+    
+    # 构建返回数据
     log_list = []
-    for log in logs:
+    
+    # 添加普通操作日志
+    for log in audit_logs:
         log_list.append({
             "id": log.id,
+            "log_type": "audit",
             "user_id": log.user_id,
             "username": log.username,
-            "action": log.action,
-            "resource_type": log.module,
-            "resource_id": log.target_id,
-            "resource_name": log.target_name,
-            "old_value": None,
-            "new_value": log.detail,
+            "action": log.action.value if hasattr(log.action, 'value') else log.action,
+            "resource_type": log.resource_type,
+            "resource_id": log.resource_id,
+            "resource_name": log.resource_name,
+            "old_value": log.old_value,
+            "new_value": log.new_value,
             "ip_address": log.ip_address,
-            "user_agent": None,
+            "user_agent": log.user_agent,
             "created_at": log.created_at.isoformat() if log.created_at else None
         })
     
+    # 添加端口切换日志
+    for log in port_logs[:limit]:
+        log_list.append({
+            "id": log.id,
+            "log_type": "port_switch",
+            "user_id": log.user_id,
+            "username": log.user_name,
+            "action": "PORT_SWITCH",
+            "resource_type": "port",
+            "resource_id": None,
+            "resource_name": f"{log.source_port} -> {log.target_port}",
+            "old_value": {"port": log.source_port},
+            "new_value": {"port": log.target_port, "success": log.success, "error_message": log.error_message},
+            "ip_address": None,
+            "user_agent": None,
+            "device_info": log.device_info,
+            "created_at": log.created_at.isoformat() if log.created_at else None
+        })
+    
+    # 按时间排序
+    log_list.sort(key=lambda x: x["created_at"] or "", reverse=True)
+    
+    # 分页处理
+    log_list = log_list[skip:skip + limit]
+    
     return {
         "list": log_list,
-        "total": total or 0
+        "total": (audit_total or 0) + port_total
     }
 
 
@@ -157,14 +185,14 @@ async def get_audit_log_detail(
         "id": log.id,
         "user_id": log.user_id,
         "username": log.username,
-        "action": log.action,
-        "resource_type": log.module,
-        "resource_id": log.target_id,
-        "resource_name": log.target_name,
-        "old_value": None,
-        "new_value": log.detail,
+        "action": log.action.value if hasattr(log.action, 'value') else log.action,
+        "resource_type": log.resource_type,
+        "resource_id": log.resource_id,
+        "resource_name": log.resource_name,
+        "old_value": log.old_value,
+        "new_value": log.new_value,
         "ip_address": log.ip_address,
-        "user_agent": None,
+        "user_agent": log.user_agent,
         "created_at": log.created_at.isoformat() if log.created_at else None
     }
 

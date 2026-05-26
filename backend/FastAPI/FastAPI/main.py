@@ -63,6 +63,21 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+# 自定义中间件：处理OPTIONS预检请求
+@app.middleware("http")
+async def handle_options_request(request: Request, call_next):
+    if request.method == "OPTIONS":
+        response = Response(status_code=200)
+        response.headers["Access-Control-Allow-Origin"] = "*"
+        response.headers["Access-Control-Allow-Methods"] = "GET, POST, PUT, DELETE, OPTIONS, PATCH"
+        response.headers["Access-Control-Allow-Headers"] = "Authorization, Content-Type, X-Requested-With, Accept, Origin"
+        response.headers["Access-Control-Allow-Credentials"] = "true"
+        response.headers["Access-Control-Max-Age"] = "3600"
+        return response
+    response = await call_next(request)
+    return response
+
+
 # 自定义中间件：确保JSON响应正确设置UTF-8编码
 @app.middleware("http")
 async def set_encoding_header(request, call_next):

@@ -23,6 +23,7 @@
             <el-option label="全部" value="" />
             <el-option label="角色" value="role" />
             <el-option label="用户" value="user" />
+            <el-option label="端口" value="port" />
           </el-select>
         </el-form-item>
         <el-form-item label="操作人">
@@ -79,11 +80,24 @@
       <el-descriptions :column="2" border>
         <el-descriptions-item label="操作人">{{ currentLog.username }}</el-descriptions-item>
         <el-descriptions-item label="操作类型">{{ getActionName(currentLog.action) }}</el-descriptions-item>
-        <el-descriptions-item label="资源类型">{{ currentLog.resource_type }}</el-descriptions-item>
+        <el-descriptions-item label="资源类型">{{ getResourceTypeName(currentLog.resource_type) }}</el-descriptions-item>
         <el-descriptions-item label="资源名称">{{ currentLog.resource_name }}</el-descriptions-item>
         <el-descriptions-item label="操作时间">{{ formatDateTime(currentLog.created_at) }}</el-descriptions-item>
         <el-descriptions-item label="IP地址">{{ currentLog.ip_address || '-' }}</el-descriptions-item>
         <el-descriptions-item label="用户代理" :span="2">{{ currentLog.user_agent || '-' }}</el-descriptions-item>
+        <template v-if="currentLog.log_type === 'port_switch'">
+          <el-descriptions-item label="切换状态" :span="2">
+            <el-tag :type="currentLog.new_value?.success ? 'success' : 'danger'">
+              {{ currentLog.new_value?.success ? '切换成功' : '切换失败' }}
+            </el-tag>
+            <span v-if="currentLog.new_value?.error_message" style="margin-left: 10px; color: #f56c6c;">
+              {{ currentLog.new_value.error_message }}
+            </span>
+          </el-descriptions-item>
+          <el-descriptions-item label="设备信息" :span="2">
+            <pre style="white-space: pre-wrap; word-wrap: break-word; background-color: #f5f7fa; padding: 10px; border-radius: 4px;">{{ formatValue(currentLog.device_info) }}</pre>
+          </el-descriptions-item>
+        </template>
       </el-descriptions>
       <div v-if="currentLog.old_value || currentLog.new_value" style="margin-top: 20px;">
         <el-divider content-position="left">变更内容</el-divider>
@@ -158,6 +172,8 @@ const getActionType = (action) => {
       return 'warning'
     case 'DELETE':
       return 'danger'
+    case 'PORT_SWITCH':
+      return 'primary'
     default:
       return 'info'
   }
@@ -165,7 +181,31 @@ const getActionType = (action) => {
 
 const getActionName = (action) => {
   if (!action) return ''
-  return action.replace(/_/g, ' ').replace(/\b\w/g, char => char.toUpperCase())
+  const actionMap = {
+    'CREATE': '创建',
+    'UPDATE': '更新',
+    'DELETE': '删除',
+    'ASSIGN_ROLE': '分配角色',
+    'CHANGE_ROLE': '变更角色',
+    'LOGIN': '登录',
+    'LOGOUT': '退出',
+    'ACCESS': '访问',
+    'PORT_SWITCH': '端口切换'
+  }
+  return actionMap[action] || action.replace(/_/g, ' ').replace(/\b\w/g, char => char.toUpperCase())
+}
+
+const getResourceTypeName = (resourceType) => {
+  if (!resourceType) return '-'
+  const typeMap = {
+    'role': '角色',
+    'user': '用户',
+    'port': '端口',
+    'menu': '菜单',
+    'permission': '权限',
+    'system': '系统'
+  }
+  return typeMap[resourceType] || resourceType
 }
 
 const formatValue = (value) => {

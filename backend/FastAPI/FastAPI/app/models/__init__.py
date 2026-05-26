@@ -7,6 +7,7 @@ from app.models.problem_feedback import ProblemFeedback
 from app.models.reservation import Reservation
 from app.models.venue import Venue, VenueFacility
 from app.models.restaurant import DishCategory, Dish, RestaurantOrder, OrderItem, Inventory, PriceHistory, UserAddress
+from app.models.audit_log import AuditLog
 
 __all__ = [
     "User",
@@ -28,5 +29,6 @@ __all__ = [
     "OrderItem",
     "Inventory",
     "PriceHistory",
-    "UserAddress"
+    "UserAddress",
+    "AuditLog"
 ]

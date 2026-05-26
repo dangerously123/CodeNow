@@ -220,7 +220,7 @@ export const api = {
   
   auditLogs: {
     getAuditLogs: (action, resource_type, username, start_time, end_time, skip = 0, limit = 20) => {
-      let url = `/audit-logs?skip=${skip}&limit=${limit}`
+      let url = `/audit-logs/?skip=${skip}&limit=${limit}`
       if (action) url += `&action=${encodeURIComponent(action)}`
       if (resource_type) url += `&resource_type=${encodeURIComponent(resource_type)}`
       if (username) url += `&username=${encodeURIComponent(username)}`
