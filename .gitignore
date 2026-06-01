@@ -35,6 +35,10 @@ build/
 *.db
 *.sqlite3
 
+# Database backups
+backups/
+backup_*.sql
+
 # Uploads
 uploads/
 

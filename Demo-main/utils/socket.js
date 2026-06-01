@@ -8,15 +8,12 @@ class WebSocketClient {
     this.eventListeners = {};
   }
 
-  // 连接WebSocket
   connect() {
     return new Promise((resolve, reject) => {
-      // 关闭现有连接
       if (this.socket) {
         this.socket.close();
       }
 
-      // 创建新连接
       this.socket = wx.connectSocket({
         url: this.url,
         header: {
@@ -31,17 +28,13 @@ class WebSocketClient {
         }
       });
 
-      // 监听连接成功
       this.socket.onOpen(() => {
         console.log('WebSocket连接已打开');
         this.isConnected = true;
         resolve();
-
-        // 发送队列中的消息
         this.sendQueuedMessages();
       });
 
-      // 监听消息
       this.socket.onMessage((res) => {
         try {
           const message = JSON.parse(res.data);
@@ -51,13 +44,11 @@ class WebSocketClient {
         }
       });
 
-      // 监听连接关闭
       this.socket.onClose(() => {
         console.log('WebSocket连接已关闭');
         this.isConnected = false;
       });
 
-      // 监听错误
       this.socket.onError((error) => {
         console.error('WebSocket错误:', error);
         this.isConnected = false;
@@ -66,7 +57,6 @@ class WebSocketClient {
     });
   }
 
-  // 发送消息
   send(event, data) {
     const message = {
       event,
@@ -79,12 +69,10 @@ class WebSocketClient {
         data: JSON.stringify(message)
       });
     } else {
-      // 加入消息队列
       this.messageQueue.push(message);
     }
   }
 
-  // 发送队列中的消息
   sendQueuedMessages() {
     while (this.messageQueue.length > 0) {
       const message = this.messageQueue.shift();
@@ -94,11 +82,9 @@ class WebSocketClient {
     }
   }
 
-  // 处理接收到的消息
   handleMessage(message) {
     const { event, data } = message;
     
-    // 触发对应事件的监听器
     if (this.eventListeners[event]) {
       this.eventListeners[event].forEach(callback => {
         callback(data);
@@ -106,7 +92,6 @@ class WebSocketClient {
     }
   }
 
-  // 监听事件
   on(event, callback) {
     if (!this.eventListeners[event]) {
       this.eventListeners[event] = [];
@@ -114,14 +99,12 @@ class WebSocketClient {
     this.eventListeners[event].push(callback);
   }
 
-  // 移除事件监听器
   off(event, callback) {
     if (this.eventListeners[event]) {
       this.eventListeners[event] = this.eventListeners[event].filter(cb => cb !== callback);
     }
   }
 
-  // 关闭连接
   close() {
     if (this.socket) {
       this.socket.close();
@@ -131,7 +114,6 @@ class WebSocketClient {
   }
 }
 
-// 导出单例
 let socketInstance = null;
 let announcementSocketInstance = null;
 

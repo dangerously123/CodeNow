@@ -27,16 +27,16 @@ async def create_admin_user():
                 user.role = 'admin'
                 user.status = 'active'
                 user.is_active = True
-                user.password_hash = get_password_hash("admin")
+                user.password_hash = get_password_hash("change-me")
             else:
                 # 创建新的管理员用户
                 print(f"创建管理员用户ID 19...")
                 user = User(
                     id=19,
                     username='admin',
-                    password_hash=get_password_hash("admin"),
+                    password_hash=get_password_hash("change-me"),
                     nickname='系统管理员',
-                    phone='13800138019',
+                    phone='your-phone-number',
                     role='admin',
                     status='active',
                     is_active=True,
